@@ -351,33 +351,8 @@ export function GaleriPortofolio({ data, namaSiswa, bolehTinjau, idPengguna, pro
   );
 }
 
-/** Lampiran buku induk (hanya tercetak): karya unggulan, atau semua karya disetujui bila belum ada yang ditandai. */
-export function LampiranPortofolio({ data, namaSiswa }) {
-  const setuju = data.filter((x) => x.status === "DISETUJUI");
-  const pilih = setuju.some((x) => x.unggulan) ? setuju.filter((x) => x.unggulan) : setuju;
-  if (!pilih.length) return null;
-  return (
-    <section className="d-none d-print-block mt-3" style={{ breakBefore: "page" }}>
-      <div className="fw-bold text-center mb-2">LAMPIRAN: PORTOFOLIO KARYA{namaSiswa ? ` · ${namaSiswa.toUpperCase()}` : ""}</div>
-      <div className="row g-2">
-        {pilih.map((x) => (
-          <div key={x.id} className="col-6" style={{ breakInside: "avoid" }}>
-            <div className="border rounded p-2 h-100">
-              {x.jenis === "FOTO"
-                ? <img src={asalApi(x.url)} alt={x.judul} className="w-100" style={{ maxHeight: 260, objectFit: "contain" }} />
-                : <div className="border bg-light text-center py-4 small"><i className="bi bi-camera-video me-1" aria-hidden="true"></i>Video (lihat di aplikasi)</div>}
-              <div className="small mt-1"><strong>{x.judul}</strong> · {KATEGORI[x.kategori]?.label} · {tgl(x.tanggal)}</div>
-              {x.deskripsi && <div className="small text-muted">{x.deskripsi}</div>}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /** Portofolio satu siswa: dipakai di Rekam Jejak dan Portal (siswa/orang tua bisa mengirim karya). */
-export default function PortofolioSiswa({ idSiswa, namaSiswa, idPengguna, portal = false, cetak = false }) {
+export default function PortofolioSiswa({ idSiswa, namaSiswa, idPengguna, portal = false }) {
   const [res, setRes] = useState(null);
   const [galat, setGalat] = useState("");
   const [form, setForm] = useState(false);
@@ -425,7 +400,6 @@ export default function PortofolioSiswa({ idSiswa, namaSiswa, idPengguna, portal
             kosong={portal ? "Belum ada karya. Tekan Tambah karya untuk mengirim foto atau video karya terbaik." : "Belum ada karya di portofolio siswa ini."} />
         </div>
       </section>
-      {cetak && <LampiranPortofolio data={data} namaSiswa={namaSiswa} />}
     </>
   );
 }

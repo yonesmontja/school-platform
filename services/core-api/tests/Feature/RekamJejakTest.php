@@ -62,6 +62,9 @@ class RekamJejakTest extends TestCase
         $this->assertSame(['KLS-A', 'Guru A', 85], [$lama['id_kelas'], $lama['wali_kelas'], (int) $lama['rata_rata']]);
         $this->assertSame(1, $lama['presensi']['alpa']);
         $this->assertSame(['jumlah' => 2, 'positif' => 1, 'perlu_perhatian' => 1], $lama['jurnal']);
+        // Keterangan buku induk: semester pertama tercatat = diterima di sekolah ini
+        $r->assertJsonPath('identitas.diterima.kelas', $lama['nama_kelas'])->assertJsonPath('identitas.diterima.tahun_ajaran', $lama['tahun_ajaran']);
+        $this->assertArrayHasKey('ayah', $r->json('identitas'));
 
         // Rincian per semester
         $this->getJson('/api/siswa/SIS-1/rekam-jejak/nilai?id_periode=PER-T')->assertOk()->assertJsonCount(2, 'data');

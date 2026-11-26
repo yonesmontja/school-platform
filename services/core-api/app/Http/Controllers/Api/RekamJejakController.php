@@ -27,7 +27,7 @@ class RekamJejakController extends Controller
 {
     private function siswa(Request $request, string $id): Student
     {
-        $siswa = Student::with(['kelas:id_kelas,nama_kelas,tingkat', 'agama:id_agama,nama_agama', 'ortu', 'wali', 'sekolahAsal'])->find($id);
+        $siswa = Student::with(['kelas:id_kelas,nama_kelas,tingkat', 'agama:id_agama,nama_agama', 'suku', 'ortu', 'wali', 'sekolahAsal'])->find($id);
         abort_unless($siswa && $request->user()->bolehDashboardSiswa($siswa), 403, 'Rekam jejak siswa ini tidak dapat diakses dari akun Anda.');
         return $siswa;
     }
@@ -81,10 +81,41 @@ class RekamJejakController extends Controller
 
         return response()->json([
             'siswa' => $siswa,
+            'identitas' => $this->identitas($siswa, $riwayat->first()),
             'semester' => $semester,
             'lintasan' => \App\Services\AnalitikLintasSemester::lintasan($semester->all()),
             'sekolah' => \App\Models\SchoolSetting::first()?->only(['nama_sekolah', 'npsn', 'alamat_sekolah', 'kota', 'nama_kepsek', 'nip_kepsek']),
         ]);
+    }
+
+    /**
+     * Keterangan buku induk yang sudah diterjemahkan dari kode: suku, alamat lengkap, pekerjaan orang tua/wali,
+     * sekolah asal, dan semester pertama tercatat di sekolah ini.
+     */
+    private function identitas(Student $siswa, ?array $pertama): array
+    {
+        $wilayah = \App\Models\MasterWilayah::whereIn('id_wilayah', array_filter([$siswa->id_wilayah_siswa, $siswa->ortu?->id_wilayah_ortu, $siswa->wali?->id_wilayah_wali]))
+            ->get()->keyBy('id_wilayah');
+        $pekerjaan = \App\Models\MasterPekerjaan::whereIn('id_pekerjaan', array_filter([$siswa->ortu?->id_pekerjaan_ayah, $siswa->ortu?->id_pekerjaan_ibu, $siswa->wali?->id_pekerjaan_wali]))
+            ->pluck('nama_pekerjaan', 'id_pekerjaan');
+        $alamat = function (?string $jalan, $idWilayah) use ($wilayah) {
+            $w = $idWilayah ? $wilayah->get($idWilayah) : null;
+            $bagian = array_filter([$jalan, $w?->kelurahan_desa, $w?->kecamatan ? "Kec. {$w->kecamatan}" : null, $w?->kabupaten_kota, $w?->provinsi, $w?->kode_pos]);
+            return $bagian ? implode(', ', $bagian) : null;
+        };
+        $kerja = fn($id) => $id ? ($pekerjaan[$id] ?? null) : null;
+        $sekolahAsal = $siswa->sekolahAsal;
+        return [
+            'suku' => $siswa->suku?->nama_suku,
+            'alamat_siswa' => $alamat($siswa->jalan_siswa, $siswa->id_wilayah_siswa),
+            'status_tempat_tinggal' => $siswa->status_tempat_tinggal,
+            'ayah' => ['nama' => $siswa->ortu?->nama_ayah, 'pekerjaan' => $kerja($siswa->ortu?->id_pekerjaan_ayah)],
+            'ibu' => ['nama' => $siswa->ortu?->nama_ibu, 'pekerjaan' => $kerja($siswa->ortu?->id_pekerjaan_ibu)],
+            'alamat_ortu' => $siswa->ortu ? $alamat($siswa->ortu->jalan_ortu, $siswa->ortu->id_wilayah_ortu) : null,
+            'wali' => $siswa->wali ? ['nama' => $siswa->wali->nama_wali, 'pekerjaan' => $kerja($siswa->wali->id_pekerjaan_wali), 'alamat' => $alamat($siswa->wali->jalan_wali, $siswa->wali->id_wilayah_wali)] : null,
+            'sekolah_asal' => $sekolahAsal ? ['nama' => $sekolahAsal->nama_sekolah, 'npsn' => $sekolahAsal->npsn_sekolah, 'jenjang' => $sekolahAsal->jenjang_sekolah] : null,
+            'diterima' => $pertama ? ['tahun_ajaran' => $pertama['tahun_ajaran'], 'semester' => $pertama['semester'], 'kelas' => $pertama['nama_kelas']] : null,
+        ];
     }
 
     /** Rincian nilai harian satu semester. */

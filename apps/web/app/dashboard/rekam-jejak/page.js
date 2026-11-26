@@ -2,9 +2,10 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { API_URL } from "@/app/lib/config";
+import { API_ORIGIN, API_URL } from "@/app/lib/config";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
 import PortofolioSiswa from "@/components/siswa/Portofolio";
+import { cetakBukuInduk } from "@/components/siswa/cetakBukuInduk";
 
 const getToken = () => localStorage.getItem("token");
 
@@ -167,7 +168,6 @@ function RekamJejakIsi() {
   if (!data) return <div className="p-4 text-muted"><span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Memuat rekam jejak…</div>;
 
   const s = data.siswa;
-  const sek = data.sekolah || {};
   const ortu = s.ortu || {};
 
   return (
@@ -175,18 +175,13 @@ function RekamJejakIsi() {
       <style>{`@media print { .app-sidebar, .app-header, .d-print-none, nav.breadcrumb { display: none !important; } .kartu-semester { break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; } body { background: #fff !important; } }`}</style>
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3 d-print-none">
         <h1 className="h4 fw-bold mb-0 me-auto"><i className="bi bi-clock-history me-2 text-primary" aria-hidden="true"></i>Rekam Jejak Siswa</h1>
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => window.print()}><i className="bi bi-printer me-1" aria-hidden="true"></i>Cetak buku induk</button>
-      </div>
-      <div className="d-none d-print-block text-center mb-3">
-        <div className="fw-bold fs-5">BUKU INDUK PESERTA DIDIK</div>
-        <div>{sek.nama_sekolah}{sek.npsn ? ` · NPSN ${sek.npsn}` : ""}</div>
-        <div className="small">{sek.alamat_sekolah}{sek.kota ? `, ${sek.kota}` : ""}</div>
+        <button type="button" className="btn btn-sm btn-outline-secondary" data-cetak-buku-induk onClick={() => cetakBukuInduk(data).then((ok) => { if (!ok) alert("Jendela cetak diblokir. Izinkan pop-up untuk situs ini."); })}><i className="bi bi-printer me-1" aria-hidden="true"></i>Cetak buku induk</button>
       </div>
 
       <section className="card border-0 shadow-sm mb-3 kartu-semester" aria-label="Biodata">
         <div className="card-body d-flex flex-wrap gap-3">
           <div style={{ width: 96, height: 128 }} className="border rounded bg-light d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0">
-            {s.foto_url ? <img src={s.foto_url} alt={`Pas foto ${s.nama_siswa}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <i className="bi bi-person fs-1 text-muted" aria-hidden="true"></i>}
+            {s.foto_url ? <img src={`${API_ORIGIN}${s.foto_url}`} alt={`Pas foto ${s.nama_siswa}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <i className="bi bi-person fs-1 text-muted" aria-hidden="true"></i>}
           </div>
           <dl className="row small mb-0 flex-grow-1">
             <dt className="col-sm-4">Nama</dt><dd className="col-sm-8 fw-bold">{s.nama_siswa}{s.panggilan ? ` (${s.panggilan})` : ""}</dd>
@@ -203,7 +198,7 @@ function RekamJejakIsi() {
 
       <Lintasan data={data.lintasan} />
 
-      <PortofolioSiswa idSiswa={idSiswa} namaSiswa={s.nama_siswa} cetak />
+      <PortofolioSiswa idSiswa={idSiswa} namaSiswa={s.nama_siswa} />
 
       {data.semester.length === 0 ? (
         <div className="alert alert-light border">Belum ada riwayat semester untuk siswa ini.</div>
