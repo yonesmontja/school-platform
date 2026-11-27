@@ -57,7 +57,7 @@ class Surat
         $sek = SchoolSetting::first();
         $nilai = [
             'nama_sekolah' => $sek?->nama_sekolah, 'alamat_sekolah' => $sek?->alamat_sekolah, 'kota' => $sek?->kota, 'npsn' => $sek?->npsn,
-            'nama_kepsek' => $sek?->nama_kepsek, 'nip_kepsek' => $sek?->nip_kepsek,
+            'nama_kepsek' => $sek?->nama_kepsek, 'nip_kepsek' => $sek?->tampilkan_nip ? $sek->nip_kepsek : '',
             'tahun_ajaran' => MasterPeriode::where('status_aktif', 'AKTIF')->value('tahun_ajaran'),
         ];
         if ($s) {

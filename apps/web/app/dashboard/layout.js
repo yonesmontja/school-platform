@@ -96,6 +96,8 @@ const MENU_GROUPS = [
       { href: "/dashboard/master-guru", label: "Guru", icon: "bi-person-video3", peran: PENGELOLA },
       { href: "/dashboard/master-kelas", label: "Kelas", icon: "bi-door-open-fill", peran: PENGELOLA },
       { href: "/dashboard/master-mapel", label: "Mata Pelajaran", icon: "bi-book-half", peran: PENGELOLA },
+      // Mapel gabungan (PJOK): lembar verifikasi oleh pengelola; guru membuka untuk melihat nilai proses
+      { href: "/dashboard/mapel-gabungan", label: "Mapel Gabungan (PJOK)", icon: "bi-diagram-2", syarat: (u) => peranBoleh(PENGELOLA, u?.role) || u?.role === "guru" },
       { href: "/dashboard/pengampu", label: "Pembagian Mengajar", icon: "bi-person-workspace", peran: PENGELOLA },
       { href: "/dashboard/pemetaan-rombel", label: "Pemetaan Rombel", icon: "bi-diagram-3", peran: PENGELOLA },
     ],

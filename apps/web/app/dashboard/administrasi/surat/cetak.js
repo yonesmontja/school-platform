@@ -1,5 +1,6 @@
 // Cetak surat keluar resmi: kop sekolah, nomor/sifat/lampiran/perihal, isi, tanda tangan kepala sekolah,
 // dan kode verifikasi keaslian (dicek di halaman publik /verifikasi/<kode>).
+import { nipAktif } from "@/app/lib/nip";
 import Swal from "sweetalert2";
 import QRCode from "qrcode";
 import { minta } from "@/components/banksoal/api";
@@ -54,7 +55,7 @@ export async function cetakSurat(id) {
       <div class="isi">${isiCetak(s)}</div>
       <div class="ttd">Kepala Sekolah,
         <div class="ruang">${digital && sek?.ttdDataUrl ? `<img src="${sek.ttdDataUrl}" alt="Tanda tangan">` : ""}</div>
-        <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}
+        <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek && nipAktif(sek) ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}
         ${digital ? `<div class="digital">Ditandatangani secara elektronik ${esc(tanggalPanjang(s.ditandatangani_at))}</div>` : ""}
       </div>
       ${tautan ? `<div class="verifikasi"><div class="qr" data-qr-verifikasi>${qr}</div><div>Pindai kode QR atau buka <b>${esc(tautan)}</b> untuk memeriksa keaslian surat ini.<br>Kode verifikasi: <b>${esc(s.kode_verifikasi)}</b></div></div>` : ""}

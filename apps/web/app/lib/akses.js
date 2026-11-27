@@ -67,6 +67,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/master-guru", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/master-kelas", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/master-mapel", peran: ["admin", "kepsek"] },
+  // Mapel gabungan: semua staf melihat; centang lembar verifikasi hanya kepsek/admin (dicek di server)
+  { awalan: "/dashboard/mapel-gabungan", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/master-periode", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/pengampu", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/tutup-semester", peran: ["admin"] },

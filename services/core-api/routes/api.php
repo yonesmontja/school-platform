@@ -532,6 +532,16 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::get('/terbit', [\App\Http\Controllers\Api\RaporTerbitController::class, 'index']);
             Route::post('/terbit', [\App\Http\Controllers\Api\RaporTerbitController::class, 'terbitkan']);
             Route::post('/terbit/sahkan', [\App\Http\Controllers\Api\RaporTerbitController::class, 'sahkan']);
+            // Batalkan tanda terima orang tua (kepala sekolah/admin, dengan alasan; tercatat di log aktivitas)
+            Route::post('/terbit/batal-terima', [\App\Http\Controllers\Api\RaporTerbitController::class, 'batalTerima']);
+        });
+
+        // Mapel gabungan (mis. PJOK): lembar verifikasi materi sumber & nilai proses; centang oleh kepsek/admin (dicek di controller)
+        Route::prefix('mapel-gabungan')->controller(\App\Http\Controllers\Api\MapelGabunganController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('/{id}/materi', 'materi');
+            Route::put('/{id}/materi', 'simpan');
+            Route::get('/{id}/nilai', 'nilai');
         });
 
         // Jadwal: guru membuat & mengubah jadwal miliknya sendiri

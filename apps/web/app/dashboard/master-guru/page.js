@@ -8,6 +8,7 @@ import { generateProfessionalPDF } from "@/utils/pdfExport";
 import { API_URL } from "@/app/lib/config";
 import { aksiHapus, aksiUbah, kolomAksi } from "@/components/dashboard/menuAksi";
 import { ambilTtd, ttdDataUrl } from "@/app/lib/ttd";
+import { labelNomorGuru } from "@/app/lib/nip";
 
 const getToken = () => localStorage.getItem("token");
 
@@ -67,7 +68,7 @@ export default function MasterGuruPage() {
         `<span class="fw-bold text-dark">${cell.getValue()}</span>`,
     },
     {
-      title: "NIP / NIK",
+      title: labelNomorGuru(schoolSettings),
       field: "nip_nik",
       width: 150,
       headerHozAlign: "center",
@@ -97,11 +98,14 @@ export default function MasterGuruPage() {
     toggleColumn,
     getFilteredData,
     refresh,
+    ubahJudulKolom,
   } = useTableLogic(fetchGuruData, COLUMNS_DEF, [
     "nama_guru",
     "nip_nik",
     "id_guru",
   ]);
+
+  useEffect(() => { ubahJudulKolom("nip_nik", labelNomorGuru(schoolSettings)); }, [schoolSettings, ubahJudulKolom]);
 
   const getBase64ImageFromUrl = async (imageUrl) => {
     if (!imageUrl) return null;
@@ -125,7 +129,7 @@ export default function MasterGuruPage() {
     const data = getFilteredData().map((row) => ({
       "ID Guru": row.id_guru,
       "Nama Lengkap": row.nama_guru,
-      "NIP/NIK": row.nip_nik || "-",
+      [labelNomorGuru(schoolSettings)]: row.nip_nik || "-",
       "Status TTD": row.ttd_guru_url ? "Tersedia" : "Kosong",
     }));
     if (data.length === 0)
@@ -148,7 +152,7 @@ export default function MasterGuruPage() {
     const data = getFilteredData().map((row) => ({
       "ID Guru": row.id_guru,
       "Nama Lengkap": row.nama_guru,
-      "NIP/NIK": row.nip_nik || "-",
+      [labelNomorGuru(schoolSettings)]: row.nip_nik || "-",
       "Status TTD": row.ttd_guru_url ? "Tersedia" : "Kosong",
     }));
     if (data.length === 0)
@@ -175,7 +179,7 @@ export default function MasterGuruPage() {
     const data = getFilteredData().map((row) => ({
       "ID Guru": row.id_guru,
       "Nama Lengkap": row.nama_guru,
-      "NIP / NIK": row.nip_nik || "-",
+      [labelNomorGuru(schoolSettings)]: row.nip_nik || "-",
       "Status TTD": row.ttd_guru_url ? "Tersedia" : "Kosong",
     }));
     if (data.length === 0)
@@ -342,7 +346,7 @@ export default function MasterGuruPage() {
                   </div>
                   <div className="mb-3">
                     <label className="form-label fw-bold small text-muted">
-                      NIP / NIK
+                      {labelNomorGuru(schoolSettings)}
                     </label>
                     <input
                       type="text"

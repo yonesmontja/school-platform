@@ -47,7 +47,7 @@ class PerangkatAjarController extends Controller
                 ->get(['id_materi', 'id_mapel', 'id_kelas', 'id_periode', 'nama_materi']),
             'profil_lulusan' => Atp::PROFIL_LULUSAN,
             'ai_modes' => SoalAIService::MODES,
-            'sekolah' => \App\Models\SchoolSetting::first()?->only(['nama_sekolah', 'kota', 'nama_kepsek', 'nip_kepsek']),
+            'sekolah' => \App\Models\SchoolSetting::untukDokumen(['nama_sekolah', 'kota', 'nama_kepsek', 'nip_kepsek']),
         ]);
     }
 

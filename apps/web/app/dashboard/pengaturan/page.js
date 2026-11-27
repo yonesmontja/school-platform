@@ -70,6 +70,7 @@ export default function PengaturanSekolahPage() {
     kota: '',
     nama_kepsek: '',
     nip_kepsek: '',
+    tampilkan_nip: false,
     npsn: '',
     ttd_kepsek_url: ''
   });
@@ -313,9 +314,22 @@ export default function PengaturanSekolahPage() {
               <input type="text" className="form-control" name="nama_kepsek" required value={formData.nama_kepsek || ''} onChange={handleInputChange} />
             </div>
             <div className="col-md-6">
-              <label className="form-label fw-bold small text-muted">NIP Kepala Sekolah</label>
-              <input type="text" className="form-control" name="nip_kepsek" value={formData.nip_kepsek || ''} onChange={handleInputChange} />
+              <div className="form-check form-switch mt-md-4 pt-md-2">
+                <input className="form-check-input" type="checkbox" role="switch" id="tampilkanNip" data-sakelar-nip
+                  checked={!!formData.tampilkan_nip} onChange={(e) => setFormData((f) => ({ ...f, tampilkan_nip: e.target.checked }))} />
+                <label className="form-check-label fw-bold small" htmlFor="tampilkanNip">Sekolah memakai NIP</label>
+              </div>
+              <div className="form-text small">
+                Matikan untuk sekolah swasta (guru dan kepala sekolah bukan ASN). Bila mati, label NIP diganti NIK dan
+                baris "NIP." tidak dicetak di rapor, surat, buku induk, laporan PDF, dan dokumen resmi lain.
+              </div>
             </div>
+            {formData.tampilkan_nip && (
+              <div className="col-md-6">
+                <label className="form-label fw-bold small text-muted" htmlFor="nipKepsek">NIP Kepala Sekolah</label>
+                <input type="text" className="form-control" id="nipKepsek" name="nip_kepsek" value={formData.nip_kepsek || ''} onChange={handleInputChange} />
+              </div>
+            )}
 
             {/* UPLOAD TANDA TANGAN */}
             <div className="col-md-12 mt-4">

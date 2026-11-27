@@ -133,8 +133,14 @@ export const useTableLogic = (fetchDataFunction, columnsDef, searchFields, { pen
     return tabulatorInstance.current.getData("active");
   };
 
+  /** Ganti judul kolom setelah tabel dibuat (mis. label yang bergantung pada pengaturan sekolah). */
+  const ubahJudulKolom = useCallback((field, title) => {
+    try { tabulatorInstance.current?.updateColumnDefinition(field, { title }); } catch { /* tabel belum siap */ }
+  }, []);
+
   return {
     tableRef,
+    ubahJudulKolom,
     data,
     loading,
     searchQuery,

@@ -42,6 +42,7 @@ class SchoolSettingController extends Controller
             'no_wa_admin' => 'nullable|string|max:30',
             'id_wa_group_guru' => 'nullable|string|max:100',
             'status_wa_api' => 'nullable|boolean',
+            'tampilkan_nip' => 'sometimes|boolean',
             // Rentang KKTP harus naik: cukup < baik < sangat baik
             'kktp_cukup' => 'sometimes|integer|between:1,98',
             'kktp_baik' => 'sometimes|integer|between:2,99|gt:kktp_cukup',

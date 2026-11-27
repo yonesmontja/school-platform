@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import { API_URL, PENINJAU, ROLE_LABEL, ROLE_WARNA, authHeaders, useAkses } from "@/app/lib/akses";
 import { MenuAksi, aksiHapus, aksiUbah } from "@/components/dashboard/menuAksi";
 import { cetakSuratAkun } from "@/components/pengguna/cetakAkun";
+import { useNipAktif } from "@/app/lib/nip";
 import { ModalKirimAkses, RiwayatKirimAkses } from "@/components/pengguna/KirimAksesWa";
 
 const ROLES = ["admin", "kepsek", "wakakur", "wakasis", "yayasan", "guru", "operator", "siswa", "ortu"];
@@ -34,6 +35,7 @@ const formatWaktu = (v) => (v ? new Date(v).toLocaleString("id-ID", { dateStyle:
 
 export default function ManajemenPenggunaPage() {
   const { user: saya } = useAkses();
+  const nipAktif = useNipAktif();
   const [data, setData] = useState([]);
   const [ref, setRef] = useState({ teachers: [], students: [], ortu: [], wali: [] });
   const [loading, setLoading] = useState(true);
@@ -152,7 +154,7 @@ export default function ManajemenPenggunaPage() {
               <i className="bi bi-magic me-1"></i> Buat Akun Massal
             </button>
             <ul className="dropdown-menu dropdown-menu-end shadow-sm">
-              <li><button className="dropdown-item" onClick={() => generate("guru")}><i className="bi bi-person-video3 me-2"></i>Semua guru <small className="text-muted">(username NIP/NIK)</small></button></li>
+              <li><button className="dropdown-item" onClick={() => generate("guru")}><i className="bi bi-person-video3 me-2"></i>Semua guru <small className="text-muted">(username {nipAktif ? "NIP/NIK" : "NIK"})</small></button></li>
               <li><button className="dropdown-item" onClick={() => generate("siswa")}><i className="bi bi-mortarboard me-2"></i>Semua siswa <small className="text-muted">(username NISN)</small></button></li>
               <li><button className="dropdown-item" onClick={() => generate("ortu")}><i className="bi bi-house-heart me-2"></i>Semua orang tua/wali <small className="text-muted">(ortu.NISN)</small></button></li>
             </ul>

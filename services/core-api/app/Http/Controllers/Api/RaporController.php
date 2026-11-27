@@ -74,11 +74,12 @@ class RaporController extends Controller
             'settings' => $hanyaSiswa !== null ? SchoolSetting::first()?->makeHidden(['ttd_kepsek_url', 'no_wa_admin']) : SchoolSetting::first(),
             'students' => $students,
             'subjects' => Subject::orderBy('kelompok')->orderBy('nama_mapel')->get(['id_mapel', 'nama_mapel', 'kelompok', 'kkm']),
-            'nilai' => RemedialService::batasiNilai(TransNilai::efektif()->with('materi:id_materi,nama_materi')
+            // Nilai materi sumber mapel gabungan (mis. PJOK) ikut tercatat sebagai nilai mapel gabungan itu
+            'nilai' => \App\Services\MapelGabungan::tambahkan(RemedialService::batasiNilai(TransNilai::efektif()->with('materi:id_materi,nama_materi')
                 ->where('id_kelas', $idKelas)
                 ->where('id_periode', $idPeriode)
                 ->whereIn('id_siswa', $idSiswa)
-                ->get(['id_nilai', 'id_siswa', 'id_mapel', 'id_materi', 'tanggal', 'tipe_nilai', 'nilai', 'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M'])),
+                ->get(['id_nilai', 'id_siswa', 'id_mapel', 'id_materi', 'tanggal', 'tipe_nilai', 'nilai', 'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M']))),
             // Jurnal belum punya kolom periode; dibatasi rentang tanggal semester agar jurnal tahun lain tidak ikut
             'jurnal' => TransJurnal::whereIn('id_siswa', $idSiswa)
                 ->when($periode, fn($q) => $q->whereBetween('tanggal', [$rentang[0]->toDateString(), $rentang[1]->toDateString()]))
@@ -91,7 +92,7 @@ class RaporController extends Controller
                 ->whereIn('id_siswa', $idSiswa)
                 ->get(['id_siswa', 'tanggal', 'status_kehadiran']),
             // Nilai per indikator (reguler & remedial) untuk deskripsi capaian; frontend memilih nilai terbaru remedial
-            'nilai_indikator' => RemedialService::batasiNilai(DB::table('trans_nilai_indikator as ni')
+            'nilai_indikator' => \App\Services\MapelGabungan::tambahkan(RemedialService::batasiNilai(DB::table('trans_nilai_indikator as ni')
                 ->join('trans_nilai as n', 'n.id_nilai', '=', 'ni.id_nilai')
                 ->join('master_indikator as i', 'i.id_indikator', '=', 'ni.id_indikator')
                 ->join('master_materi as m', 'm.id_materi', '=', 'i.id_materi')
@@ -99,7 +100,7 @@ class RaporController extends Controller
                 ->where(fn($q) => $q->whereNull('n.id_jenis')->orWhereNotIn('n.id_jenis', TransNilai::jenisDiagnostik()))
                 ->orderBy('n.tanggal')
                 ->get(['n.id_siswa', 'n.id_mapel', 'n.tipe_nilai', 'n.tanggal', 'ni.id_indikator', 'ni.nilai', 'i.deskripsi', 'i.urutan',
-                    'i.id_materi', 'm.nama_materi'])),
+                    'i.id_materi', 'm.nama_materi']))),
             'catatan_wali' => TransCatatanWali::whereIn('id_siswa', $idSiswa)->where('id_periode', $idPeriode)->get(),
             'proyek' => $proyek,
             // Keputusan kenaikan kelas (semester Genap) yang sudah disahkan kepala sekolah

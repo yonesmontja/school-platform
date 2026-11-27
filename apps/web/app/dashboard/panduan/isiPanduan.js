@@ -19,7 +19,7 @@ export const BAGIAN = [
     gambar: "/panduan/akun.jpg",
     langkah: [
       "Buka web.saprapor.com di HP atau laptop.",
-      "Isi username dan kata sandi dari admin sekolah, lalu tekan Masuk. Username guru biasanya NIP/NIK, username siswa adalah NISN. Tekan ikon mata untuk melihat kata sandi yang Anda ketik.",
+      "Isi username dan kata sandi dari admin sekolah, lalu tekan Masuk. Username guru biasanya NIK, username siswa adalah NISN. Tekan ikon mata untuk melihat kata sandi yang Anda ketik.",
       "Saat pertama masuk, aplikasi langsung membuka Akun Saya. Isi kata sandi lama (dari admin), lalu kata sandi baru dua kali.",
       "Kata sandi baru minimal 8 karakter dan memuat huruf serta angka. Setelah disimpan, Anda diarahkan ke halaman awal.",
     ],
@@ -552,6 +552,7 @@ export const BAGIAN = [
       "Bila nilai, kehadiran, atau catatan berubah setelah terbit, panel menandai \"berubah setelah terbit\". Tekan Terbitkan ulang: versi baru mendapat kode baru, kode lama berstatus diganti, dan pengesahan perlu diulang.",
       "QR hanya dicetak bila mode, bobot, dan tanggal rapor sama dengan saat terbit. Tekan Pakai pengaturan rapor resmi bila muncul peringatan.",
       "Setelah semester dikunci, hanya admin yang bisa menerbitkan atau mengesahkan rapor semester itu.",
+      "Kepala sekolah atau admin bisa membatalkan tanda terima orang tua (mis. tanda terima uji coba): buka Rincian, tekan Batalkan tanda terima pada siswa itu, lalu tulis alasannya. Tanda terima dan tanggapan lama tetap tersimpan di Log Aktivitas, dan orang tua bisa menyatakan menerima lagi dari portal.",
     ],
   },
   {
@@ -690,11 +691,27 @@ export const BAGIAN = [
     tips: ["Sekolah yang belum mengatur pembagian apa pun tetap memakai guru bawaan tiap mapel, sama seperti sebelumnya.", "Kepala sekolah bisa melihat pembagian; yang mengubah adalah admin."],
   },
   {
+    id: "mapel-gabungan", kelompok: "pengelola", judul: "Mapel gabungan (PJOK) dari materi mapel lain", icon: "bi-diagram-2",
+    href: "/dashboard/mapel-gabungan",
+    langkah: [
+      "Buat mapelnya di Data Sekolah → Mata Pelajaran (mis. PJOK), lengkap dengan KKM dan guru pengampu.",
+      "Buka Data Sekolah → Mapel Gabungan (PJOK) dan pilih mapel itu. Tab Lembar verifikasi berisi semua materi dari mapel lain; materi bertanda Usulan berkaitan dengan olahraga atau permainan.",
+      "Kepala sekolah atau admin mencentang materi yang termasuk mapel ini, lalu menekan Simpan verifikasi. Nama penyetuju dan waktunya tercatat di setiap materi.",
+      "Tab Nilai proses menampilkan nilai siswa per materi yang dicentang dan rata-ratanya untuk satu kelas dan semester. Guru pengampu dan wali kelas bisa membukanya.",
+      "Di Rapor, mapel ini muncul sebagai baris sendiri: nilai akhirnya dihitung dari nilai materi yang dicentang dengan mode kalkulasi rapor, dan deskripsinya dari indikator materi itu.",
+    ],
+    tips: [
+      "Nilai materi tetap dihitung juga di mapel asalnya; centang tidak memindahkan materi.",
+      "Setelah lembar verifikasi diubah, rapor yang sudah diterbitkan bertanda \"berubah setelah terbit\". Wali kelas perlu menerbitkan ulang agar mapel ini ikut tercantum di rapor resmi.",
+      "Guru pengampu bisa diganti kapan saja di Mata Pelajaran atau Pembagian Mengajar, seperti mapel lain.",
+    ],
+  },
+  {
     id: "pengguna", kelompok: "pengelola", judul: "Membuat akun guru, siswa, dan orang tua", icon: "bi-people",
     href: "/dashboard/pengguna", peran: ["admin"],
     langkah: [
       "Buka Akun & Sistem → Manajemen Pengguna.",
-      "Untuk banyak akun sekaligus, tekan generate guru, siswa, atau orang tua. Username guru memakai NIP/NIK, siswa memakai NISN.",
+      "Untuk banyak akun sekaligus, tekan generate guru, siswa, atau orang tua. Username guru memakai NIK, siswa memakai NISN.",
       "Sandi awal dibuat acak dan hanya ditampilkan sekali. Salin daftarnya lalu bagikan ke masing-masing pemilik akun.",
       "Untuk satu akun, tekan tambah, isi nama, peran, username, dan hubungkan ke data guru/siswa/orang tua.",
       "Bila ada yang lupa sandi, tekan Reset Password pada akunnya.",
@@ -728,6 +745,7 @@ export const BAGIAN = [
     langkah: [
       "Buka Akun & Sistem → Pengaturan Sekolah.",
       "Lengkapi profil sekolah, nama dan tanda tangan kepala sekolah (dipakai di rapor).",
+      "Sakelar Sekolah memakai NIP bawaannya mati, untuk sekolah swasta yang guru dan kepala sekolahnya bukan ASN: label NIP diganti NIK dan baris NIP tidak dicetak di rapor, surat, buku induk, dan laporan. Nyalakan bila sekolah memakai NIP, lalu isi NIP kepala sekolah.",
       "Atur batas KKTP (bawaan 70/80/90), kebijakan nilai remedial di rapor, dan skala predikat kokurikuler.",
       "Isi nomor WA kepala sekolah dan Nomor WA Admin (penerima peringatan login gagal dan pemberitahuan bila situs tidak bisa dibuka lebih dari 10 menit, lalu saat pulih). Aktifkan Fonnte bila ingin WhatsApp terkirim otomatis.",
       "Isi API key AI bila ingin memakai analisis AI. Kunci tersimpan terenkripsi.",

@@ -25,6 +25,7 @@ class SchoolSetting extends Model
         'kota',
         'nama_kepsek',
         'nip_kepsek',
+        'tampilkan_nip',
         'npsn',
         'ttd_kepsek_url',
         'logo_sekolah_url',
@@ -78,6 +79,7 @@ class SchoolSetting extends Model
 
     protected $casts = [
         'ikon_dari_logo' => 'boolean',
+        'tampilkan_nip' => 'boolean',
         'api_key_gemini' => 'encrypted',
         'api_key_qwen' => 'encrypted',
         'api_key_claude' => 'encrypted',
@@ -95,6 +97,25 @@ class SchoolSetting extends Model
         'kktp_baik' => 'integer',
         'kktp_sangat_baik' => 'integer',
     ];
+
+    /** Apakah sekolah memakai NIP (sekolah negeri/ASN). Sekolah swasta mematikannya: label jadi NIK dan NIP tidak dicetak. */
+    public static function nipAktif(): bool
+    {
+        return (bool) static::query()->value('tampilkan_nip');
+    }
+
+    /**
+     * Data sekolah untuk dokumen (kop & tanda tangan): kolom yang diminta, ditambah sakelar NIP.
+     * NIP kepala sekolah dikosongkan bila sakelar NIP mati, agar dokumen apa pun tidak mencetaknya.
+     */
+    public static function untukDokumen(array $kolom): ?array
+    {
+        $s = static::first();
+        if (!$s) return null;
+        $data = $s->only([...$kolom, 'tampilkan_nip']);
+        if (array_key_exists('nip_kepsek', $data) && !$s->tampilkan_nip) $data['nip_kepsek'] = null;
+        return $data;
+    }
 
     private function hasKey(string $field): bool
     {

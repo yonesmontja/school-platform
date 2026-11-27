@@ -39,8 +39,8 @@ class RekamJejakController extends Controller
         $periode = $riwayat->pluck('id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm', 'kelompok'])->keyBy('id_mapel');
 
-        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->where('id_siswa', $id)->whereIn('id_periode', $periode)
-            ->get(['id_periode', 'id_mapel', 'tipe_nilai', 'nilai']))->groupBy('id_periode');
+        $nilai = \App\Services\MapelGabungan::tambahkan(RemedialService::batasiNilai(TransNilai::efektif()->where('id_siswa', $id)->whereIn('id_periode', $periode)
+            ->get(['id_periode', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai'])))->groupBy('id_periode');
         $presensi = TransPresensi::where('id_siswa', $id)->whereIn('id_periode', $periode)
             ->selectRaw('id_periode, status_kehadiran, count(*) as n')->groupBy('id_periode', 'status_kehadiran')->get()->groupBy('id_periode');
         $catatan = TransCatatanWali::where('id_siswa', $id)->whereIn('id_periode', $periode)->pluck('catatan_final', 'id_periode');
@@ -84,7 +84,7 @@ class RekamJejakController extends Controller
             'identitas' => $this->identitas($siswa, $riwayat->first()),
             'semester' => $semester,
             'lintasan' => \App\Services\AnalitikLintasSemester::lintasan($semester->all()),
-            'sekolah' => \App\Models\SchoolSetting::first()?->only(['nama_sekolah', 'npsn', 'alamat_sekolah', 'kota', 'nama_kepsek', 'nip_kepsek']),
+            'sekolah' => \App\Models\SchoolSetting::untukDokumen(['nama_sekolah', 'npsn', 'alamat_sekolah', 'kota', 'nama_kepsek', 'nip_kepsek']),
         ]);
     }
 

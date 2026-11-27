@@ -120,6 +120,21 @@ class RaporTerbitTest extends TestCase
         $notif = fn(User $u) => collect($this->sebagai($u)->getJson('/api/notifikasi')->assertOk()->json('data'))->pluck('jenis');
         $this->assertNotContains('portal-rapor', $notif($ortu)->all());
         $this->assertContains('rapor-sahkan', $notif($s->kepsek)->all());
+
+        // Pembatalan tanda terima: wali kelas tidak boleh; kepala sekolah dengan alasan; orang tua bisa menerima lagi
+        $batal = ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'id_siswa' => 'SIS-1', 'alasan' => 'Uji coba alur validasi rapor'];
+        $this->sebagai($s->guruA)->postJson('/api/rapor/terbit/batal-terima', $batal)->assertForbidden();
+        $this->sebagai($s->kepsek)->postJson('/api/rapor/terbit/batal-terima', ['alasan' => ''] + $batal)->assertStatus(422);
+        $this->postJson('/api/rapor/terbit/batal-terima', $batal)->assertOk();
+        $t = TransRaporTerbit::berlaku()->where('id_siswa', 'SIS-1')->first();
+        $this->assertNull($t->diterima_pada);
+        $this->assertNull($t->tanggapan_ortu);
+        $log = \App\Models\LogAktivitas::where('aksi', 'BATAL_TERIMA_RAPOR')->first();
+        $this->assertSame('Terima kasih, Bu.', $log->meta['sebelumnya']['tanggapan_ortu']);
+        $this->postJson('/api/rapor/terbit/batal-terima', $batal)->assertStatus(422); // sudah tidak berstatus diterima
+        $this->postJson('/api/rapor/terbit/batal-terima', ['id_siswa' => 'SIS-4'] + $batal)->assertStatus(422); // bukan anggota rombel
+        $this->sebagai($ortu)->postJson('/api/portal/rapor/terima', ['id_siswa' => 'SIS-1', 'id_periode' => 'PER-T'])->assertOk();
+        $this->assertNotNull($t->fresh()->diterima_pada);
     }
 
     public function test_akses_dan_kunci_semester(): void

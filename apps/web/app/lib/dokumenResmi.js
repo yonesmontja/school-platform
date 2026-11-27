@@ -1,5 +1,6 @@
 // Tampilan resmi bersama untuk dokumen cetak / simpan PDF dari jendela cetak browser:
 // kop sekolah, blok tanda tangan kepala sekolah, dan kaki halaman dengan nomor halaman.
+import { nipAktif } from "@/app/lib/nip";
 import { API_URL } from "@/app/lib/config";
 
 export const NAMA_SISTEM = "Sistem Informasi Akademik & Analitik STNKM";
@@ -41,7 +42,7 @@ export async function muatLogo(s) {
 export async function muatSekolah(sekolah) {
   let s = sekolah;
   // Data sekolah ringkas (mis. hanya nama) dilengkapi dari pengaturan agar kop memuat alamat & kepala sekolah
-  if (!s || !("alamat_sekolah" in s) || !("nama_kepsek" in s)) {
+  if (!s || !("alamat_sekolah" in s) || !("nama_kepsek" in s) || !("tampilkan_nip" in s)) {
     try {
       const res = await fetch(`${API_URL}/settings`, { headers: { Accept: "application/json", Authorization: `Bearer ${tokenAuth()}` } });
       const d = res.ok ? await res.json().catch(() => ({})) : {};
@@ -120,22 +121,24 @@ export const judulHtml = (judul, sub) => `<div class="judul-dok"><h1>${esc(judul
  * dengan kota & tanggal di atas pihak kanan (atau di atas kepala sekolah bila tidak ada pihak kanan).
  */
 export function ttdHtml(sek, { tanggal = new Date(), kanan = null, tabel = false } = {}) {
+  // NIP hanya dicetak bila sekolah memakai NIP (sakelar di Pengaturan)
+  const nip = (v) => nipAktif(sek) && v;
   const tempat = `${esc(sek?.kota || "")}${sek?.kota ? ", " : ""}${esc(tanggalPanjang(tanggal))}`;
   if (tabel) {
     // Untuk Word (tanpa flexbox): dua kolom tabel tanpa garis
-    const kol = (atas, gambar, nama, nip) => `<td style="width:50%;border:none;text-align:center;vertical-align:top;font-size:10.5pt">${atas}
+    const kol = (atas, gambar, nama, nomor) => `<td style="width:50%;border:none;text-align:center;vertical-align:top;font-size:10.5pt">${atas}
       <p style="margin:0;height:64px">${gambar ? `<img src="${gambar}" width="150" height="60" alt="">` : "&nbsp;"}</p>
-      <p style="margin:0;font-weight:bold;text-decoration:underline">${esc(nama || "..............................")}</p>${nip ? `<p style="margin:0">NIP. ${esc(nip)}</p>` : ""}</td>`;
+      <p style="margin:0;font-weight:bold;text-decoration:underline">${esc(nama || "..............................")}</p>${nip(nomor) ? `<p style="margin:0">NIP. ${esc(nomor)}</p>` : ""}</td>`;
     const kepsek = kol(`${kanan ? "" : `${tempat}<br>`}Mengetahui,<br>Kepala Sekolah`, sek?.ttdDataUrl, sek?.nama_kepsek, sek?.nip_kepsek);
     const pihak = kanan ? kol(`${tempat}<br>${esc(kanan.jabatan || "")}`, null, kanan.nama, kanan.nip) : `<td style="width:50%;border:none"></td>`;
     return `<table style="width:100%;border-collapse:collapse;border:none;margin-top:18px"><tr>${kanan ? kepsek + pihak : pihak + kepsek}</tr></table>`;
   }
   const kepsek = `<div>${kanan ? "" : `${tempat}<br>`}Mengetahui,<br>Kepala Sekolah
       <div class="ruang">${sek?.ttdDataUrl ? `<img src="${sek.ttdDataUrl}" alt="">` : ""}</div>
-      <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}</div>`;
+      <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${nip(sek?.nip_kepsek) ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}</div>`;
   if (!kanan) return `<div class="ttd-resmi"><div></div>${kepsek}</div>`; // tanpa pihak kedua: kepala sekolah di kanan, seperti surat resmi
   const pihak = `<div>${tempat}<br>${esc(kanan.jabatan || "")}<div class="ruang"></div>
-      <div class="nama">${esc(kanan.nama || "..............................")}</div>${kanan.nip ? `<div>NIP. ${esc(kanan.nip)}</div>` : ""}</div>`;
+      <div class="nama">${esc(kanan.nama || "..............................")}</div>${nip(kanan.nip) ? `<div>NIP. ${esc(kanan.nip)}</div>` : ""}</div>`;
   return `<div class="ttd-resmi">${kepsek}${pihak}</div>`;
 }
 

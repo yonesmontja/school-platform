@@ -4,6 +4,7 @@
 import { API_ORIGIN, API_URL } from "@/app/lib/config";
 import { esc, kopHtml, muatSekolah, siapkanJendela, tulisJendela, tanggalPanjang } from "@/app/lib/dokumenResmi";
 import { KATEGORI } from "@/components/siswa/Portofolio";
+import { nipAktif } from "@/app/lib/nip";
 
 const KEPUTUSAN = { NAIK: "Naik", TIDAK_NAIK: "Tidak naik", LULUS: "Lulus" };
 const STATUS = { aktif: "Aktif", lulus: "Lulus (alumni)", mutasi: "Mutasi (pindah sekolah)", keluar: "Keluar" };
@@ -152,7 +153,7 @@ function lembarIdentitas(d, sek, foto) {
     <div class="ttd-induk"><div>
       ${esc(sek?.kota || "")}${sek?.kota ? ", " : ""}${esc(tanggalPanjang())}<br>Kepala Sekolah,
       <div class="ruang"></div>
-      <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}
+      <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek && nipAktif(sek) ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}
     </div></div>
   </section>`;
 }

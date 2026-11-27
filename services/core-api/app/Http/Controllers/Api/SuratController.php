@@ -46,7 +46,7 @@ class SuratController extends Controller
         return response()->json(['data' => [
             'status' => collect(Surat::STATUS)->map(fn($n, $k) => ['kode' => $k, 'nama' => $n])->values(),
             'sifat' => Surat::SIFAT,
-            'isian' => collect(Surat::ISIAN)->map(fn($n, $k) => ['kunci' => $k, 'nama' => $n])->values(),
+            'isian' => collect(Surat::ISIAN)->when(!\App\Models\SchoolSetting::nipAktif(), fn($c) => $c->except('nip_kepsek'))->map(fn($n, $k) => ['kunci' => $k, 'nama' => $n])->values(),
             'kategori_arsip' => Surat::KATEGORI_ARSIP,
             'kategori_legal' => Surat::KATEGORI_LEGAL,
             'pengaturan' => $atur,

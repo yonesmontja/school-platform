@@ -1,6 +1,7 @@
 // Tampilan resmi bersama untuk PDF jsPDF: kop sekolah (diulang tiap halaman), judul dokumen,
 // tanda tangan kepala sekolah, dan kaki halaman "Halaman x dari y". Selaras dengan app/lib/dokumenResmi.js.
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
+import { nipAktif } from "@/app/lib/nip";
 
 export { muatSekolah };
 
@@ -84,7 +85,7 @@ export function ttdPdf(doc, sek, y, { kanan = null, tanggal = new Date() } = {})
     doc.setFont("helvetica", "bold").text(namaKanan, kananX, y + 30, { align: "center" });
     if (kanan.nama) { const l = doc.getTextWidth(namaKanan); doc.setDrawColor(...HITAM).setLineWidth(0.2).line(kananX - l / 2, y + 31, kananX + l / 2, y + 31); }
     doc.setFont("helvetica", "normal");
-    if (kanan.nip) doc.text(teksPdf(`NIP. ${kanan.nip}`), kananX, y + 35, { align: "center" });
+    if (kanan.nip && nipAktif(sek)) doc.text(teksPdf(`NIP. ${kanan.nip}`), kananX, y + 35, { align: "center" });
   } else {
     doc.text(tempat, kiri, y - 5, { align: "center" });
   }
@@ -95,7 +96,7 @@ export function ttdPdf(doc, sek, y, { kanan = null, tanggal = new Date() } = {})
   const lebarNama = doc.getTextWidth(teksPdf(sek?.nama_kepsek || "...................................."));
   doc.setDrawColor(...HITAM).setLineWidth(0.2).line(kiri - lebarNama / 2, y + 31, kiri + lebarNama / 2, y + 31);
   doc.setFont("helvetica", "normal");
-  if (sek?.nip_kepsek) doc.text(teksPdf(`NIP. ${sek.nip_kepsek}`), kiri, y + 35, { align: "center" });
+  if (sek?.nip_kepsek && nipAktif(sek)) doc.text(teksPdf(`NIP. ${sek.nip_kepsek}`), kiri, y + 35, { align: "center" });
   return y + TINGGI_TTD;
 }
 

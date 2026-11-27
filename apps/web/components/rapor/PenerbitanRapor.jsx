@@ -70,6 +70,28 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
     }
   };
 
+  // Batalkan tanda terima orang tua (kepala sekolah/admin, wajib beralasan; tercatat di Log Aktivitas)
+  const batalTerima = async (s) => {
+    const { value: alasan, isConfirmed } = await Swal.fire({
+      title: "Batalkan tanda terima?", icon: "warning",
+      html: `Tanda terima rapor <b>${s.nama_siswa}</b> oleh orang tua dihapus, beserta tanggapannya. Orang tua bisa menyatakan menerima lagi dari portal.<br><br>Waktu, penerima, dan tanggapan lama tetap tersimpan di Log Aktivitas.`,
+      input: "text", inputLabel: "Alasan pembatalan", inputPlaceholder: "mis. Uji coba alur validasi rapor",
+      inputValidator: (v) => (String(v || "").trim().length < 5 ? "Tulis alasan minimal 5 huruf." : undefined),
+      showCancelButton: true, confirmButtonText: "Ya, batalkan", cancelButtonText: "Kembali",
+    });
+    if (!isConfirmed) return;
+    setSibuk(true);
+    try {
+      const r = await minta("POST", "/rapor/terbit/batal-terima", { id_kelas: idKelas, id_periode: idPeriode, id_siswa: s.id_siswa, alasan: alasan.trim() });
+      Swal.fire({ icon: "success", title: r.message, timer: 2200, showConfirmButton: false });
+      await muat();
+    } catch (e) {
+      Swal.fire("Gagal", e.message, "error");
+    } finally {
+      setSibuk(false);
+    }
+  };
+
   if (!idKelas || !idPeriode) return null;
   if (!st) return <div className="small text-muted mb-3"><span className="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Memuat status rapor resmi…</div>;
   if (st.galat) return <div className="alert alert-warning small mb-3">{st.galat}</div>;
@@ -121,6 +143,11 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
                             <i className="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{waktu(t.diterima_pada)}
                             {t.penerima && <span className="text-muted"> · {PERAN[t.penerima.role] || t.penerima.role}</span>}
                             {t.tanggapan_ortu && <div className="fst-italic">“{t.tanggapan_ortu}”</div>}
+                            {st.boleh_sahkan && (
+                              <div><button type="button" className="btn btn-link btn-sm p-0 text-danger" data-batal-terima={s.id_siswa} disabled={sibuk} onClick={() => batalTerima(s)}>
+                                <i className="bi bi-x-circle me-1" aria-hidden="true"></i>Batalkan tanda terima
+                              </button></div>
+                            )}
                           </>
                         ) : t ? <span className="text-muted">Belum</span> : "-"}
                       </td>

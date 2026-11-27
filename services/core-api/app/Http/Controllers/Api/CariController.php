@@ -32,11 +32,12 @@ class CariController extends Controller
         $q = trim($request->q);
         $pola = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($q)) . '%';
         $like = fn($kolom) => fn($w) => $w->whereRaw("LOWER({$kolom}) LIKE ?", [$pola]);
+        $nip = \App\Models\SchoolSetting::nipAktif();
 
         $hasil = collect()
             ->merge($this->siswa($u, $pola))
             ->merge($u->isPengelola() ? Teacher::where($like('nama_guru'))->orWhere($like('nip_nik'))->orderBy('nama_guru')->limit(self::MAKS)->get()
-                ->map(fn($g) => self::item('Guru', 'bi-person-video3', $g->nama_guru, $g->nip_nik ? "NIP/NIK {$g->nip_nik}" : null, '/dashboard/master-guru?cari=' . rawurlencode($g->nama_guru))) : [])
+                ->map(fn($g) => self::item('Guru', 'bi-person-video3', $g->nama_guru, $g->nip_nik ? ($nip ? "NIP/NIK {$g->nip_nik}" : "NIK {$g->nip_nik}") : null, '/dashboard/master-guru?cari=' . rawurlencode($g->nama_guru))) : [])
             ->merge(Classes::where($like('nama_kelas'))->when(!$u->isPengelola(), fn($w) => $w->aktifSemester())->orderBy('nama_kelas')->limit(self::MAKS)->get()
                 ->map(fn($k) => self::item('Kelas', 'bi-door-open', $k->nama_kelas, null, '/dashboard/presensi?kelas=' . rawurlencode($k->id_kelas))))
             ->merge(MasterMateri::with(['mapel:id_mapel,nama_mapel', 'kelas:id_kelas,nama_kelas'])->where($like('nama_materi'))

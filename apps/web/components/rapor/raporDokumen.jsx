@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import { srcFoto } from "@/components/siswa/fotoSiswa";
 import TandaTerbit from "./TandaTerbit";
+import { nipAktif } from "@/app/lib/nip";
 import { tingkatKktp, tingkatNilai } from "@/app/lib/kktp";
 import { skalaDari, tingkatPredikat, predikatTampil, keteranganSkala, deskripsiKokurikuler, labelBentuk } from "@/app/lib/kokurikuler";
 
@@ -379,13 +380,13 @@ export const TandaTangan = ({ r, tanggal }) => {
         <td width={lebar}>
           Mengetahui,<br />Kepala Sekolah,
           <div className="rp-ttd-space"><TtdKepsek r={r} /></div>
-          <strong>{r.sek.nama_kepsek || "-"}</strong><br />NIP. {r.sek.nip_kepsek || "-"}
+          <strong>{r.sek.nama_kepsek || "-"}</strong>{nipAktif(r.sek) && <><br />NIP. {r.sek.nip_kepsek || "-"}</>}
         </td>
       )}
       <td width={lebar}>
         {r.sek.kota || "-"}, {tanggalPanjang(tanggal)}<br />Wali Kelas,<div className="rp-ttd-space">{r.terbit && <span className="rp-ttd-el">Ditandatangani secara elektronik</span>}</div>
         <strong>{r.waliKelas?.nama_guru || "...................................."}</strong>
-        {r.waliKelas?.nip_nik && <><br />NIP. {r.waliKelas.nip_nik}</>}
+        {nipAktif(r.sek) && r.waliKelas?.nip_nik && <><br />NIP. {r.waliKelas.nip_nik}</>}
       </td>
     </tr></tbody></table>
     <TandaTerbit terbit={r.terbit} />
@@ -452,7 +453,7 @@ export const Biodata = ({ r, tanggal, pecah }) => {
         <td style={{ textAlign: "left", paddingLeft: 20 }}>
           {r.sek.kota || "-"}, {tanggalPanjang(tanggal)}<br />Kepala Sekolah,
           <div className="rp-ttd-space" style={{ justifyContent: "flex-start" }}><TtdKepsek r={r} /></div>
-          <strong>{r.sek.nama_kepsek || "-"}</strong><br />NIP. {r.sek.nip_kepsek || "-"}
+          <strong>{r.sek.nama_kepsek || "-"}</strong>{nipAktif(r.sek) && <><br />NIP. {r.sek.nip_kepsek || "-"}</>}
         </td>
       </tr></tbody></table>
     </div>

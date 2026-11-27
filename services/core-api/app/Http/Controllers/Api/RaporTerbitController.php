@@ -165,6 +165,35 @@ class RaporTerbitController extends Controller
         return response()->json(['message' => $request->boolean('batal') ? 'Pengesahan dibatalkan.' : 'Rapor disahkan.', 'jumlah' => $n]);
     }
 
+    /**
+     * Kepala sekolah/admin membatalkan tanda terima orang tua pada rapor berlaku seorang siswa (mis. tanda terima uji coba,
+     * atau rapor akan diterbitkan ulang). Waktu, penerima, dan tanggapan lama disimpan di log aktivitas; orang tua bisa
+     * menyatakan menerima lagi dari portal.
+     */
+    public function batalTerima(Request $request)
+    {
+        $request->validate([
+            'id_kelas' => 'required|exists:classes,id_kelas', 'id_periode' => 'required|exists:master_periode,id_periode',
+            'id_siswa' => 'required|string|max:50', 'alasan' => 'required|string|min:5|max:500',
+        ]);
+        $u = $request->user();
+        abort_unless($u->isAdmin() || $u->isKepsek(), 403, 'Pembatalan tanda terima rapor hanya oleh kepala sekolah atau admin.');
+        $this->cekKunci($request);
+        abort_unless(RiwayatRombel::anggota($request->id_kelas, $request->id_periode)->whereKey($request->id_siswa)->exists(), 422, 'Siswa bukan anggota rombel ini pada semester tersebut.');
+        $t = TransRaporTerbit::berlaku()->with('penerima:id,name,role')->where('id_siswa', $request->id_siswa)->where('id_periode', $request->id_periode)->first();
+        abort_unless($t && $t->diterima_pada, 422, 'Rapor siswa ini belum dinyatakan diterima orang tua.');
+
+        $lama = ['diterima_pada' => $t->diterima_pada?->toDateTimeString(), 'penerima' => $t->penerima?->name, 'tanggapan_ortu' => $t->tanggapan_ortu];
+        $t->update(['diterima_oleh' => null, 'diterima_pada' => null, 'tanggapan_ortu' => null]);
+        $nama = Student::whereKey($request->id_siswa)->value('nama_siswa');
+        AuditTrail::catat([
+            'aksi' => 'BATAL_TERIMA_RAPOR', 'kategori' => 'UBAH', 'modul' => 'Rapor',
+            'deskripsi' => "Membatalkan tanda terima rapor {$nama} (versi {$t->versi}, kode {$t->kode_verifikasi}): " . trim($request->alasan),
+            'meta' => ['id_siswa' => $request->id_siswa, 'id_periode' => $request->id_periode, 'id_rapor' => $t->id, 'alasan' => trim($request->alasan), 'sebelumnya' => $lama],
+        ]);
+        return response()->json(['message' => "Tanda terima rapor {$nama} dibatalkan. Orang tua bisa menyatakan menerima lagi dari portal."]);
+    }
+
     /** Orang tua/siswa: sudah menerima & membaca rapor resmi, dengan tanggapan opsional. */
     public function terima(Request $request)
     {
@@ -209,8 +238,8 @@ class RaporTerbitController extends Controller
             'tanggal_rapor' => $t->tanggal_rapor?->toDateString(),
             'nama_wali' => $t->nama_wali, 'diterbitkan_pada' => $t->diterbitkan_pada?->toIso8601String(),
             'nama_kepsek' => $t->nama_kepsek, 'disahkan_pada' => $t->disahkan_pada?->toIso8601String(),
-            // NIP hanya bila kepala sekolah yang mengesahkan masih tercatat di pengaturan
-            'nip_kepsek' => $t->disahkan_pada && $s?->nip_kepsek && $s->nama_kepsek === $t->nama_kepsek ? $s->nip_kepsek : null,
+            // NIP hanya bila sekolah memakai NIP dan kepala sekolah yang mengesahkan masih tercatat di pengaturan
+            'nip_kepsek' => $t->disahkan_pada && $s?->tampilkan_nip && $s?->nip_kepsek && $s->nama_kepsek === $t->nama_kepsek ? $s->nip_kepsek : null,
             'sekolah' => $s?->nama_sekolah,
             'kop' => [
                 'nama' => $s?->nama_sekolah, 'npsn' => $s?->npsn, 'alamat' => $s?->alamat_sekolah, 'kota' => $s?->kota,

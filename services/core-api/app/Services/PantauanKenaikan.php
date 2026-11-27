@@ -53,8 +53,8 @@ class PantauanKenaikan
         if (!$ids) return [];
         $periodeTahun = MasterPeriode::where('tahun_ajaran', $periode->tahun_ajaran)->pluck('semester', 'id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm'])->keyBy('id_mapel');
-        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_periode', $periodeTahun->keys())->whereIn('id_siswa', $ids)
-            ->get(['id_siswa', 'id_mapel', 'id_periode', 'tipe_nilai', 'nilai']))->groupBy('id_siswa');
+        $nilai = MapelGabungan::tambahkan(RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_periode', $periodeTahun->keys())->whereIn('id_siswa', $ids)
+            ->get(['id_siswa', 'id_mapel', 'id_materi', 'id_periode', 'tipe_nilai', 'nilai'])))->groupBy('id_siswa');
         $hadir = TransPresensi::whereIn('id_periode', $periodeTahun->keys())->whereIn('id_siswa', $ids)
             ->selectRaw("id_siswa, count(*) as total, sum(case when status_kehadiran = 'HADIR' then 1 else 0 end) as hadir, sum(case when status_kehadiran = 'ALPA' then 1 else 0 end) as alpa")
             ->groupBy('id_siswa')->toBase()->get()->keyBy('id_siswa');
