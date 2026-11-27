@@ -68,7 +68,8 @@ const parseNilai = (raw) => {
 };
 
 const labelMapel = (m) => `${m.nama_mapel}${m.guru?.nama_guru ? ` — ${m.guru.nama_guru}` : ""} (KKM ${kkmMapel(m)})`;
-const labelMateri = (m) => `${m.nama_materi}${m.kategori?.nama_kategori ? ` [${m.kategori.nama_kategori}]` : ""}`;
+// Materi mapel gabungan (PJOK) yang disalin dari mapel lain menyebut mapel asalnya
+const labelMateri = (m) => `${m.nama_materi}${m.kategori?.nama_kategori ? ` [${m.kategori.nama_kategori}]` : ""}${m.sumber?.mapel?.nama_mapel ? ` · dari ${m.sumber.mapel.nama_mapel}` : ""}`;
 // Nilai per indikator yang terisi (angka) → { id_indikator: nilai }
 const petaIndikator = (input, ids) => Object.fromEntries(ids.map((id) => [id, parseNilai(input?.[id])]).filter(([, v]) => typeof v === "number"));
 const samaPeta = (a = {}, b = {}) => {

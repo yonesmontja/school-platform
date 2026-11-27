@@ -39,8 +39,8 @@ class RekamJejakController extends Controller
         $periode = $riwayat->pluck('id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm', 'kelompok'])->keyBy('id_mapel');
 
-        $nilai = \App\Services\MapelGabungan::tambahkan(RemedialService::batasiNilai(TransNilai::efektif()->where('id_siswa', $id)->whereIn('id_periode', $periode)
-            ->get(['id_periode', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai'])))->groupBy('id_periode');
+        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->where('id_siswa', $id)->whereIn('id_periode', $periode)
+            ->get(['id_periode', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai']))->groupBy('id_periode');
         $presensi = TransPresensi::where('id_siswa', $id)->whereIn('id_periode', $periode)
             ->selectRaw('id_periode, status_kehadiran, count(*) as n')->groupBy('id_periode', 'status_kehadiran')->get()->groupBy('id_periode');
         $catatan = TransCatatanWali::where('id_siswa', $id)->whereIn('id_periode', $periode)->pluck('catatan_final', 'id_periode');

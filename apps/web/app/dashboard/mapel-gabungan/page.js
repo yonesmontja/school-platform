@@ -55,7 +55,7 @@ function LembarVerifikasi({ idMapel, onTersimpan }) {
   const simpan = async () => {
     const { isConfirmed } = await Swal.fire({
       icon: "question", title: "Simpan lembar verifikasi?",
-      html: `<b>${pilih.size}</b> materi menjadi materi <b>${data.mapel.nama_mapel}</b>. Nilai materi itu dipakai sebagai nilai proses dan nilai akhir rapor ${data.mapel.nama_mapel}, dan tetap dihitung di mapel asalnya.<br><br>Rapor yang sudah diterbitkan akan bertanda "data berubah" dan perlu diterbitkan ulang oleh wali kelas.`,
+      html: `<b>${pilih.size}</b> materi menjadi materi <b>${data.mapel.nama_mapel}</b>. Materi dan nilainya disalin menjadi milik ${data.mapel.nama_mapel} (muncul di Input Nilai untuk gurunya) dan menjadi nilai proses serta nilai akhir rapornya; nilai tetap dihitung di mapel asalnya. Materi yang dilepas centangnya dihapus dari ${data.mapel.nama_mapel} beserta salinan nilainya.<br><br>Rapor yang sudah diterbitkan akan bertanda "data berubah" dan perlu diterbitkan ulang oleh wali kelas.`,
       showCancelButton: true, confirmButtonText: "Simpan", cancelButtonText: "Batal",
     });
     if (!isConfirmed) return;
@@ -73,6 +73,8 @@ function LembarVerifikasi({ idMapel, onTersimpan }) {
       <div className="alert alert-light border small mb-3">
         Centang materi dari mapel lain yang termasuk <b>{data.mapel.nama_mapel}</b>. Materi bertanda <span className="badge text-bg-warning">Usulan</span> mengandung
         kata yang berkaitan dengan olahraga/permainan; tanda ini hanya bantuan, yang menentukan adalah centang kepala sekolah atau admin.
+        Materi yang dicentang beserta seluruh nilainya disalin ke {data.mapel.nama_mapel}, sehingga gurunya bisa melanjutkan penilaian di Input Nilai.
+        Salinan nilai mengikuti perubahan di mapel asal sampai guru {data.mapel.nama_mapel} mengubahnya.
         {!boleh && <> Anda dapat melihat lembar ini; perubahan dilakukan kepala sekolah atau admin.</>}
       </div>
       <div className="d-flex flex-wrap gap-2 align-items-end mb-2">
@@ -179,7 +181,7 @@ function NilaiProses({ idMapel }) {
         </div>
         {memuat && <span className="spinner-border spinner-border-sm text-secondary mb-2" aria-label="Memuat"></span>}
       </div>
-      {data && (data.jumlah_sumber === 0 ? (
+      {data && (data.jumlah_sumber === 0 && !data.materi.length ? (
         <div className="alert alert-warning small">Belum ada materi yang dicentang di lembar verifikasi, sehingga {data.mapel.nama_mapel} belum punya nilai.</div>
       ) : (
         <>

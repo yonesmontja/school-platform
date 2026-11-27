@@ -22,8 +22,17 @@ class TransNilai extends Model
         'id_nilai', 'tanggal', 'id_siswa', 'id_mapel', 'id_guru', 'diisi_oleh',
         'id_periode', 'id_jenis', 'id_materi', 'id_kelas', 'nilai',
         'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M', 'metode_stnkm',
-        'tipe_nilai', 'id_rencana',
+        'tipe_nilai', 'id_rencana', 'id_nilai_sumber', 'ikut_sumber',
     ];
+
+    protected $casts = ['ikut_sumber' => 'boolean'];
+
+    protected static function booted(): void
+    {
+        // Nilai materi yang dicentang untuk mapel gabungan (PJOK) berubah: salinannya diselaraskan setelah respons
+        static::saved(fn(TransNilai $n) => \App\Services\MapelGabungan::tandai($n));
+        static::deleted(fn(TransNilai $n) => \App\Services\MapelGabungan::tandai($n));
+    }
 
     public function siswa(): BelongsTo { return $this->belongsTo(Student::class, 'id_siswa', 'id_siswa'); }
     public function mapel(): BelongsTo { return $this->belongsTo(Subject::class, 'id_mapel', 'id_mapel'); }

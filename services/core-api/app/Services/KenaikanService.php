@@ -46,8 +46,8 @@ class KenaikanService
         $periodeTahun = MasterPeriode::where('tahun_ajaran', $periode->tahun_ajaran)->pluck('id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm'])->keyBy('id_mapel');
 
-        $nilai = MapelGabungan::tambahkan(RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)
-            ->get(['id_siswa', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai'])))->groupBy('id_siswa');
+        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)
+            ->get(['id_siswa', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai']))->groupBy('id_siswa');
         $alpa = TransPresensi::whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)->where('status_kehadiran', 'ALPA')
             ->selectRaw('id_siswa, count(*) as n')->groupBy('id_siswa')->pluck('n', 'id_siswa');
         $hadir = TransPresensi::whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)

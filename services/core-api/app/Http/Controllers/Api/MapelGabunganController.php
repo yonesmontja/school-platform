@@ -8,14 +8,17 @@ use App\Models\MasterMateri;
 use App\Models\Subject;
 use App\Models\TransNilai;
 use App\Services\AuditTrail;
+use App\Services\MapelGabungan;
 use App\Services\RemedialService;
 use App\Services\RiwayatRombel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Lembar verifikasi mapel gabungan (mis. PJOK): kepala sekolah/admin mencentang materi mapel lain yang menjadi materi
- * mapel gabungan. Nilai materi itu menjadi nilai proses dan nilai akhir rapor mapel gabungan (lihat MapelGabungan).
+ * mapel gabungan. Materi dan nilainya disalin menjadi milik mapel gabungan (lihat MapelGabungan), sehingga gurunya bisa
+ * melanjutkan penilaian di Input Nilai, dan nilai itu menjadi nilai proses dan nilai akhir rapor mapel gabungan.
  * Melihat: semua staf (guru pengampu dan wali kelas memeriksa nilainya). Mengubah centang: kepala sekolah & admin.
  */
 class MapelGabunganController extends Controller
@@ -73,7 +76,7 @@ class MapelGabunganController extends Controller
         $dipilih = MapelSumberMateri::with('penyetuju:id,name')->where('id_mapel', $id)->get()->keyBy('id_materi');
         $jumlahNilai = TransNilai::efektif()->selectRaw('id_materi, count(*) as n')->groupBy('id_materi')->pluck('n', 'id_materi');
         $materi = MasterMateri::with(['mapel:id_mapel,nama_mapel', 'kelas:id_kelas,nama_kelas', 'periode:id_periode,tahun_ajaran,semester'])
-            ->where('id_mapel', '!=', $id)
+            ->where('id_mapel', '!=', $id)->whereNull('id_materi_sumber') // salinan milik mapel gabungan bukan calon sumber
             ->get(['id_materi', 'id_mapel', 'id_kelas', 'id_periode', 'nama_materi', 'deskripsi_kompetensi'])
             ->map(fn($m) => [
                 'id_materi' => $m->id_materi, 'nama_materi' => $m->nama_materi,
@@ -99,25 +102,40 @@ class MapelGabunganController extends Controller
         $baru = collect($request->id_materi);
         abort_if(MasterMateri::whereIn('id_materi', $baru)->where('id_mapel', $id)->exists(), 422, 'Materi milik mapel ini sendiri tidak perlu dicentang.');
 
+        abort_if(MasterMateri::whereIn('id_materi', $baru)->whereNotNull('id_materi_sumber')->exists(), 422, 'Materi salinan mapel gabungan tidak bisa dijadikan sumber.');
+
         $lama = MapelSumberMateri::where('id_mapel', $id)->pluck('id_materi');
         $tambah = $baru->diff($lama)->values();
         $hapus = $lama->diff($baru)->values();
-        DB::transaction(function () use ($id, $tambah, $hapus, $request) {
+        // Centang tidak boleh dilepas bila salinan materinya sudah berisi nilai/rencana milik guru mapel gabungan
+        $terpakai = $hapus->filter(fn($m) => MapelGabungan::dataSendiri($id, $m) > 0);
+        if ($terpakai->isNotEmpty()) {
+            $nama = MasterMateri::whereIn('id_materi', $terpakai)->pluck('nama_materi')->map(fn($n) => Str::limit($n, 60))->implode('; ');
+            abort(422, "Centang {$terpakai->count()} materi tidak bisa dilepas karena guru {$mapel->nama_mapel} sudah mengubah atau menambah nilai di materi itu: {$nama}.");
+        }
+        $dihapus = 0;
+        DB::transaction(function () use ($id, $tambah, $hapus, $request, &$dihapus) {
+            foreach ($hapus as $m) $dihapus += MapelGabungan::lepas($id, $m);
             MapelSumberMateri::where('id_mapel', $id)->whereIn('id_materi', $hapus)->delete();
             foreach ($tambah as $m) MapelSumberMateri::create(['id_mapel' => $id, 'id_materi' => $m, 'disetujui_oleh' => $request->user()->id]);
         });
+        // Salin materi baru beserta nilainya (dan selaraskan yang lama) sekarang juga
+        $s = MapelGabungan::selaraskan($id);
 
         AuditTrail::catat([
             'aksi' => 'VERIFIKASI_MAPEL_GABUNGAN', 'kategori' => 'UBAH', 'modul' => 'Mata Pelajaran',
-            'deskripsi' => "Lembar verifikasi {$mapel->nama_mapel}: {$tambah->count()} materi dicentang, {$hapus->count()} dilepas (total {$baru->count()})",
-            'meta' => ['id_mapel' => $id, 'tambah' => $tambah->all(), 'hapus' => $hapus->all()],
+            'deskripsi' => "Lembar verifikasi {$mapel->nama_mapel}: {$tambah->count()} materi dicentang, {$hapus->count()} dilepas (total {$baru->count()}); "
+                . "{$s['nilai_baru']} nilai disalin, {$s['nilai_diperbarui']} diselaraskan, {$dihapus} salinan nilai dihapus",
+            'meta' => ['id_mapel' => $id, 'tambah' => $tambah->all(), 'hapus' => $hapus->all(), 'salin' => $s, 'salinan_dihapus' => $dihapus],
         ]);
-        return response()->json(['message' => "Lembar verifikasi {$mapel->nama_mapel} disimpan: {$baru->count()} materi.", 'jumlah' => $baru->count()]);
+        $rinci = $s['nilai_baru'] || $dihapus ? " {$s['nilai_baru']} nilai disalin" . ($dihapus ? ", {$dihapus} salinan nilai dihapus" : '') . '.' : '';
+        return response()->json(['message' => "Lembar verifikasi {$mapel->nama_mapel} disimpan: {$baru->count()} materi.{$rinci}", 'jumlah' => $baru->count(), 'salin' => $s]);
     }
 
     /**
-     * Nilai proses mapel gabungan satu rombel & semester: siswa × materi sumber (rata-rata nilai efektif per materi,
-     * remedial dibatasi KKM sesuai pengaturan) dan rata-rata keseluruhan (= nilai akhir mode Konvensional).
+     * Nilai proses mapel gabungan satu rombel & semester: siswa × materi mapel gabungan (salinan materi yang dicentang dan
+     * materi yang ditambah gurunya; rata-rata nilai efektif per materi, remedial dibatasi KKM sesuai pengaturan) dan
+     * rata-rata keseluruhan (= nilai akhir mode Konvensional).
      */
     public function nilai(Request $request, string $id)
     {
@@ -126,12 +144,13 @@ class MapelGabunganController extends Controller
         $mapel = Subject::with('guru:id_guru,nama_guru')->findOrFail($id);
         $sumber = MapelSumberMateri::where('id_mapel', $id)->pluck('id_materi');
         $siswa = RiwayatRombel::anggota($request->id_kelas, $request->id_periode)->orderBy('nama_siswa')->get(['id_siswa', 'nama_siswa', 'nisn']);
-        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_materi', $sumber)
+        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->where('id_mapel', $id)
             ->where('id_kelas', $request->id_kelas)->where('id_periode', $request->id_periode)->whereIn('id_siswa', $siswa->pluck('id_siswa'))
             ->whereNotNull('nilai')->get(['id_nilai', 'id_siswa', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai']));
-        $materi = MasterMateri::with('mapel:id_mapel,nama_mapel')->whereIn('id_materi', $nilai->pluck('id_materi')->unique())
-            ->orderBy('id_mapel')->orderBy('nama_materi')->get(['id_materi', 'id_mapel', 'nama_materi'])
-            ->map(fn($m) => ['id_materi' => $m->id_materi, 'nama_materi' => $m->nama_materi, 'mapel' => $m->mapel?->nama_mapel])->values();
+        $materi = MasterMateri::with('sumber.mapel:id_mapel,nama_mapel')->whereIn('id_materi', $nilai->pluck('id_materi')->unique())
+            ->get(['id_materi', 'id_mapel', 'id_materi_sumber', 'nama_materi'])
+            ->map(fn($m) => ['id_materi' => $m->id_materi, 'nama_materi' => $m->nama_materi, 'mapel' => $m->sumber?->mapel?->nama_mapel ?? 'Materi sendiri'])
+            ->sortBy([['mapel', 'asc'], ['nama_materi', 'asc']])->values();
         $per = $nilai->groupBy('id_siswa');
 
         return response()->json([

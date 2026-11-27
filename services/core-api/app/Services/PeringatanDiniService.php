@@ -175,10 +175,7 @@ class PeringatanDiniService
         $baris = TransNilai::efektif()->with('mapel:id_mapel,nama_mapel,kkm')
             ->where('id_periode', $this->periode)->whereIn('id_siswa', $id)->whereNotNull('nilai')
             ->orderBy('tanggal')->get(['id_nilai', 'id_siswa', 'id_mapel', 'id_materi', 'id_kelas', 'tanggal', 'nilai']);
-        // Mapel gabungan (mis. PJOK) ikut dipantau: salinan nilai materi sumbernya diberi relasi mapel gabungan
-        $mapelGabungan = \App\Models\Subject::get(['id_mapel', 'nama_mapel', 'kkm'])->keyBy('id_mapel');
-        $data = MapelGabungan::tambahkan($baris, fn($c) => $c->setRelation('mapel', $mapelGabungan->get($c->id_mapel)))
-            ->sortBy('tanggal')->values()->groupBy('id_siswa');
+        $data = $baris->groupBy('id_siswa');
 
         $hasil = [];
         foreach ($data as $idSiswa => $baris) {

@@ -71,7 +71,8 @@ class NilaiController extends Controller
     public function getMateriByContext(Request $request)
     {
         // Indikator aktif ditawarkan saat menilai; yang nonaktif tetap terbaca lewat lembar nilai bila pernah dipakai
-        $query = MasterMateri::with(['kategori', 'indikator' => fn($q) => $q->where('aktif', true)]);
+        // sumber.mapel: materi mapel gabungan (PJOK) yang disalin dari mapel lain ditandai asalnya
+        $query = MasterMateri::with(['kategori', 'indikator' => fn($q) => $q->where('aktif', true), 'sumber:id_materi,id_mapel', 'sumber.mapel:id_mapel,nama_mapel']);
 
         if ($request->filled('id_mapel')) $query->where('id_mapel', $request->id_mapel);
         // Materi tanpa kelas/periode berlaku umum untuk semua kelas/periode
@@ -441,6 +442,11 @@ class NilaiController extends Controller
                 ];
 
                 if ($row) {
+                    // Salinan nilai mapel gabungan (PJOK) yang diubah gurunya berhenti mengikuti nilai materi asalnya
+                    if ($row->ikut_sumber && (abs((float) $row->nilai - $nilai) >= 0.005 || $metode === 'MANUAL'
+                        || ($rec['nilai_indikator'] && $rec['nilai_indikator'] != $row->nilaiIndikator->mapWithKeys(fn($i) => [$i->id_indikator => (float) $i->nilai])->all()))) {
+                        $data['ikut_sumber'] = false;
+                    }
                     $row->update($data);
                     $updated++;
                 } else {
@@ -545,6 +551,10 @@ class NilaiController extends Controller
     {
         $nilai = TransNilai::with('rencanaAsal')->findOrFail($id);
         $this->cekMapel($request, $nilai->id_mapel);
+        if ($nilai->ikut_sumber) {
+            $asal = TransNilai::with('mapel:id_mapel,nama_mapel')->find($nilai->id_nilai_sumber)?->mapel?->nama_mapel ?? 'mapel asal';
+            return response()->json(['message' => "Nilai ini salinan otomatis dari {$asal} dan selalu mengikuti nilai di sana. Ubah nilainya bila perlu, atau minta kepala sekolah/admin melepas centang materinya di lembar verifikasi mapel gabungan."], 422);
+        }
 
         DB::transaction(fn() => $this->hapusNilai($nilai));
 
@@ -643,7 +653,8 @@ class NilaiController extends Controller
 
             $pindah = function (TransNilai $n, array $kolom) use ($gantiMateri, $mbk, $materi) {
                 if ($gantiMateri) TransNilaiIndikator::where('id_nilai', $n->id_nilai)->delete();
-                $n->update($kolom + ($n->metode_stnkm === 'MANUAL' ? [] : $this->hitungStnkm((float) $n->nilai, $mbk, $materi)));
+                // Salinan nilai mapel gabungan yang dipindahkan menjadi milik mapel gabungan (tidak lagi mengikuti asalnya)
+                $n->update($kolom + ['ikut_sumber' => false] + ($n->metode_stnkm === 'MANUAL' ? [] : $this->hitungStnkm((float) $n->nilai, $mbk, $materi)));
             };
             foreach ($baris as $n) $pindah($n, ['id_jenis' => $tujuan['id_jenis'], 'id_materi' => $tujuan['id_materi'], 'tanggal' => $tanggalTujuan]);
             // Nilai remedial tetap bertanggal pelaksanaannya sendiri

@@ -41,3 +41,19 @@ Artisan::command('ttd:amankan', function () {
     $this->info("{$n} berkas tanda tangan dipindahkan ke penyimpanan privat.");
     if ($kosong) $this->warn("{$kosong} salinan publik tidak bisa dihapus (izin berkas di host), isinya dikosongkan.");
 })->purpose('Pindahkan berkas tanda tangan dari disk publik ke disk privat');
+
+// Mapel gabungan (PJOK): salin materi, indikator, dan nilai materi yang dicentang di lembar verifikasi menjadi milik mapel
+// gabungan, dan selaraskan salinan yang masih mengikuti nilai asalnya. Penyelarasan juga berjalan otomatis saat nilai
+// asal berubah; jadwal malam ini jaring pengaman (mis. nilai yang diubah langsung lewat import).
+Artisan::command('mapel-gabungan:selaraskan {--mapel= : id_mapel gabungan (kosong = semua)}', function () {
+    $s = \App\Services\MapelGabungan::selaraskan($this->option('mapel') ?: null);
+    $this->info("Materi baru {$s['materi']}, indikator baru {$s['indikator']}, nilai baru {$s['nilai_baru']}, diperbarui {$s['nilai_diperbarui']}, dihapus {$s['nilai_dihapus']}.");
+    if ($s['materi'] + $s['nilai_baru'] + $s['nilai_diperbarui'] + $s['nilai_dihapus'] > 0) {
+        \App\Services\AuditTrail::catat([
+            'user' => null, 'aksi' => 'SELARASKAN_MAPEL_GABUNGAN', 'kategori' => 'UBAH', 'modul' => 'Mata Pelajaran',
+            'deskripsi' => "Regenerasi nilai mapel gabungan: {$s['materi']} materi, {$s['nilai_baru']} nilai baru, {$s['nilai_diperbarui']} diperbarui, {$s['nilai_dihapus']} dihapus",
+            'meta' => $s + ['id_mapel' => $this->option('mapel')],
+        ]);
+    }
+})->purpose('Salin dan selaraskan materi serta nilai mapel gabungan (PJOK) dari materi yang dicentang');
+Schedule::command('mapel-gabungan:selaraskan')->dailyAt('01:30')->timezone(config('app.zona_sekolah'))->withoutOverlapping();
