@@ -825,6 +825,8 @@ function KonfirmasiRapor({ terbit, idSiswa, idPeriode, bolehIsi, onTerima }) {
         {terbit.diterima_pada ? (
           <div className="small"><i className="bi bi-check-circle-fill text-success me-1"></i>Rapor sudah dinyatakan diterima & dibaca pada {tgl(terbit.diterima_pada)}.
             {terbit.tanggapan_ortu && <div className="fst-italic mt-1">Tanggapan: “{terbit.tanggapan_ortu}”</div>}</div>
+        ) : !terbit.disahkan_pada ? (
+          <div className="small text-muted" data-tunggu-sah><i className="bi bi-hourglass-split me-1"></i>Rapor sudah diterbitkan wali kelas dan sedang menunggu pengesahan kepala sekolah. Tanda terima bisa diisi setelah rapor disahkan.</div>
         ) : bolehIsi ? (
           <>
             <div className="fw-semibold small mb-1"><i className="bi bi-file-earmark-check me-1 text-primary"></i>Sudah membaca rapor ini?</div>

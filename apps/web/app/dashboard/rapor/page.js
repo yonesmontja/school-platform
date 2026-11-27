@@ -14,6 +14,7 @@ import { ttdDataUrl } from "@/app/lib/ttd";
 import { eksporErapor } from "@/components/rapor/eksporErapor";
 import PenjelasanDeskripsi from "@/components/rapor/PenjelasanDeskripsi";
 import PenerbitanRapor from "@/components/rapor/PenerbitanRapor";
+import LegerKelas from "@/components/rapor/LegerKelas";
 
 // Modal sederhana berbasis state agar tidak bergantung pada JS Bootstrap
 const Modal = ({ show, title, icon, headerClass = "bg-primary text-white", size = "modal-lg", onClose, children, footer }) => {
@@ -49,6 +50,8 @@ export default function CetakRaporPage() {
   const [tanggalRapor, setTanggalRapor] = useState(todayYmd());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  // Tampilan: rapor per siswa atau leger satu kelas
+  const [tampilan, setTampilan] = useState("siswa");
 
   // Modal Catatan Wali (AI)
   const [showCatatan, setShowCatatan] = useState(false);
@@ -210,6 +213,7 @@ export default function CetakRaporPage() {
   const handleCetak = () => {
     if (!butuhSiswa()) return;
     if (halaman.length === 0) return Swal.fire("Tidak Ada Halaman", "Kelas ini belum memiliki kegiatan kokurikuler untuk dicetak.", "info");
+    if (!previewRef.current) { setTampilan("siswa"); return Swal.fire("Buka rapor per siswa", "Cetak rapor memakai pratinjau per siswa. Untuk leger kelas, pakai tombol PDF atau Excel di tab Leger.", "info"); }
     const win = window.open("", "_blank", "width=1024,height=768");
     if (!win) return Swal.fire("Pop-up Diblokir", "Izinkan pop-up untuk situs ini agar jendela cetak bisa dibuka.", "warning");
     const judul = `Rapor_${jenisDokumen}_${rapor.siswa.nama_siswa}`.replace(/[^\w\-]+/g, "_");
@@ -414,8 +418,22 @@ export default function CetakRaporPage() {
         </div>
       )}
 
+      {/* TAB: RAPOR PER SISWA / LEGER KELAS */}
+      {data && (
+        <ul className="nav nav-tabs mb-3" role="tablist">
+          <li className="nav-item"><button type="button" role="tab" aria-selected={tampilan === "siswa"} className={`nav-link ${tampilan === "siswa" ? "active" : ""}`} onClick={() => setTampilan("siswa")}><i className="bi bi-person-vcard me-1" aria-hidden="true"></i>Rapor per siswa</button></li>
+          <li className="nav-item"><button type="button" role="tab" aria-selected={tampilan === "leger"} data-tab-leger className={`nav-link ${tampilan === "leger" ? "active" : ""}`} onClick={() => setTampilan("leger")}><i className="bi bi-table me-1" aria-hidden="true"></i>Leger kelas</button></li>
+        </ul>
+      )}
+      {data && tampilan === "leger" && (
+        <div className="mb-3">
+          <LegerKelas data={data} modeKalkulasi={modeKalkulasi} bobot={bobot} statusTerbit={statusTerbit}
+            onPilihSiswa={(id) => { setFilters((f) => ({ ...f, id_siswa: id })); setTampilan("siswa"); }} />
+        </div>
+      )}
+
       {/* RINGKASAN SISWA */}
-      {rapor && (
+      {tampilan === "siswa" && rapor && (
         <div className="row g-3 mb-3">
           <div className="col-6 col-xl-3">
             <div className="info-box shadow-sm mb-0 h-100">
@@ -461,7 +479,7 @@ export default function CetakRaporPage() {
       )}
 
       {/* PRATINJAU */}
-      {!filters.id_kelas || !filters.id_periode || !filters.id_siswa ? (
+      {data && tampilan === "leger" ? null : !filters.id_kelas || !filters.id_periode || !filters.id_siswa ? (
         <div className="card shadow-sm"><div className="card-body text-center py-5 text-muted">
           <i className="bi bi-book display-5 text-primary opacity-50"></i>
           <h5 className="fw-semibold mt-3">Pilih Periode, Kelas, dan Peserta Didik untuk menampilkan pratinjau rapor</h5>

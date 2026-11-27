@@ -546,13 +546,27 @@ export const BAGIAN = [
       "Di panel Rapor resmi, tekan Terbitkan rapor kelas. Setiap rapor mendapat kode QR keaslian dan tanda tangan elektronik Anda sebagai wali kelas.",
       "Kepala sekolah membuka kelas yang sama lalu menekan Sahkan. Tanda tangan elektronik kepala sekolah ikut tercantum di rapor dan di halaman verifikasi.",
       "Cetak rapor seperti biasa. Di bawah tanda tangan ada QR; siapa pun bisa memindainya untuk memeriksa keaslian. Status hijau \"Rapor sah dan berlaku\" baru tampil setelah kepala sekolah mengesahkan, dan nilai tampil setelah pemindai mengetik dua huruf awal nama siswa.",
-      "Tekan Rincian untuk melihat siapa yang sudah disahkan dan orang tua mana yang sudah menyatakan menerima, beserta tanggapannya.",
+      "Tekan Rincian untuk melihat siapa yang sudah disahkan dan orang tua mana yang sudah menyatakan menerima, beserta tanggapannya. Orang tua baru bisa menekan Sudah menerima & membaca di portal setelah rapor disahkan kepala sekolah; sebelum itu portal menampilkan \"menunggu pengesahan\".",
     ],
     tips: [
       "Bila nilai, kehadiran, atau catatan berubah setelah terbit, panel menandai \"berubah setelah terbit\". Tekan Terbitkan ulang: versi baru mendapat kode baru, kode lama berstatus diganti, dan pengesahan perlu diulang.",
       "QR hanya dicetak bila mode, bobot, dan tanggal rapor sama dengan saat terbit. Tekan Pakai pengaturan rapor resmi bila muncul peringatan.",
       "Setelah semester dikunci, hanya admin yang bisa menerbitkan atau mengesahkan rapor semester itu.",
       "Kepala sekolah atau admin bisa membatalkan tanda terima orang tua (mis. tanda terima uji coba): buka Rincian, tekan Batalkan tanda terima pada siswa itu, lalu tulis alasannya. Tanda terima dan tanggapan lama tetap tersimpan di Log Aktivitas, dan orang tua bisa menyatakan menerima lagi dari portal.",
+    ],
+  },
+  {
+    id: "leger", kelompok: "wali", judul: "Leger nilai rapor satu kelas (PDF & Excel)", icon: "bi-table",
+    href: "/dashboard/rapor",
+    langkah: [
+      "Buka Rapor, pilih periode dan kelas, lalu buka tab Leger kelas.",
+      "Tabel berisi nilai akhir setiap siswa per mapel (sama persis dengan rapor pada mode kalkulasi yang dipilih), jumlah, rata-rata, banyak mapel di bawah KKM, sakit/izin/alpa, dan status rapor resmi. Nilai di bawah KKM berwarna merah; baris bawah memuat rata-rata kelas, nilai tertinggi, terendah, dan jumlah tuntas per mapel.",
+      "Pilih ukuran kertas (A4 atau F4 mendatar), lalu tekan PDF atau Excel. PDF memakai kop sekolah dan tanda tangan kepala sekolah serta wali kelas; Excel berformat siap cetak (kop, judul kolom berwarna, kolom nama dibekukan, filter).",
+      "Klik nama siswa di leger untuk membuka pratinjau rapornya.",
+    ],
+    tips: [
+      "Peringkat disembunyikan secara bawaan karena Kurikulum Merdeka tidak menganjurkannya; nyalakan sakelar Peringkat hanya untuk keperluan internal.",
+      "Mapel agama digabung menjadi satu kolom Pendidikan Agama, karena setiap siswa hanya punya mapel agamanya sendiri.",
     ],
   },
   {

@@ -194,7 +194,7 @@ class RaporTerbitController extends Controller
         return response()->json(['message' => "Tanda terima rapor {$nama} dibatalkan. Orang tua bisa menyatakan menerima lagi dari portal."]);
     }
 
-    /** Orang tua/siswa: sudah menerima & membaca rapor resmi, dengan tanggapan opsional. */
+    /** Orang tua/siswa: sudah menerima & membaca rapor resmi yang sudah disahkan kepala sekolah, dengan tanggapan opsional. */
     public function terima(Request $request)
     {
         $request->validate(['id_siswa' => 'required|string|max:50', 'id_periode' => 'required|exists:master_periode,id_periode', 'tanggapan' => 'nullable|string|max:1000']);
@@ -202,6 +202,8 @@ class RaporTerbitController extends Controller
         abort_unless($u->isPortal() && in_array($request->id_siswa, $u->siswaTerjangkau(), true), 403, 'Tanda terima rapor diisi oleh orang tua atau siswa sendiri.');
         $t = TransRaporTerbit::berlaku()->where('id_siswa', $request->id_siswa)->where('id_periode', $request->id_periode)->first();
         abort_unless($t, 404, 'Rapor resmi semester ini belum diterbitkan sekolah.');
+        // Tanda terima baru bisa diisi setelah kepala sekolah mengesahkan (rapor sah dan berlaku)
+        abort_unless($t->disahkan_pada || $t->diterima_pada, 422, 'Rapor ini belum disahkan kepala sekolah. Tanda terima bisa diisi setelah rapor disahkan.');
         $t->update([
             'diterima_oleh' => $t->diterima_oleh ?? $u->id,
             'diterima_pada' => $t->diterima_pada ?? now(),

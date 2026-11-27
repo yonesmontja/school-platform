@@ -595,15 +595,16 @@ class NotifikasiService
             }
         }
 
-        // Rapor resmi terbit dan belum dikonfirmasi diterima
-        $rapor = \App\Models\TransRaporTerbit::berlaku()->with('siswa:id_siswa,nama_siswa')->whereIn('id_siswa', $siswa)->whereNull('diterima_pada')->get();
+        // Rapor resmi yang sudah disahkan kepala sekolah dan belum dikonfirmasi diterima
+        $rapor = \App\Models\TransRaporTerbit::berlaku()->with('siswa:id_siswa,nama_siswa')->whereIn('id_siswa', $siswa)
+            ->whereNotNull('disahkan_pada')->whereNull('diterima_pada')->get();
         foreach ($rapor as $t) {
             $r = $t->ringkasan;
             $hasil[] = $this->buat('portal-rapor', [$t->id, $t->versi], [
                 'tingkat' => 'info', 'kategori' => 'Rapor', 'ikon' => 'bi-file-earmark-check',
-                'judul' => "{$t->siswa?->nama_siswa}: rapor resmi semester " . ($r['semester'] ?? '') . ' sudah terbit',
+                'judul' => "{$t->siswa?->nama_siswa}: rapor resmi semester " . ($r['semester'] ?? '') . ' sudah disahkan',
                 'pesan' => 'Silakan baca rapornya, lalu tekan "Sudah menerima & membaca". Anda juga bisa menulis tanggapan untuk wali kelas.',
-                'tautan' => self::tautanPortal('rapor', $t->id_siswa, ['periode' => $t->id_periode]), 'waktu' => $t->diterbitkan_pada->toIso8601String(),
+                'tautan' => self::tautanPortal('rapor', $t->id_siswa, ['periode' => $t->id_periode]), 'waktu' => $t->disahkan_pada->toIso8601String(),
             ]);
         }
 

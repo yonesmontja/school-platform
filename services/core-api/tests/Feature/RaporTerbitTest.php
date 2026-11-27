@@ -107,6 +107,14 @@ class RaporTerbitTest extends TestCase
         $this->sebagai($ortu)->postJson('/api/portal/rapor/terima', ['id_siswa' => 'SIS-1', 'id_periode' => 'PER-T'])->assertNotFound();
         $this->sebagai($s->guruA)->postJson('/api/rapor/terbit', $this->kiriman())->assertOk();
 
+        // Belum disahkan kepala sekolah → tanda terima ditolak dan orang tua belum diberi notifikasi
+        $notif = fn(User $u) => collect($this->sebagai($u)->getJson('/api/notifikasi')->assertOk()->json('data'))->pluck('jenis');
+        $this->sebagai($ortu)->postJson('/api/portal/rapor/terima', ['id_siswa' => 'SIS-1', 'id_periode' => 'PER-T'])->assertStatus(422);
+        $this->assertNotContains('portal-rapor', $notif($ortu)->all());
+        $this->assertContains('rapor-sahkan', $notif($s->kepsek)->all());
+        $this->postJson('/api/rapor/terbit/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T'])->assertOk();
+        $this->assertContains('portal-rapor', $notif($ortu)->all());
+
         $this->sebagai($ortu)->postJson('/api/portal/rapor/terima', ['id_siswa' => 'SIS-1', 'id_periode' => 'PER-T', 'tanggapan' => 'Terima kasih, Bu.'])->assertOk();
         $this->postJson('/api/portal/rapor/terima', ['id_siswa' => 'SIS-2', 'id_periode' => 'PER-T'])->assertForbidden(); // bukan anaknya
         $this->sebagai($s->guruA)->postJson('/api/portal/rapor/terima', ['id_siswa' => 'SIS-1', 'id_periode' => 'PER-T'])->assertForbidden(); // staf tidak mengisi
@@ -116,10 +124,8 @@ class RaporTerbitTest extends TestCase
         $this->assertSame('ortu', $st['SIS-1']['terbit']['penerima']['role']);
         $this->assertNull($st['SIS-2']['terbit']['diterima_pada']);
 
-        // Notifikasi portal hilang setelah diterima; kepala sekolah diingatkan untuk mengesahkan
-        $notif = fn(User $u) => collect($this->sebagai($u)->getJson('/api/notifikasi')->assertOk()->json('data'))->pluck('jenis');
+        // Notifikasi portal hilang setelah diterima
         $this->assertNotContains('portal-rapor', $notif($ortu)->all());
-        $this->assertContains('rapor-sahkan', $notif($s->kepsek)->all());
 
         // Pembatalan tanda terima: wali kelas tidak boleh; kepala sekolah dengan alasan; orang tua bisa menerima lagi
         $batal = ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'id_siswa' => 'SIS-1', 'alasan' => 'Uji coba alur validasi rapor'];
