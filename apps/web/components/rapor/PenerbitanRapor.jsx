@@ -9,7 +9,8 @@ import { MODE_KALKULASI } from "./raporDokumen";
 const waktu = (v) => (v ? new Date(v).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-");
 const PERAN = { ortu: "orang tua", siswa: "siswa" };
 
-export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunKiriman, onStatus }) {
+// siapTerbit: pengaturan rapor semester (tanggal resmi) sudah ditetapkan; versiPengaturan berubah → status dimuat ulang
+export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunKiriman, onStatus, siapTerbit = true, versiPengaturan = "", terkunci = false }) {
   const [st, setSt] = useState(null);
   const [buka, setBuka] = useState(false);
   const [sibuk, setSibuk] = useState(false);
@@ -24,7 +25,7 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
       setSt({ galat: e.message });
     }
   }, [idKelas, idPeriode, onStatus]);
-  useEffect(() => { muat(); }, [muat]);
+  useEffect(() => { muat(); }, [muat, versiPengaturan]);
 
   const terbitkan = async () => {
     const kiriman = susunKiriman();
@@ -32,15 +33,25 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
     const mode = MODE_KALKULASI.find((m) => m.value === pengaturan.mode_kalkulasi)?.label || pengaturan.mode_kalkulasi;
     const ok = await Swal.fire({
       title: "Terbitkan rapor resmi?", icon: "question", showCancelButton: true, confirmButtonText: "Ya, terbitkan", cancelButtonText: "Batal",
-      html: `<div class="text-start small">Rapor <b>${kiriman.length} siswa</b> diterbitkan dengan mode <b>${mode}</b> dan tanggal rapor yang dipilih.
+      html: `<div class="text-start small">Rapor <b>${kiriman.length} siswa</b> diterbitkan dengan pengaturan rapor semester: kalkulasi <b>${mode}</b>, tanggal rapor <b>${new Date(pengaturan.tanggal_rapor + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</b>.
         Setiap rapor mendapat kode QR keaslian dan tanda tangan elektronik Anda sebagai wali kelas.
         <br><br>Rapor yang sudah pernah terbit dan tidak berubah tidak dibuat ulang. Bila ada yang berubah, terbit versi baru,
         kode lama berstatus <i>diganti</i>, dan pengesahan kepala sekolah perlu diulang.</div>`,
     });
     if (!ok.isConfirmed) return;
+    // Semester dikunci: hanya admin, sebagai versi pengganti yang beralasan (versi lama tetap tersimpan)
+    let alasan;
+    if (terkunci) {
+      const a = await Swal.fire({
+        title: "Alasan versi pengganti", input: "textarea", inputLabel: "Semester ini sudah dikunci. Tulis alasan koreksi (tercatat dan tampil di rapor arsip).",
+        inputValidator: (v) => (String(v || "").trim().length < 10 ? "Minimal 10 karakter." : undefined), showCancelButton: true, confirmButtonText: "Terbitkan versi pengganti", cancelButtonText: "Batal",
+      });
+      if (!a.isConfirmed) return;
+      alasan = a.value.trim();
+    }
     setSibuk(true);
     try {
-      const r = await minta("POST", "/rapor/terbit", { id_kelas: idKelas, id_periode: idPeriode, ...pengaturan, siswa: kiriman });
+      const r = await minta("POST", "/rapor/terbit", { id_kelas: idKelas, id_periode: idPeriode, ...pengaturan, siswa: kiriman, alasan });
       const h = r.hasil;
       Swal.fire({ icon: "success", title: "Rapor resmi diterbitkan", text: `${h.baru} baru, ${h.ulang} terbit ulang, ${h.tetap} tidak berubah.` });
       await muat();
@@ -111,7 +122,8 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
             <button type="button" className="btn btn-sm btn-outline-secondary" aria-expanded={buka} onClick={() => setBuka(!buka)}>
               <i className={`bi ${buka ? "bi-chevron-up" : "bi-list-check"} me-1`} aria-hidden="true"></i>Rincian
             </button>
-            <button type="button" className="btn btn-sm btn-primary" disabled={sibuk} onClick={terbitkan}>
+            <button type="button" className="btn btn-sm btn-primary" disabled={sibuk || !siapTerbit} onClick={terbitkan} data-terbitkan
+              title={siapTerbit ? undefined : "Tanggal rapor semester belum ditetapkan kepala sekolah atau admin"}>
               <i className="bi bi-send-check me-1" aria-hidden="true"></i>{r.terbit ? "Terbitkan ulang yang berubah" : "Terbitkan rapor kelas"}
             </button>
             {st.boleh_sahkan && r.terbit > 0 && (semuaSah
@@ -121,7 +133,7 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
         </div>
         {r.berubah > 0 && (
           <div className="small text-warning-emphasis mt-2">
-            <i className="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Nilai, kehadiran, atau catatan {r.berubah} siswa berubah setelah rapornya terbit. Tekan Terbitkan ulang agar rapor resmi sesuai data terbaru.
+            <i className="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Nilai, kehadiran, catatan, atau pengaturan rapor semester untuk {r.berubah} siswa berubah setelah rapornya terbit. Tekan Terbitkan ulang agar rapor resmi sesuai data terbaru; rapor itu baru bisa disahkan setelah diterbitkan ulang.
           </div>
         )}
         {buka && (

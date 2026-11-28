@@ -46,8 +46,8 @@ class KenaikanService
         $periodeTahun = MasterPeriode::where('tahun_ajaran', $periode->tahun_ajaran)->pluck('id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm'])->keyBy('id_mapel');
 
-        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)
-            ->get(['id_siswa', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai']))->groupBy('id_siswa');
+        // Nilai rapor resmi tiap semester tahun ini (kalkulasi pengaturan rapor semesternya)
+        $nilai = $periodeTahun->map(fn($p) => NilaiRapor::semester($p, $ids->all()));
         $alpa = TransPresensi::whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)->where('status_kehadiran', 'ALPA')
             ->selectRaw('id_siswa, count(*) as n')->groupBy('id_siswa')->pluck('n', 'id_siswa');
         $hadir = TransPresensi::whereIn('id_periode', $periodeTahun)->whereIn('id_siswa', $ids)
@@ -59,8 +59,8 @@ class KenaikanService
         $akhir = self::tingkatAkhir();
 
         return $siswa->map(function ($s) use ($nilai, $mapel, $alpa, $hadir, $tersimpan, $tingkat, $akhir) {
-            $rata = collect($nilai->get($s->id_siswa, []))->groupBy('id_mapel')
-                ->map(fn($g, $m) => ['id_mapel' => $m, 'nama' => $mapel[$m]->nama_mapel ?? $m, 'kkm' => (float) ($mapel[$m]->kkm ?? 75), 'rata' => round($g->avg(fn($n) => (float) $n->nilai), 1)]);
+            $rata = $nilai->flatMap(fn($sem) => $sem[$s->id_siswa] ?? [])->filter(fn($m) => $m['nilai'] !== null)->groupBy('kunci')
+                ->map(fn($g) => ['id_mapel' => $g->first()['id_mapel'], 'nama' => $g->first()['nama'], 'kkm' => $g->first()['kkm'], 'rata' => round($g->avg('nilai'), 1)]);
             $bawah = $rata->filter(fn($r) => $r['rata'] < $r['kkm'])->values();
             $h = $hadir->get($s->id_siswa);
             $persenHadir = $h && $h->total ? round($h->hadir / $h->total * 100) : null;

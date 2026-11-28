@@ -39,8 +39,8 @@ class RekamJejakController extends Controller
         $periode = $riwayat->pluck('id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm', 'kelompok'])->keyBy('id_mapel');
 
-        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->where('id_siswa', $id)->whereIn('id_periode', $periode)
-            ->get(['id_periode', 'id_mapel', 'id_materi', 'tipe_nilai', 'nilai']))->groupBy('id_periode');
+        // Nilai per mapel = nilai rapor resmi semester itu (kalkulasi pengaturan rapor semester; arsip bila sudah tetap)
+        $nilai = $periode->mapWithKeys(fn($p) => [$p => \App\Services\NilaiRapor::semester($p, [$id])[$id] ?? []]);
         $presensi = TransPresensi::where('id_siswa', $id)->whereIn('id_periode', $periode)
             ->selectRaw('id_periode, status_kehadiran, count(*) as n')->groupBy('id_periode', 'status_kehadiran')->get()->groupBy('id_periode');
         $catatan = TransCatatanWali::where('id_siswa', $id)->whereIn('id_periode', $periode)->pluck('catatan_final', 'id_periode');
@@ -55,9 +55,9 @@ class RekamJejakController extends Controller
         $rentang = MasterPeriode::whereIn('id_periode', $periode)->get()->mapWithKeys(fn($p) => [$p->id_periode => $p->rentang()]);
 
         $semester = $riwayat->map(function ($r) use ($nilai, $mapel, $presensi, $catatan, $kenaikan, $pembinaan, $p5, $karya, $jurnal, $rentang) {
-            $perMapel = collect($nilai->get($r['id_periode'], []))->groupBy('id_mapel')->map(fn($g, $m) => [
-                'id_mapel' => $m, 'nama_mapel' => $mapel[$m]->nama_mapel ?? $m, 'kelompok' => $mapel[$m]->kelompok ?? null,
-                'kkm' => (float) ($mapel[$m]->kkm ?? 75), 'rata' => round($g->avg(fn($n) => (float) $n->nilai), 1), 'jumlah' => $g->count(),
+            $perMapel = collect($nilai->get($r['id_periode'], []))->filter(fn($m) => $m['nilai'] !== null)->map(fn($m) => [
+                'id_mapel' => $m['id_mapel'], 'nama_mapel' => $m['nama'], 'kelompok' => $m['kelompok'],
+                'kkm' => $m['kkm'], 'rata' => $m['nilai'], 'jumlah' => $m['jumlah'], 'dari_arsip' => $m['arsip'] ?? false,
             ])->sortBy('nama_mapel')->values();
             $hadir = collect($presensi->get($r['id_periode'], []))->pluck('n', 'status_kehadiran');
             [$mulai, $selesai] = $rentang[$r['id_periode']] ?? [null, null];

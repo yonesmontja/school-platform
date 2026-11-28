@@ -9,7 +9,7 @@ import { ATAS_ISI, gayaTabelResmi, kopPdf, muatSekolah, selesaikanPdf, teksPdf, 
 import autoTable from "jspdf-autotable";
 import { API_URL, authHeaders, useAkses } from "@/app/lib/akses";
 import {
-  DIMENSI, RAPOR_CSS, PREVIEW_CSS, hitungRapor, tanggalPanjang, todayYmd, deskripsiIndikator,
+  DIMENSI, RAPOR_CSS, PREVIEW_CSS, hitungRapor, raporDariArsip, tanggalPanjang, todayYmd, deskripsiIndikator,
   Sampul, Biodata, Akademik, RaporP5,
 } from "@/components/rapor/raporDokumen";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
@@ -275,9 +275,21 @@ function PortalPage() {
 
   // Bila rapor resmi sudah terbit, portal memakai pengaturan saat terbit agar isinya sama dengan rapor bertanda tangan
   const terbit = useMemo(() => (data?.terbit || []).find((t) => t.id_siswa === idSiswa) || null, [data, idSiswa]);
-  const tanggalRapor = terbit?.tanggal_rapor || todayYmd();
+  // Sebelum terbit: pengaturan rapor resmi semester (ditetapkan kepala sekolah/admin), bukan tebakan
+  const atur = data?.pengaturan;
+  // Semester yang pengaturannya sudah tetap: rapor dari arsip rapor resmi (isi persis seperti saat dibagikan)
+  const arsip = useMemo(() => (atur?.tertutup && terbit?.arsip ? raporDariArsip(terbit, data?.students?.find((x) => x.id_siswa === idSiswa)?.foto_url || null) : null), [atur, terbit, data, idSiswa]);
+  const tanggalRapor = arsip?.meta?.tanggal || terbit?.tanggal_rapor || atur?.tanggal_rapor || todayYmd();
+  const tampilanKoku = (arsip ? arsip.meta?.tampilan_kokurikuler : atur?.tampilan_kokurikuler) || "deskripsi";
   // elektronik: rapor di profil siswa memakai tanda pengesahan elektronik, bukan gambar tanda tangan kepala sekolah
-  const rapor = useMemo(() => (data ? { ...hitungRapor(data, idSiswa, terbit?.mode_kalkulasi || MODE_PORTAL, terbit?.bobot ? { ...BOBOT_RATA, ...terbit.bobot } : BOBOT_RATA), elektronik: true } : null), [data, idSiswa, terbit]);
+  const rapor = useMemo(() => {
+    if (!data) return null;
+    if (arsip) return { ...arsip, proyek: tampilanKoku === "tidak" ? [] : arsip.proyek };
+    const mode = terbit?.mode_kalkulasi || atur?.mode_kalkulasi || MODE_PORTAL;
+    const bobot = { ...BOBOT_RATA, ...((terbit ? terbit.bobot : atur?.bobot) || {}) };
+    const r = hitungRapor(data, idSiswa, mode, bobot);
+    return r ? { ...r, proyek: tampilanKoku === "tidak" ? [] : r.proyek, elektronik: true } : null;
+  }, [data, idSiswa, terbit, atur, tampilanKoku, arsip]);
   const tandaiTerima = (hasil) => setData((d) => ({ ...d, terbit: (d.terbit || []).map((t) => (t.id_siswa === idSiswa ? { ...t, ...hasil } : t)) }));
   const siswa = anak.find((s) => s.id_siswa === idSiswa);
 
@@ -790,7 +802,7 @@ function PortalPage() {
                 <Sampul r={rapor} pecah />
                 <Biodata r={rapor} tanggal={tanggalRapor} pecah />
                 <Akademik r={rapor} tanggal={tanggalRapor} pecah={rapor.proyek.length > 0} />
-                {rapor.proyek.map((p, i) => <RaporP5 key={p.id_proyek} r={rapor} proyek={p} urutan={i + 1} tanggal={tanggalRapor} pecah={i < rapor.proyek.length - 1} />)}
+                {rapor.proyek.map((p, i) => <RaporP5 key={p.id_proyek} r={rapor} proyek={p} urutan={i + 1} tanggal={tanggalRapor} pecah={i < rapor.proyek.length - 1} tampilan={tampilanKoku} />)}
               </div>
             </>
           )}

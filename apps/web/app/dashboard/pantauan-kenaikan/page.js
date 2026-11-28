@@ -217,7 +217,7 @@ function Rincian({ s, idKelas, semester, onTindak }) {
                   <td>
                     {m.status === "BAWAH" && (m.sulit
                       ? <span className="text-danger">Tidak terkejar dari nilai baru saja; perlu remedial</span>
-                      : <span>Rata-rata ≥ {m.target} pada penilaian {semester === "Genap" ? "yang tersisa" : "berikutnya"}</span>)}
+                      : <span>Nilai rapor Genap ≥ {m.target} agar rata-rata rapor setahun tuntas</span>)}
                     {m.status === "TEPI" && <span className="text-body-secondary">Tuntas, selisih {angka(m.selisih)} poin</span>}
                   </td>
                 </tr>

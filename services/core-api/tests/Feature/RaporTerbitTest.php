@@ -26,6 +26,8 @@ class RaporTerbitTest extends TestCase
     {
         parent::setUp();
         $this->buatSekolah();
+        // Pengaturan rapor resmi semester (tanggal & kalkulasi yang sama dengan kiriman)
+        \App\Models\PengaturanRapor::create(['id_periode' => 'PER-T', 'tanggal_rapor' => '2030-06-20', 'mode_kalkulasi' => '2']);
         Model::unguarded(fn() => TransNilai::create(['id_nilai' => 'N1', 'tanggal' => '2030-02-10', 'id_siswa' => 'SIS-1', 'id_mapel' => 'MPL-A',
             'id_periode' => 'PER-T', 'id_jenis' => 'JNS-T', 'id_materi' => 'MTR-T', 'id_kelas' => 'KLS-A', 'nilai' => 80]));
     }
@@ -156,6 +158,8 @@ class RaporTerbitTest extends TestCase
         // Semester terkunci: hanya admin
         MasterPeriode::whereKey('PER-T')->update(['terkunci' => true]);
         $this->postJson('/api/rapor/terbit', $this->kiriman())->assertStatus(423);
-        $this->sebagai($s->admin)->postJson('/api/rapor/terbit', $this->kiriman())->assertOk();
+        // Admin pun hanya sebagai versi pengganti yang beralasan
+        $this->sebagai($s->admin)->postJson('/api/rapor/terbit', $this->kiriman())->assertStatus(422);
+        $this->postJson('/api/rapor/terbit', $this->kiriman() + ['alasan' => 'Koreksi data setelah semester dikunci'])->assertOk();
     }
 }

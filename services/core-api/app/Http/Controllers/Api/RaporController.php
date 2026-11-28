@@ -70,6 +70,8 @@ class RaporController extends Controller
             // Terpisah dari kelas: relasi waliKelas akan menimpa kolom wali_kelas saat di-serialize. Wali pada semester itu.
             'wali_kelas' => RiwayatRombel::wali($idKelas, $idPeriode),
             'periode' => $periode,
+            // Pengaturan rapor resmi semester (tanggal, kalkulasi, bobot, kokurikuler) yang diikuti semua tampilan rapor
+            'pengaturan' => \App\Services\PengaturanRaporService::untuk($idPeriode),
             // Data portal (siswa/orang tua) tanpa alamat gambar tanda tangan kepala sekolah: rapor di profil memakai tanda elektronik
             'settings' => $hanyaSiswa !== null ? SchoolSetting::first()?->makeHidden(['ttd_kepsek_url', 'no_wa_admin']) : SchoolSetting::first(),
             'students' => $students,
@@ -108,8 +110,10 @@ class RaporController extends Controller
             'tingkat_akhir' => \App\Services\KenaikanService::tingkatAkhir(),
             'nilai_p5' => TransNilaiP5::whereIn('id_proyek', $proyek->pluck('id_proyek'))->whereIn('id_siswa', $idSiswa)->get(['id_proyek', 'id_siswa', 'id_target', 'predikat']),
             // Rapor resmi yang berlaku (kode QR, tanda tangan elektronik, pengaturan saat terbit, tanda terima orang tua)
+            // Semester yang pengaturannya sudah tetap: arsip rapor final ikut dikirim, rapor ditampilkan dari arsip itu
             'terbit' => \App\Models\TransRaporTerbit::berlaku()->where('id_periode', $idPeriode)->whereIn('id_siswa', $idSiswa)
-                ->get(['id', 'id_siswa', 'versi', 'kode_verifikasi', 'mode_kalkulasi', 'bobot', 'tanggal_rapor', 'nama_wali', 'diterbitkan_pada', 'nama_kepsek', 'disahkan_pada', 'diterima_pada', 'tanggapan_ortu']),
+                ->get(['id', 'id_siswa', 'versi', 'kode_verifikasi', 'mode_kalkulasi', 'bobot', 'tanggal_rapor', 'nama_wali', 'diterbitkan_pada', 'nama_kepsek', 'disahkan_pada', 'diterima_pada', 'tanggapan_ortu', 'arsip', 'alasan_ganti'])
+                ->each(fn($t) => $periode && \App\Services\PengaturanRaporService::alasanTertutup($periode) ? $t->makeVisible('arsip') : null),
             'catatan_p5' => TransCatatanP5::whereIn('id_proyek', $proyek->pluck('id_proyek'))->whereIn('id_siswa', $idSiswa)->get(['id_proyek', 'id_siswa', 'catatan_proses']),
         ];
     }

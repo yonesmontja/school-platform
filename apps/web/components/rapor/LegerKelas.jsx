@@ -8,11 +8,11 @@ import { UKURAN_KERTAS, eksporLegerPdf, eksporLegerXlsx } from "@/components/rap
 
 const STATUS = (t) => (!t ? { teks: "Belum terbit", kelas: "text-bg-light border" } : t.disahkan_pada ? { teks: "Disahkan", kelas: "text-bg-success" } : { teks: "Terbit", kelas: "text-bg-primary" });
 
-export default function LegerKelas({ data, modeKalkulasi, bobot, statusTerbit, onPilihSiswa }) {
+export default function LegerKelas({ data, modeKalkulasi, bobot, statusTerbit, onPilihSiswa, ambilRapor = null }) {
   const [peringkat, setPeringkat] = useState(false);
   const [kertas, setKertas] = useState("a4");
   const [sibuk, setSibuk] = useState("");
-  const lg = useMemo(() => susunLeger(data, modeKalkulasi, bobot, statusTerbit), [data, modeKalkulasi, bobot, statusTerbit]);
+  const lg = useMemo(() => susunLeger(data, modeKalkulasi, bobot, statusTerbit, ambilRapor), [data, modeKalkulasi, bobot, statusTerbit, ambilRapor]);
 
   const ekspor = async (jenis) => {
     setSibuk(jenis);

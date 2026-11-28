@@ -90,7 +90,7 @@ export async function eksporLegerPdf(lg, { peringkat = false, kertas = "a4" } = 
   doc.text(baris, 14, y);
   y += baris.length * 3.4 + 4;
   const kelas = lg.kelas.nama_kelas || "";
-  ttdPdf(doc, sek, y, { kanan: { jabatan: `Wali ${/^kelas/i.test(kelas) ? kelas : `Kelas ${kelas}`}`, nama: lg.wali?.nama_guru, nip: nipAktif(sek) ? lg.wali?.nip_nik : null } });
+  ttdPdf(doc, sek, y, { tanggal: lg.tanggal ? new Date(`${lg.tanggal}T00:00:00`) : new Date(), kanan: { jabatan: `Wali ${/^kelas/i.test(kelas) ? kelas : `Kelas ${kelas}`}`, nama: lg.wali?.nama_guru, nip: nipAktif(sek) ? lg.wali?.nip_nik : null } });
   selesaikanPdf(doc, sek, { judul, sub });
   doc.save(namaBerkas(lg, "pdf"));
 }
@@ -234,7 +234,7 @@ export async function eksporLegerXlsx(lg, { peringkat = false, kertas = "a4" } =
   };
   const tampilNip = nipAktif(sek);
   blok(kolKiri, "Mengetahui,", "Kepala Sekolah", sek?.nama_kepsek, tampilNip ? sek?.nip_kepsek : null);
-  blok(kolKanan, `${sek?.kota ? `${sek.kota}, ` : ""}${tanggalPanjang()}`, `Wali ${/^kelas/i.test(kelas) ? kelas : `Kelas ${kelas}`}`, lg.wali?.nama_guru, tampilNip ? lg.wali?.nip_nik : null);
+  blok(kolKanan, `${sek?.kota ? `${sek.kota}, ` : ""}${tanggalPanjang(lg.tanggal ? `${lg.tanggal}T00:00:00` : new Date())}`, `Wali ${/^kelas/i.test(kelas) ? kelas : `Kelas ${kelas}`}`, lg.wali?.nama_guru, tampilNip ? lg.wali?.nip_nik : null);
 
   const buffer = await wb.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));

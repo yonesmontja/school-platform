@@ -30,6 +30,7 @@ class MapelGabunganTest extends TestCase
     {
         parent::setUp();
         $this->buatSekolah();
+        \App\Models\PengaturanRapor::create(['id_periode' => 'PER-T', 'tanggal_rapor' => '2030-06-20', 'mode_kalkulasi' => '1']);
         Model::unguarded(function () {
             Subject::create(['id_mapel' => 'MPL-PJOK', 'nama_mapel' => 'PJOK', 'kelompok' => 'Wajib', 'kkm' => 75, 'id_guru' => 'GR-B']);
             MasterMateri::create(['id_materi' => 'MTR-BOLA', 'nama_materi' => 'Menjumlahkan skor sepak bola', 'id_mapel' => 'MPL-A', 'id_kelas' => 'KLS-A', 'id_periode' => 'PER-T']);

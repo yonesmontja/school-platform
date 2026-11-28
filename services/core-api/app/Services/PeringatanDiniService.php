@@ -176,15 +176,14 @@ class PeringatanDiniService
             ->where('id_periode', $this->periode)->whereIn('id_siswa', $id)->whereNotNull('nilai')
             ->orderBy('tanggal')->get(['id_nilai', 'id_siswa', 'id_mapel', 'id_materi', 'id_kelas', 'tanggal', 'nilai']);
         $data = $baris->groupBy('id_siswa');
+        // Nilai rapor semester berjalan (kalkulasi pengaturan rapor semester), sama dengan angka di rapor
+        $rapor = NilaiRapor::semester($this->periode, $data->keys()->all());
 
         $hasil = [];
         foreach ($data as $idSiswa => $baris) {
             $alasan = [];
-            $bawah = $baris->groupBy('id_mapel')->map(fn($g) => [
-                'nama' => $g->first()->mapel?->nama_mapel ?? $g->first()->id_mapel,
-                'rata' => round($g->avg(fn($n) => (float) $n->nilai), 1),
-                'kkm' => (float) ($g->first()->mapel?->kkm ?? 75),
-            ])->filter(fn($m) => $m['rata'] < $m['kkm'])->sortBy('rata')->values();
+            $bawah = collect($rapor[$idSiswa] ?? [])->filter(fn($m) => $m['nilai'] !== null && $m['nilai'] < $m['kkm'])
+                ->map(fn($m) => ['nama' => $m['nama'], 'rata' => $m['nilai'], 'kkm' => $m['kkm']])->sortBy('rata')->values();
 
             if ($bawah->isNotEmpty()) {
                 $bobot = $bawah->count() >= 3 ? 4 : ($bawah->count() === 2 ? 3 : 2);

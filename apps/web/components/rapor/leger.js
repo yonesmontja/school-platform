@@ -29,7 +29,8 @@ const kunciKolom = (nama) => (/agama/i.test(nama) ? "agama" : String(nama).trim(
  * Susun leger. `terbit` (opsional) = peta id_siswa → rapor resmi berlaku, untuk status per siswa.
  * Mengembalikan { kolom, baris, statistik, kelas, periode, wali, modeKalkulasi }.
  */
-export function susunLeger(data, modeKalkulasi, bobot, terbit = {}) {
+// ambil(id_siswa): rapor pengganti (mis. dari arsip rapor resmi semester yang sudah tetap); null → dihitung dari data
+export function susunLeger(data, modeKalkulasi, bobot, terbit = {}, ambil = null) {
   const kolom = [];
   const tambahKolom = (row) => {
     const kunci = kunciKolom(row.nama);
@@ -40,7 +41,7 @@ export function susunLeger(data, modeKalkulasi, bobot, terbit = {}) {
   };
 
   const baris = (data?.students || []).map((s) => {
-    const r = hitungRapor(data, s.id_siswa, modeKalkulasi, bobot);
+    const r = ambil?.(s.id_siswa) || hitungRapor(data, s.id_siswa, modeKalkulasi, bobot);
     const nilai = {};
     (r?.mapelRows || []).forEach((m) => {
       const k = tambahKolom(m);
@@ -93,6 +94,8 @@ export function susunLeger(data, modeKalkulasi, bobot, terbit = {}) {
     rataKelas: rataKelas.length ? Math.round((rataKelas.reduce((a, b) => a + b.rata, 0) / rataKelas.length) * 10) / 10 : null,
     kelas: data?.kelas || {}, periode: data?.periode || {}, wali: data?.wali_kelas || null, sekolah: data?.settings || {},
     modeKalkulasi,
+    // Tanggal rapor resmi semester (pengaturan kepala sekolah/admin) untuk tanda tangan leger
+    tanggal: data?.pengaturan?.tanggal_rapor || null,
   };
 }
 

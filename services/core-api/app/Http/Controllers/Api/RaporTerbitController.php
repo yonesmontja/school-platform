@@ -9,6 +9,7 @@ use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\TransRaporTerbit;
 use App\Services\AuditTrail;
+use App\Services\PengaturanRaporService;
 use App\Services\RaporTerbit;
 use App\Services\RiwayatRombel;
 use Illuminate\Http\Request;
@@ -44,7 +45,9 @@ class RaporTerbitController extends Controller
         $terbit = TransRaporTerbit::berlaku()->where('id_periode', $request->id_periode)->whereIn('id_siswa', $anggota->pluck('id_siswa'))
             ->with('penerima:id,name,role')->get()->keyBy('id_siswa');
         $sidik = RaporTerbit::sidikKelas($request->id_kelas, $request->id_periode, $anggota->pluck('id_siswa')->all());
-        $berubah = fn($t) => !hash_equals($t->sidik, $sidik[$t->id_siswa] ?? '');
+        $atur = PengaturanRaporService::untuk($request->id_periode);
+        // Berubah: data sumber berubah sesudah terbit, atau pengaturan rapor resmi semester berbeda dari saat terbit
+        $berubah = fn($t) => !hash_equals($t->sidik, $sidik[$t->id_siswa] ?? '') || !PengaturanRaporService::sesuai($t, $atur);
 
         return response()->json([
             'data' => $anggota->map(fn($s) => [
@@ -67,6 +70,7 @@ class RaporTerbitController extends Controller
                 'berubah' => $terbit->filter($berubah)->count(),
             ],
             'boleh_sahkan' => $request->user()->isAdmin() || $request->user()->isKepsek(),
+            'pengaturan' => $atur,
         ]);
     }
 
@@ -91,9 +95,25 @@ class RaporTerbitController extends Controller
             'siswa.*.mapel.*.nama' => 'required|string|max:120',
             'siswa.*.mapel.*.kkm' => 'nullable|numeric|min:0|max:100',
             'siswa.*.mapel.*.nilai' => 'nullable|numeric|min:0|max:100',
+            // Arsip rapor final: isi rapor seperti tercetak (lihat arsipRapor di raporDokumen.jsx)
+            'siswa.*.arsip' => 'nullable|array',
+            'alasan' => 'nullable|string|max:500',
         ]);
         $this->cekKelas($request);
         $this->cekKunci($request);
+        // Rapor resmi selalu memakai pengaturan rapor semester yang ditetapkan kepala sekolah/admin
+        $atur = PengaturanRaporService::untuk($request->id_periode);
+        abort_unless($atur['tersimpan'] && $atur['tanggal_rapor'], 422, 'Tanggal rapor semester ini belum ditetapkan kepala sekolah atau admin. Rapor resmi bisa diterbitkan setelah pengaturan rapor semester ditetapkan.');
+        abort_unless(PengaturanRaporService::sesuai((object) $request->only(['mode_kalkulasi', 'tanggal_rapor', 'bobot']), $atur), 422,
+            'Pengaturan rapor di halaman ini berbeda dengan pengaturan resmi semester (mungkin baru diubah kepala sekolah/admin). Muat ulang halaman lalu terbitkan lagi.');
+
+        // Semester yang sudah dikunci: hanya admin (cekKunci) dan hanya sebagai versi pengganti yang beralasan
+        $terkunci = (bool) MasterPeriode::whereKey($request->id_periode)->value('terkunci');
+        abort_if($terkunci && mb_strlen(trim((string) $request->alasan)) < 10, 422,
+            'Semester ini sudah dikunci. Versi pengganti rapor wajib disertai alasan koreksi (minimal 10 karakter); versi lama tetap tersimpan sebagai arsip.');
+        foreach ($request->siswa as $k) {
+            abort_if(isset($k['arsip']) && strlen(json_encode($k['arsip'])) > 400_000, 422, 'Arsip rapor terlalu besar.');
+        }
 
         $anggota = RiwayatRombel::anggota($request->id_kelas, $request->id_periode)->get(['id_siswa', 'nama_siswa', 'nisn'])->keyBy('id_siswa');
         $kiriman = collect($request->siswa)->keyBy('id_siswa');
@@ -108,7 +128,7 @@ class RaporTerbitController extends Controller
         $bobot = $request->mode_kalkulasi === '3' ? collect($request->bobot ?? [])->only(['S', 'T', 'N', 'K', 'M'])->map(fn($v) => (float) $v)->all() : null;
         $hitung = ['baru' => 0, 'ulang' => 0, 'tetap' => 0];
 
-        DB::transaction(function () use ($kiriman, $anggota, $kelas, $periode, $wali, $sidik, $tambahan, $bobot, $request, &$hitung) {
+        DB::transaction(function () use ($kiriman, $anggota, $kelas, $periode, $wali, $sidik, $tambahan, $bobot, $request, $terkunci, &$hitung) {
             foreach ($kiriman as $id => $k) {
                 $s = $anggota[$id];
                 $ringkasan = [
@@ -118,9 +138,13 @@ class RaporTerbitController extends Controller
                         'nilai' => isset($m['nilai']) ? (float) $m['nilai'] : null])->values()->all(),
                     'rata_umum' => isset($k['rata_umum']) ? (float) $k['rata_umum'] : null,
                 ] + ($tambahan[$id] ?? []);
+                $arsip = $k['arsip'] ?? null;
                 $lama = TransRaporTerbit::berlaku()->where('id_siswa', $id)->where('id_periode', $periode->id_periode)->lockForUpdate()->first();
                 if ($lama && $lama->sidik === $sidik[$id] && $lama->ringkasan == $ringkasan && $lama->mode_kalkulasi === $request->mode_kalkulasi
-                    && $lama->bobot == $bobot && $lama->tanggal_rapor?->toDateString() === substr($request->tanggal_rapor, 0, 10)) {
+                    && $lama->bobot == $bobot && $lama->tanggal_rapor?->toDateString() === substr($request->tanggal_rapor, 0, 10)
+                    && ($arsip === null || $lama->arsip === null || $lama->arsip == $arsip)) {
+                    // Rapor lama yang belum punya arsip dilengkapi arsipnya tanpa versi baru (kode QR tetap)
+                    if ($arsip !== null && $lama->arsip === null) $lama->update(['arsip' => $arsip]);
                     $hitung['tetap']++;
                     continue;
                 }
@@ -129,7 +153,8 @@ class RaporTerbitController extends Controller
                     'id_siswa' => $id, 'id_kelas' => $kelas->id_kelas, 'id_periode' => $periode->id_periode,
                     'versi' => ($lama?->versi ?? 0) + 1, 'kode_verifikasi' => TransRaporTerbit::kodeBaru(), 'status' => 'BERLAKU',
                     'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tanggal_rapor' => $request->tanggal_rapor,
-                    'ringkasan' => $ringkasan, 'sidik' => $sidik[$id],
+                    'ringkasan' => $ringkasan, 'sidik' => $sidik[$id], 'arsip' => $arsip,
+                    'alasan_ganti' => $terkunci ? trim($request->alasan) : null,
                     'diterbitkan_oleh' => $request->user()->id, 'nama_wali' => $wali, 'diterbitkan_pada' => now(),
                 ]);
                 $hitung[$lama ? 'ulang' : 'baru']++;
@@ -139,7 +164,7 @@ class RaporTerbitController extends Controller
         AuditTrail::catat([
             'aksi' => 'TERBIT_RAPOR', 'kategori' => 'OUTPUT', 'modul' => 'Rapor',
             'deskripsi' => "Menerbitkan rapor resmi {$kelas->nama_kelas} {$periode->tahun_ajaran} {$periode->semester}: {$hitung['baru']} baru, {$hitung['ulang']} terbit ulang",
-            'meta' => ['id_kelas' => $kelas->id_kelas, 'id_periode' => $periode->id_periode] + $hitung,
+            'meta' => ['id_kelas' => $kelas->id_kelas, 'id_periode' => $periode->id_periode, 'alasan_ganti' => $terkunci ? trim($request->alasan) : null] + $hitung,
         ]);
         return response()->json(['message' => 'Rapor resmi diterbitkan.', 'hasil' => $hitung]);
     }
@@ -154,6 +179,13 @@ class RaporTerbitController extends Controller
         $idSiswa = RiwayatRombel::anggota($request->id_kelas, $request->id_periode)->pluck('id_siswa');
         $q = TransRaporTerbit::berlaku()->where('id_periode', $request->id_periode)->whereIn('id_siswa', $idSiswa);
         abort_if(!$request->boolean('batal') && !(clone $q)->exists(), 422, 'Belum ada rapor yang diterbitkan untuk kelas ini.');
+        if (!$request->boolean('batal')) {
+            // Rapor yang datanya atau pengaturan semesternya berubah sesudah terbit tidak boleh disahkan sebelum diterbitkan ulang
+            $sidik = RaporTerbit::sidikKelas($request->id_kelas, $request->id_periode, $idSiswa->all());
+            $atur = PengaturanRaporService::untuk($request->id_periode);
+            $basi = (clone $q)->whereNull('disahkan_pada')->get()->filter(fn($t) => !hash_equals($t->sidik, $sidik[$t->id_siswa] ?? '') || !PengaturanRaporService::sesuai($t, $atur));
+            abort_if($basi->isNotEmpty(), 422, "{$basi->count()} rapor berubah setelah terbit (nilai, kehadiran, catatan, atau pengaturan rapor semester). Wali kelas perlu menerbitkan ulang dulu sebelum disahkan.");
+        }
         $n = $request->boolean('batal')
             ? $q->update(['disahkan_oleh' => null, 'nama_kepsek' => null, 'disahkan_pada' => null])
             : $q->whereNull('disahkan_pada')->update(['disahkan_oleh' => $u->id, 'nama_kepsek' => SchoolSetting::first()?->nama_kepsek ?: $u->name, 'disahkan_pada' => now()]);

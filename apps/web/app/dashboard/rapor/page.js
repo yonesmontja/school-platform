@@ -7,7 +7,7 @@ import { PESAN_PULIH, bacaPulih, hapusPulih, simpanPulih } from "@/app/lib/pulih
 
 const getToken = () => localStorage.getItem("token");
 import {
-  DIMENSI, FRASA_POSITIF, FRASA_BIMBINGAN, MODE_KALKULASI, JENIS_DOKUMEN, AI_MODES, PREDIKAT, CATATAN_DEFAULT, CATATAN_P5_DEFAULT, num, rata, todayYmd, tanggalPanjang, formatNomorWA, labelKelasResmi, mapelBerlaku, hitungRapor, susunPesanWA, RAPOR_CSS, PREVIEW_CSS, KopIdentitas, TandaTangan, HalamanBerkop, Sampul, Biodata, Akademik, RaporP5, TAMPILAN_KOKURIKULER,
+  DIMENSI, FRASA_POSITIF, FRASA_BIMBINGAN, MODE_KALKULASI, JENIS_DOKUMEN, AI_MODES, PREDIKAT, CATATAN_DEFAULT, CATATAN_P5_DEFAULT, num, rata, todayYmd, tanggalPanjang, formatNomorWA, labelKelasResmi, mapelBerlaku, hitungRapor, arsipRapor, raporDariArsip, susunPesanWA, RAPOR_CSS, PREVIEW_CSS, KopIdentitas, TandaTangan, HalamanBerkop, Sampul, Biodata, Akademik, RaporP5, TAMPILAN_KOKURIKULER,
 } from "@/components/rapor/raporDokumen";
 import { API_URL } from "@/app/lib/config";
 import { ttdDataUrl } from "@/app/lib/ttd";
@@ -15,6 +15,7 @@ import { eksporErapor } from "@/components/rapor/eksporErapor";
 import PenjelasanDeskripsi from "@/components/rapor/PenjelasanDeskripsi";
 import PenerbitanRapor from "@/components/rapor/PenerbitanRapor";
 import LegerKelas from "@/components/rapor/LegerKelas";
+import PengaturanSemester from "@/components/rapor/PengaturanSemester";
 
 // Modal sederhana berbasis state agar tidak bergantung pada JS Bootstrap
 const Modal = ({ show, title, icon, headerClass = "bg-primary text-white", size = "modal-lg", onClose, children, footer }) => {
@@ -43,11 +44,19 @@ export default function CetakRaporPage() {
   const [classes, setClasses] = useState([]);
   const [periodes, setPeriodes] = useState([]);
   const [filters, setFilters] = useState({ id_periode: "", id_kelas: "", id_siswa: "" });
-  const [modeKalkulasi, setModeKalkulasi] = useState("2");
   const [jenisDokumen, setJenisDokumen] = useState("lengkap");
-  const [tampilanKokurikuler, setTampilanKokurikuler] = useState("deskripsi");
-  const [bobot, setBobot] = useState({ S: 1, T: 1, N: 1, K: 1, M: 1 });
-  const [tanggalRapor, setTanggalRapor] = useState(todayYmd());
+  // Pengaturan rapor resmi semester (ditetapkan kepala sekolah/admin): tanggal, kalkulasi, bobot, kokurikuler.
+  // Tidak bisa diubah dari pilihan di halaman ini kecuali lewat panel pengaturan oleh kepala sekolah/admin.
+  const [pengaturan, setPengaturan] = useState(null);
+  const [bolehAtur, setBolehAtur] = useState(false);
+  const modeKalkulasi = pengaturan?.mode_kalkulasi || "2";
+  const bobot = useMemo(() => ({ S: 1, T: 1, N: 1, K: 1, M: 1, ...(pengaturan?.bobot || {}) }), [pengaturan]);
+  const tanggalRapor = pengaturan?.tanggal_rapor || null;
+  // Selama tanggal resmi belum ditetapkan, pratinjau memakai tanggal hari ini (rapor sementara, tidak bisa diterbitkan)
+  const tanggalCetak = tanggalRapor || todayYmd();
+  const tampilanKokurikuler = pengaturan?.tampilan_kokurikuler || "deskripsi";
+  // Pengaturan semester sudah tetap (dikunci / lewat batas): rapor ditampilkan dari arsip rapor resmi, bukan dihitung ulang
+  const modeArsip = !!pengaturan?.tertutup;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   // Tampilan: rapor per siswa atau leger satu kelas
@@ -74,17 +83,14 @@ export default function CetakRaporPage() {
     const simpanan = bacaPulih(KUNCI_PULIH);
     if (simpanan?.filters?.id_siswa) {
       setFilters(simpanan.filters);
-      setModeKalkulasi(simpanan.modeKalkulasi);
       setJenisDokumen(simpanan.jenisDokumen);
-      setTampilanKokurikuler(simpanan.tampilanKokurikuler);
-      setTanggalRapor(simpanan.tanggalRapor);
       setShowWA(true);
       setDipulihkan(true);
     }
   }, []);
   useEffect(() => {
-    if (showWA && filters.id_siswa) simpanPulih(KUNCI_PULIH, { filters, modeKalkulasi, jenisDokumen, tampilanKokurikuler, tanggalRapor });
-  }, [showWA, filters, modeKalkulasi, jenisDokumen, tampilanKokurikuler, tanggalRapor]);
+    if (showWA && filters.id_siswa) simpanPulih(KUNCI_PULIH, { filters, jenisDokumen });
+  }, [showWA, filters, jenisDokumen]);
   const tutupWA = () => {
     setShowWA(false);
     setDipulihkan(false);
@@ -128,6 +134,16 @@ export default function CetakRaporPage() {
     })();
   }, []);
 
+  // Pengaturan rapor resmi semester terpilih
+  useEffect(() => {
+    if (!filters.id_periode) { setPengaturan(null); return; }
+    let batal = false;
+    safeFetch(`${API_URL}/rapor/pengaturan?${new URLSearchParams({ id_periode: filters.id_periode })}`)
+      .then((r) => { if (!batal) { setPengaturan(r.data); setBolehAtur(!!r.boleh_ubah); } })
+      .catch((e) => { if (!batal) Swal.fire("Gagal memuat pengaturan rapor", e.message, "error"); });
+    return () => { batal = true; };
+  }, [filters.id_periode]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Data rapor dimuat ulang saat kelas/periode berubah; siswa yang sama tetap terpilih bila masih ada
   useEffect(() => {
     const { id_kelas, id_periode } = filters;
@@ -155,17 +171,25 @@ export default function CetakRaporPage() {
   const terbitSiswa = filters.id_siswa ? statusTerbit[filters.id_siswa] || null : null;
   const sesuaiTerbit = (t) => !!t && t.mode_kalkulasi === modeKalkulasi && t.tanggal_rapor === tanggalRapor
     && (modeKalkulasi !== "3" || DIMENSI.every((d) => Number(t.bobot?.[d.key]) === Number(bobot[d.key])));
+  // Rapor dari arsip rapor resmi siswa (semester yang sudah tetap)
+  const ambilArsip = useCallback((id) => {
+    if (!modeArsip || !data) return null;
+    const t = (data.terbit || []).find((x) => x.id_siswa === id);
+    return raporDariArsip(t, data.students.find((x) => x.id_siswa === id)?.foto_url || null);
+  }, [modeArsip, data]);
   const rapor = useMemo(() => {
     if (!data || !filters.id_siswa) return null;
+    const arsip = ambilArsip(filters.id_siswa);
+    if (arsip) return arsip;
     const r = hitungRapor(data, filters.id_siswa, modeKalkulasi, bobot);
     return r && { ...r, terbit: sesuaiTerbit(terbitSiswa) ? terbitSiswa : null };
-  }, [data, filters.id_siswa, modeKalkulasi, bobot, tanggalRapor, terbitSiswa]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pakaiPengaturanTerbit = () => {
-    if (!terbitSiswa) return;
-    setModeKalkulasi(terbitSiswa.mode_kalkulasi);
-    setTanggalRapor(terbitSiswa.tanggal_rapor);
-    if (terbitSiswa.bobot) setBobot((b) => ({ ...b, ...terbitSiswa.bobot }));
-  };
+  }, [data, filters.id_siswa, modeKalkulasi, bobot, tanggalRapor, terbitSiswa, ambilArsip]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tanggal & tampilan kokurikuler mengikuti arsip bila rapor ditampilkan dari arsip
+  const tglTampil = rapor?.dariArsip ? rapor.meta?.tanggal || tanggalCetak : tanggalCetak;
+  const tampilanTampil = rapor?.dariArsip ? rapor.meta?.tampilan_kokurikuler || "deskripsi" : tampilanKokurikuler;
+  // Semester tanpa kokurikuler: pengaturan semester "tidak dipakai" (bukan hanya rapor yang sedang tampil)
+  const tanpaKokurikuler = tampilanTampil === "tidak" || (!rapor?.dariArsip && tampilanKokurikuler === "tidak");
+  useEffect(() => { if (tanpaKokurikuler && jenisDokumen === "p5") setJenisDokumen("lengkap"); }, [tanpaKokurikuler, jenisDokumen]);
   // Cuplikan rapor seluruh rombel (nilai per mapel seperti tercetak) untuk diterbitkan
   const susunKiriman = () => (data?.students || []).map((s) => {
     const r = hitungRapor(data, s.id_siswa, modeKalkulasi, bobot);
@@ -173,6 +197,8 @@ export default function CetakRaporPage() {
       id_siswa: s.id_siswa,
       rata_umum: r && r.rataUmum !== "-" ? Number(r.rataUmum) : null,
       mapel: (r?.mapelRows || []).map((m) => ({ nama: m.nama, kkm: m.kkm, nilai: m.nilai })),
+      // Arsip rapor final: isi rapor seperti tercetak beserta pengaturan semester saat terbit
+      arsip: arsipRapor(r, { tanggal: tanggalRapor, mode_kalkulasi: modeKalkulasi, bobot: modeKalkulasi === "3" ? bobot : null, tampilan_kokurikuler: tampilanKokurikuler }),
     };
   });
   const wa = useMemo(() => (rapor ? susunPesanWA(rapor) : null), [rapor]);
@@ -192,9 +218,9 @@ export default function CetakRaporPage() {
     const list = [];
     if (jenisDokumen === "lengkap") list.push({ key: "sampul", jenis: "sampul" }, { key: "biodata", jenis: "biodata" });
     if (jenisDokumen !== "p5") list.push({ key: "akademik", jenis: "akademik" });
-    if (jenisDokumen !== "akademik") rapor.proyek.forEach((p, i) => list.push({ key: p.id_proyek, jenis: "p5", proyek: p, urutan: i + 1 }));
+    if (jenisDokumen !== "akademik" && !tanpaKokurikuler) rapor.proyek.forEach((p, i) => list.push({ key: p.id_proyek, jenis: "p5", proyek: p, urutan: i + 1 }));
     return list;
-  }, [rapor, jenisDokumen]);
+  }, [rapor, jenisDokumen, tanpaKokurikuler]);
 
   const siswaList = data?.students || [];
   const idxSiswa = siswaList.findIndex((s) => s.id_siswa === filters.id_siswa);
@@ -360,61 +386,37 @@ export default function CetakRaporPage() {
                 <button type="button" className="btn btn-outline-secondary" disabled={idxSiswa < 0 || idxSiswa >= siswaList.length - 1} onClick={() => pindahSiswa(1)} title="Siswa berikutnya"><i className="bi bi-chevron-right"></i></button>
               </div>
             </div>
-            <div className="col-12 col-sm-6 col-lg-4">
-              <label className="form-label fw-semibold small mb-1">Kalkulasi Akademik</label>
-              <select className="form-select" value={modeKalkulasi} onChange={(e) => setModeKalkulasi(e.target.value)}>
-                {MODE_KALKULASI.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-              <small className="text-muted">{MODE_KALKULASI.find((m) => m.value === modeKalkulasi)?.info}</small>
-            </div>
-            <div className="col-12 col-sm-6 col-lg-4">
+            <div className="col-12 col-sm-6 col-lg-3">
               <label className="form-label fw-semibold small mb-1">Jenis Dokumen</label>
               <select className="form-select" value={jenisDokumen} onChange={(e) => setJenisDokumen(e.target.value)}>
-                {JENIS_DOKUMEN.map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}
+                {JENIS_DOKUMEN.filter((j) => !(tanpaKokurikuler && j.value === "p5")).map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}
               </select>
             </div>
-            {jenisDokumen !== "akademik" && (
-              <div className="col-12 col-sm-6 col-lg-4">
-                <label className="form-label fw-semibold small mb-1">Tampilan Kokurikuler</label>
-                <select className="form-select" value={tampilanKokurikuler} onChange={(e) => setTampilanKokurikuler(e.target.value)}>
-                  {TAMPILAN_KOKURIKULER.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-              </div>
-            )}
-            <div className="col-12 col-sm-6 col-lg-4">
-              <label className="form-label fw-semibold small mb-1">Tanggal Rapor</label>
-              <input type="date" className="form-control" value={tanggalRapor} onChange={(e) => e.target.value && setTanggalRapor(e.target.value)} />
+            <div className="col-12 col-lg-9">
+              <PengaturanSemester idPeriode={filters.id_periode} pengaturan={pengaturan} bolehUbah={bolehAtur} onTersimpan={setPengaturan} />
             </div>
-
-            {modeKalkulasi === "3" && (
-              <div className="col-12">
-                <div className="alert alert-warning mb-0 py-2">
-                  <div className="fw-semibold small mb-2"><i className="bi bi-sliders me-1"></i>Bobot Penentu Nilai Akhir (0.0 – 1.0)</div>
-                  <div className="d-flex flex-wrap gap-2">
-                    {DIMENSI.map((d) => (
-                      <div key={d.key} className="input-group input-group-sm" style={{ width: 140 }}>
-                        <span className={`input-group-text fw-bold text-${d.color}`}>{d.label}</span>
-                        <input type="number" className="form-control" min="0" max="1" step="0.1" value={bobot[d.key]}
-                          onChange={(e) => setBobot((b) => ({ ...b, [d.key]: Math.min(1, Math.max(0, parseFloat(e.target.value) || 0)) }))} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
 
       {filters.id_kelas && filters.id_periode && data && (
         <PenerbitanRapor idKelas={filters.id_kelas} idPeriode={filters.id_periode} onStatus={terimaStatus} susunKiriman={susunKiriman}
-          pengaturan={{ mode_kalkulasi: modeKalkulasi, bobot, tanggal_rapor: tanggalRapor }} />
+          pengaturan={{ mode_kalkulasi: modeKalkulasi, bobot, tanggal_rapor: tanggalRapor }} siapTerbit={!!(pengaturan?.tersimpan && tanggalRapor)}
+          versiPengaturan={pengaturan ? `${pengaturan.mode_kalkulasi}|${pengaturan.tanggal_rapor}|${JSON.stringify(pengaturan.bobot)}` : ""}
+          terkunci={!!periodes.find((p) => p.id_periode === filters.id_periode)?.terkunci} />
+      )}
+      {modeArsip && rapor && (
+        <div className={`alert ${rapor.dariArsip ? "alert-info" : "alert-warning"} small d-flex align-items-center gap-2`} data-mode-arsip={rapor.dariArsip ? "arsip" : "tanpa-arsip"}>
+          <i className={`bi ${rapor.dariArsip ? "bi-archive" : "bi-exclamation-triangle"}`} aria-hidden="true"></i>
+          <span>{rapor.dariArsip
+            ? `Pengaturan rapor semester ini sudah tetap. Rapor ditampilkan dari arsip rapor resmi versi ${rapor.terbit.versi}${rapor.terbit.disahkan_pada ? ", yang sudah disahkan" : ""}${rapor.terbit.alasan_ganti ? ` (versi pengganti: ${rapor.terbit.alasan_ganti})` : ""}, sehingga tidak berubah walau data atau pengaturan sekolah berubah kemudian.`
+            : "Pengaturan rapor semester ini sudah tetap, tetapi siswa ini belum punya arsip rapor resmi. Pratinjau dihitung dari data sekarang dan bisa berbeda dari rapor yang dibagikan dulu."}</span>
+        </div>
       )}
       {terbitSiswa && !rapor?.terbit && (
         <div className="alert alert-warning small d-flex flex-wrap align-items-center gap-2">
           <i className="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          <span className="me-auto">Rapor resmi siswa ini diterbitkan dengan mode, bobot, atau tanggal yang berbeda. QR keaslian tidak dicetak sampai pengaturannya sama.</span>
-          <button type="button" className="btn btn-sm btn-warning" onClick={pakaiPengaturanTerbit}>Pakai pengaturan rapor resmi</button>
+          <span className="me-auto">Rapor resmi siswa ini diterbitkan dengan tanggal, kalkulasi, atau bobot yang berbeda dari pengaturan rapor semester sekarang. QR keaslian tidak dicetak sampai wali kelas menerbitkan ulang.</span>
         </div>
       )}
 
@@ -427,7 +429,7 @@ export default function CetakRaporPage() {
       )}
       {data && tampilan === "leger" && (
         <div className="mb-3">
-          <LegerKelas data={data} modeKalkulasi={modeKalkulasi} bobot={bobot} statusTerbit={statusTerbit}
+          <LegerKelas data={data} modeKalkulasi={modeKalkulasi} bobot={bobot} statusTerbit={statusTerbit} ambilRapor={modeArsip ? ambilArsip : null}
             onPilihSiswa={(id) => { setFilters((f) => ({ ...f, id_siswa: id })); setTampilan("siswa"); }} />
         </div>
       )}
@@ -503,9 +505,9 @@ export default function CetakRaporPage() {
               {halaman.map((h, i) => {
                 const pecah = i < halaman.length - 1;
                 if (h.jenis === "sampul") return <Sampul key={h.key} r={rapor} pecah={pecah} />;
-                if (h.jenis === "biodata") return <Biodata key={h.key} r={rapor} tanggal={tanggalRapor} pecah={pecah} />;
-                if (h.jenis === "akademik") return <Akademik key={h.key} r={rapor} tanggal={tanggalRapor} pecah={pecah} />;
-                return <RaporP5 key={h.key} r={rapor} proyek={h.proyek} urutan={h.urutan} tanggal={tanggalRapor} pecah={pecah} tampilan={tampilanKokurikuler} />;
+                if (h.jenis === "biodata") return <Biodata key={h.key} r={rapor} tanggal={tglTampil} pecah={pecah} />;
+                if (h.jenis === "akademik") return <Akademik key={h.key} r={rapor} tanggal={tglTampil} pecah={pecah} />;
+                return <RaporP5 key={h.key} r={rapor} proyek={h.proyek} urutan={h.urutan} tanggal={tglTampil} pecah={pecah} tampilan={tampilanTampil} />;
               })}
               {halaman.length === 0 && <div className="text-center text-muted py-5">Tidak ada halaman untuk jenis dokumen ini.</div>}
             </div>

@@ -53,8 +53,8 @@ class PantauanKenaikan
         if (!$ids) return [];
         $periodeTahun = MasterPeriode::where('tahun_ajaran', $periode->tahun_ajaran)->pluck('semester', 'id_periode');
         $mapel = Subject::get(['id_mapel', 'nama_mapel', 'kkm'])->keyBy('id_mapel');
-        $nilai = RemedialService::batasiNilai(TransNilai::efektif()->whereIn('id_periode', $periodeTahun->keys())->whereIn('id_siswa', $ids)
-            ->get(['id_siswa', 'id_mapel', 'id_materi', 'id_periode', 'tipe_nilai', 'nilai']))->groupBy('id_siswa');
+        // Nilai rapor resmi tiap semester tahun ini (kalkulasi pengaturan rapor semesternya)
+        $perSemester = $periodeTahun->map(fn($sem, $p) => ['semester' => $sem, 'nilai' => NilaiRapor::semester($p, $ids)]);
         $hadir = TransPresensi::whereIn('id_periode', $periodeTahun->keys())->whereIn('id_siswa', $ids)
             ->selectRaw("id_siswa, count(*) as total, sum(case when status_kehadiran = 'HADIR' then 1 else 0 end) as hadir, sum(case when status_kehadiran = 'ALPA' then 1 else 0 end) as alpa")
             ->groupBy('id_siswa')->toBase()->get()->keyBy('id_siswa');
@@ -62,27 +62,21 @@ class PantauanKenaikan
 
         $hasil = [];
         foreach ($ids as $id) {
-            $daftar = collect($nilai->get($id, []))->groupBy('id_mapel')->map(function ($g, $m) use ($mapel, $periodeTahun, $genap) {
-                $kkm = (float) ($mapel[$m]->kkm ?? 75);
-                $angka = $g->map(fn($n) => (float) $n->nilai);
-                $ganjil = $g->filter(fn($n) => ($periodeTahun[$n->id_periode] ?? null) === 'Ganjil')->map(fn($n) => (float) $n->nilai);
-                $gnp = $g->filter(fn($n) => ($periodeTahun[$n->id_periode] ?? null) === 'Genap')->map(fn($n) => (float) $n->nilai);
-                $rata = round($angka->avg(), 1);
+            $baris = $perSemester->flatMap(fn($x) => collect($x['nilai'][$id] ?? [])->filter(fn($m) => $m['nilai'] !== null)->map(fn($m) => $m + ['semester' => $x['semester']]));
+            $daftar = $baris->groupBy('kunci')->map(function ($g) use ($genap) {
+                $kkm = (float) $g->first()['kkm'];
+                $ganjil = $g->firstWhere('semester', 'Ganjil')['nilai'] ?? null;
+                $gnp = $g->firstWhere('semester', 'Genap')['nilai'] ?? null;
+                $rata = round($g->avg('nilai'), 1);
                 $status = $rata < $kkm ? 'BAWAH' : ($rata < $kkm + self::TEPI ? 'TEPI' : 'TUNTAS');
 
-                // Perkiraan rata-rata yang dibutuhkan pada sisa penilaian tahun ini agar rata-rata setahun mencapai KKM.
-                // Sisa penilaian diperkirakan dari banyaknya nilai Ganjil (semester Genap dianggap sebanyak Ganjil).
+                // Perkiraan nilai rapor Genap yang dibutuhkan agar rata-rata rapor setahun (Ganjil & Genap) mencapai KKM
                 $target = null;
-                if ($status === 'BAWAH') {
-                    $n = $angka->count();
-                    $sisa = $genap ? max(1, $ganjil->count() - $gnp->count()) : max(1, $n);
-                    $target = (int) ceil(($kkm * ($n + $sisa) - $angka->sum()) / $sisa);
-                }
+                if ($status === 'BAWAH') $target = (int) ceil($ganjil !== null ? 2 * $kkm - $ganjil : $kkm);
                 return [
-                    'id_mapel' => $m, 'nama' => $mapel[$m]->nama_mapel ?? $m, 'kkm' => $kkm, 'rata' => $rata,
-                    'rata_ganjil' => $ganjil->isEmpty() ? null : round($ganjil->avg(), 1),
-                    'rata_genap' => $gnp->isEmpty() ? null : round($gnp->avg(), 1),
-                    'jumlah_nilai' => $angka->count(), 'status' => $status, 'selisih' => round($rata - $kkm, 1),
+                    'id_mapel' => $g->first()['id_mapel'], 'nama' => $g->first()['nama'], 'kkm' => $kkm, 'rata' => $rata,
+                    'rata_ganjil' => $ganjil, 'rata_genap' => $gnp,
+                    'jumlah_nilai' => $g->sum('jumlah'), 'status' => $status, 'selisih' => round($rata - $kkm, 1),
                     'target' => $target, 'sulit' => $target !== null && $target > 100,
                 ];
             })->sortBy([fn($a, $b) => $a['selisih'] <=> $b['selisih']])->values();

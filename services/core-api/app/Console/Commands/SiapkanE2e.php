@@ -58,6 +58,8 @@ class SiapkanE2e extends Command
                 'nama_kepsek' => 'Kepala Uji', 'nip_kepsek' => '000000', 'npsn' => '000000',
             ]);
             MasterPeriode::create(['id_periode' => 'PER-E2E', 'tahun_ajaran' => '2026/2027', 'semester' => 'Ganjil', 'status_aktif' => 'AKTIF']);
+            // Pengaturan rapor resmi semester uji (rapor resmi baru bisa diterbitkan setelah tanggal rapor ditetapkan)
+            \App\Models\PengaturanRapor::create(['id_periode' => 'PER-E2E', 'tanggal_rapor' => '2026-12-02', 'mode_kalkulasi' => '2']);
             MasterMBK::create(['id_jenis' => 'JNS-UH', 'kategori_penilaian' => 'Ulangan Harian', 'jenis_asesmen' => 'FORMATIF']);
             MasterMBK::create(['id_jenis' => 'JNS-TPA', 'kategori_penilaian' => 'Tes Pemetaan Awal', 'jenis_asesmen' => 'DIAGNOSTIK']);
             MasterKategoriPenilaian::create(['id_kategori' => 'KAT-E1', 'nama_kategori' => 'Pemahaman Konsep']);

@@ -12,13 +12,14 @@ class TransRaporTerbit extends Model
     protected $fillable = [
         'id_siswa', 'id_kelas', 'id_periode', 'versi', 'kode_verifikasi', 'status', 'mode_kalkulasi', 'bobot', 'tanggal_rapor',
         'ringkasan', 'sidik', 'diterbitkan_oleh', 'nama_wali', 'diterbitkan_pada', 'disahkan_oleh', 'nama_kepsek', 'disahkan_pada',
-        'diterima_oleh', 'diterima_pada', 'tanggapan_ortu',
+        'diterima_oleh', 'diterima_pada', 'tanggapan_ortu', 'arsip', 'alasan_ganti',
     ];
     protected $casts = [
-        'bobot' => 'array', 'ringkasan' => 'array', 'tanggal_rapor' => 'date:Y-m-d', 'versi' => 'integer',
+        'bobot' => 'array', 'ringkasan' => 'array', 'arsip' => 'array', 'tanggal_rapor' => 'date:Y-m-d', 'versi' => 'integer',
         'diterbitkan_pada' => 'datetime', 'disahkan_pada' => 'datetime', 'diterima_pada' => 'datetime',
     ];
-    protected $hidden = ['sidik'];
+    // arsip (isi rapor lengkap) hanya dikirim bila diminta, mis. rapor semester yang sudah tetap
+    protected $hidden = ['sidik', 'arsip'];
 
     public function siswa(): BelongsTo { return $this->belongsTo(Student::class, 'id_siswa', 'id_siswa'); }
     public function penerima(): BelongsTo { return $this->belongsTo(User::class, 'diterima_oleh'); }

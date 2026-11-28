@@ -526,6 +526,9 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         });
         Route::prefix('rapor')->group(function () {
             Route::get('/data', [RaporController::class, 'data']);
+            // Pengaturan rapor resmi per semester (tanggal, kalkulasi, kokurikuler); ditetapkan kepsek/admin (dicek di controller)
+            Route::get('/pengaturan', [\App\Http\Controllers\Api\PengaturanRaporController::class, 'show']);
+            Route::put('/pengaturan/{idPeriode}', [\App\Http\Controllers\Api\PengaturanRaporController::class, 'simpan']);
             Route::post('/catatan-wali', [RaporController::class, 'simpanCatatanWali']);
             Route::post('/catatan-wali/generate', [RaporController::class, 'generateCatatanWali']);
             // Rapor resmi: terbit (kode QR + tanda tangan elektronik wali), pengesahan kepala sekolah

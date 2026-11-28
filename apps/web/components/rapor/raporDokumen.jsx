@@ -263,6 +263,30 @@ export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
   };
 }
 
+// =========================================================================
+// ARSIP RAPOR FINAL
+// =========================================================================
+// Isi rapor resmi seperti tercetak disimpan saat terbit; rapor semester yang pengaturannya sudah tetap ditampilkan dari
+// arsip ini (bukan dihitung ulang), sehingga perubahan KKM, nama kepala sekolah, rumus, atau data lain kemudian hari tidak
+// mengubah rapor lama. Tidak menyimpan gambar tanda tangan, tautan foto bertanda tangan, maupun cap waktu basis data.
+const SEK_ARSIP = ["nama_sekolah", "alamat_sekolah", "kota", "npsn", "logo_sekolah_url", "nama_kepsek", "nip_kepsek", "tampilkan_nip"];
+const KUNCI_TANPA_ARSIP = new Set(["foto_url", "created_at", "updated_at", "ttdDataUrl", "ttd_kepsek_url"]);
+export function arsipRapor(r, meta) {
+  if (!r) return null;
+  const { terbit, sek, elektronik, ...isi } = r; // eslint-disable-line no-unused-vars
+  const salinan = { ...isi, sek: Object.fromEntries(SEK_ARSIP.map((k) => [k, sek?.[k] ?? null])), meta };
+  return JSON.parse(JSON.stringify(salinan, (k, v) => (KUNCI_TANPA_ARSIP.has(k) ? undefined : v)));
+}
+/** Rapor dari arsip rapor resmi t (null bila belum ada arsip). fotoUrl: foto siswa terkini; nama kepala sekolah = yang mengesahkan. */
+export function raporDariArsip(t, fotoUrl = null) {
+  if (!t?.arsip) return null;
+  const a = t.arsip;
+  return {
+    ...a, siswa: { ...a.siswa, foto_url: fotoUrl }, sek: { ...a.sek, nama_kepsek: t.nama_kepsek || a.sek?.nama_kepsek },
+    terbit: t, elektronik: true, dariArsip: true,
+  };
+}
+
 const ROMAWI = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const TERBILANG = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas", "Dua Belas"];
 const kelasTeks = (t) => (t >= 1 && t <= 12 ? `${ROMAWI[t]} (${TERBILANG[t]})` : "........");

@@ -33,7 +33,7 @@ test("tanda tangan kepala sekolah: cetak staf, rapor profil siswa elektronik, ve
 
   const guru = await masukApi("guru");
   await kirim(guru, "POST", "/rapor/terbit", {
-    id_kelas: "KLS-E4A", id_periode: "PER-E2E", mode_kalkulasi: "1", tanggal_rapor: "2026-11-20",
+    id_kelas: "KLS-E4A", id_periode: "PER-E2E", mode_kalkulasi: "2", tanggal_rapor: "2026-12-02", // = pengaturan rapor semester uji (SiapkanE2e)
     siswa: [{ id_siswa: "SIS-E3", rata_umum: 81, mapel: [{ nama: "Matematika", kkm: 75, nilai: 81 }] }],
   });
   const kepsek = await masukApi("kepsek");
