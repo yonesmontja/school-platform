@@ -78,7 +78,10 @@ test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator 
   const [unduhan] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Unduh Template" }).click()]);
   expect(unduhan.suggestedFilename()).toMatch(/Nilai_MANUAL_IKTP/);
   const tpl = XLSX.readFile(await unduhan.path());
-  expect(tpl.SheetNames).toEqual(["IKTP 1 (IND-E1)", "IKTP 2 (IND-E2)", "Data Siswa", "Petunjuk"]);
+  // Satu sheet per indikator aktif (tes lain bisa menambah indikator materi ini), lalu sheet referensi; tanpa Format_Data
+  expect(tpl.SheetNames.slice(0, 2)).toEqual(["IKTP 1 (IND-E1)", "IKTP 2 (IND-E2)"]);
+  expect(tpl.SheetNames.slice(-2)).toEqual(["Data Siswa", "Petunjuk"]);
+  expect(tpl.SheetNames.every((n) => /^IKTP \d+ \(IND-/.test(n) || ["Data Siswa", "Petunjuk"].includes(n))).toBe(true);
   expect(XLSX.utils.sheet_to_json(tpl.Sheets["IKTP 1 (IND-E1)"], { header: 1 })[0]).toEqual(["id_siswa", "nama_siswa", "S", "T", "N", "K", "M", "Rata-rata", "tipe"]);
 
   const unggah = async (isi1, isi2) => {
