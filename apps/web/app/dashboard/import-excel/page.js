@@ -238,7 +238,13 @@ export default function ImportExcelPage() {
       try {
         const params = new URLSearchParams({ id_kelas: meta.id_kelas, id_mapel: meta.id_mapel, id_periode: meta.id_periode, id_jenis: meta.id_jenis, id_materi: meta.id_materi, tanggal: meta.tanggal });
         const data = await safeFetch(`${API_URL}/nilai/students?${params}`, { headers: authHeader() });
-        if (!batal) setNilaiTersimpan(new Map((data.students || []).filter((s) => s.id_nilai).map((s) => [String(s.id_siswa), Number(s.nilai)])));
+        // Nilai lama beserta status IKTP & remedialnya: dasar peringatan pratinjau (remedial tidak ikut berubah, siswa yang tertinggal di file)
+        if (!batal) setNilaiTersimpan(new Map((data.students || []).filter((s) => s.id_nilai).map((s) => [String(s.id_siswa), {
+          nilai: Number(s.nilai), nama: s.nama_siswa,
+          adaIktp: Object.keys(s.nilai_indikator || {}).length > 0,
+          remedial: s.rencana?.nilai_remedial ? Number(s.rencana.nilai_remedial.nilai) : null,
+          rencanaTerbuka: s.rencana && !s.rencana.nilai_remedial ? s.rencana.opsi_tindakan || "tindak lanjut" : null,
+        }])));
       } catch (err) { if (!batal) setNilaiTersimpan(new Map()); }
     })();
     return () => { batal = true; };
@@ -598,7 +604,13 @@ export default function ImportExcelPage() {
           DIMENSI.forEach((d) => { out[`poin_${d}`] = poin[d] ?? 0; });
         }
         out.tipe_info = out.tipe === "NORMAL" ? "Reguler" : "Remedial";
-        if (out.tipe === "NORMAL" && nilaiTersimpan.has(idSiswa)) out.lama = formatAngka(nilaiTersimpan.get(idSiswa));
+        const lama = out.tipe === "NORMAL" ? nilaiTersimpan.get(idSiswa) : null;
+        if (lama) {
+          out.lama = `${formatAngka(lama.nilai)}${colMap.iktp && !lama.adaIktp ? " · tanpa IKTP" : ""}`;
+          // Rapor memakai nilai remedial bila ada; mengganti nilai asal tidak mengubah nilai remedial yang sudah tercatat
+          if (lama.remedial !== null) peringatan.push(`Remedial sudah tercatat (${formatAngka(lama.remedial)}): rapor tetap memakai nilai remedial, bukan nilai baru ini`);
+          else if (lama.rencanaTerbuka) peringatan.push(`Rencana remedial (${lama.rencanaTerbuka}) tetap terbuka walau nilai baru berubah`);
+        }
         if (out.tipe === "REMEDIAL" && siswa) {
           // Dicocokkan di sini agar baris yang tidak punya rencana dilewati, bukan menggagalkan seluruh import
           if (!metaPenilaian) errors.push("Lengkapi parameter penilaian untuk mencocokkan rencana remedial");
@@ -643,6 +655,12 @@ export default function ImportExcelPage() {
     cekNama: validated.filter((r) => r.status === "ok" && r.cek).length,
     ganti: validated.filter((r) => r.status === "ok" && r.lama !== undefined).length,
   }), [validated]);
+  // Siswa yang sudah punya nilai di lembar ini tetapi tidak akan disimpan dari file: nilai lamanya tetap
+  const tertinggal = useMemo(() => {
+    if (!isNilai || !rawRows.length) return [];
+    const disimpan = new Set(validated.filter((r) => r.status === "ok" && r.tipe === "NORMAL").map((r) => String(r.id_siswa)));
+    return [...nilaiTersimpan.entries()].filter(([id]) => !disimpan.has(id)).map(([id, v]) => ({ id, ...v }));
+  }, [isNilai, rawRows.length, validated, nilaiTersimpan]);
 
   const tampil = hanyaBermasalah ? validated.filter((r) => r.status !== "ok" || r.cek || r.peringatan) : validated;
   const totalPreviewPages = Math.max(1, Math.ceil(tampil.length / PREVIEW_PAGE_SIZE));
@@ -663,7 +681,7 @@ export default function ImportExcelPage() {
     const konfirmasi = await Swal.fire({
       title: `Simpan ${siap.length} ${isNilai ? "nilai" : "jurnal"}?`,
       html: isNilai
-        ? `${ringkasan.ganti ? `<b>${ringkasan.ganti}</b> siswa sudah punya nilai pada tanggal ini; nilai lamanya akan <b>diganti</b>.` : "Semua nilai reguler disimpan sebagai nilai baru."}${siap.some((r) => r.tipe === "REMEDIAL") ? `<br>${siap.filter((r) => r.tipe === "REMEDIAL").length} nilai remedial akan menuntaskan rencana tindak lanjut siswanya.` : ""}${ringkasan.cekNama ? `<br><span class="text-warning-emphasis"><b>${ringkasan.cekNama}</b> baris namanya berbeda dengan pemilik ID siswa. Pastikan ID-nya benar.</span>` : ""}${ringkasan.skip ? `<br>${ringkasan.skip} baris kosong dilewati.` : ""}`
+        ? `${ringkasan.ganti ? `<b>${ringkasan.ganti}</b> siswa sudah punya nilai pada tanggal ini; nilai lamanya akan <b>diganti</b>.` : "Semua nilai reguler disimpan sebagai nilai baru."}${siap.some((r) => r.tipe === "REMEDIAL") ? `<br>${siap.filter((r) => r.tipe === "REMEDIAL").length} nilai remedial akan menuntaskan rencana tindak lanjut siswanya.` : ""}${ringkasan.cekNama ? `<br><span class="text-warning-emphasis"><b>${ringkasan.cekNama}</b> baris namanya berbeda dengan pemilik ID siswa. Pastikan ID-nya benar.</span>` : ""}${ringkasan.skip ? `<br>${ringkasan.skip} baris kosong dilewati.` : ""}${tertinggal.length ? `<br><span class="text-warning-emphasis"><b>${tertinggal.length}</b> siswa yang sudah punya nilai tidak ada di file; nilai lamanya tetap.</span>` : ""}${siap.some((r) => r.peringatan?.includes("Remedial sudah tercatat")) ? `<br><span class="text-warning-emphasis"><b>${siap.filter((r) => r.peringatan?.includes("Remedial sudah tercatat")).length}</b> siswa sudah punya nilai remedial; rapor tetap memakai nilai remedialnya.</span>` : ""}`
         : `Setiap baris disimpan sebagai jurnal baru.${ringkasan.skip ? `<br>${ringkasan.skip} baris kosong dilewati.` : ""}`,
       icon: "question", showCancelButton: true, confirmButtonText: "Ya, simpan", cancelButtonText: "Batal",
     });
@@ -930,6 +948,16 @@ export default function ImportExcelPage() {
               <InfoBox icon="bi-skip-forward" color="warning" label="Dilewati (kosong)" value={ringkasan.skip} />
               <InfoBox icon="bi-x-circle" color="danger" label="Error" value={ringkasan.error} />
             </div>
+
+            {tertinggal.length > 0 && (
+              <div className="alert alert-warning small py-2" data-siswa-tertinggal>
+                <i className="bi bi-person-exclamation me-1"></i>
+                <b>{tertinggal.length} siswa</b> sudah punya nilai di lembar ini tetapi tidak ikut disimpan dari file, sehingga tetap memakai nilai lamanya
+                {colMap.iktp && tertinggal.some((t) => !t.adaIktp) ? " (tanpa IKTP; lembar akan bercampur)" : ""}:{" "}
+                {tertinggal.map((t) => `${t.nama} (${formatAngka(t.nilai)})`).join(", ")}.
+                <div className="text-body-secondary mt-1">Tambahkan mereka ke file bila nilainya juga ingin diperbarui.</div>
+              </div>
+            )}
 
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
               <div className="form-check form-switch mb-0">

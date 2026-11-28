@@ -82,6 +82,8 @@ const samaPoinIktp = (a = {}, b = {}) => {
   return ka.length === kb.length && ka.every((k) => b[k] && DIMENSI_STNKM.every((d) => Number(a[k][d]) === Number(b[k][d])));
 };
 const bulat2 = (v) => Math.round(v * 100) / 100;
+// Baris reguler yang punya nilai tersimpan tanpa nilai per indikator (diisi sebelum materi dinilai per IKTP)
+const nilaiTanpaIktp = (r) => r.tipe === "NORMAL" && !!r.id_nilai && r.nilai !== null && r.nilai !== undefined && Object.keys(r.nilai_indikator || {}).length === 0;
 // Guru penilai (Master Guru); nama akun pengisi disebut bila berbeda, mis. admin yang mengisi atas nama guru
 const namaGuru = (r) => r.guru?.nama_guru || r.id_guru || "-";
 const pengisiNilai = (r) => ({ guru: r.guru?.nama_guru || r.id_guru, idGuru: r.id_guru, pengisi: r.pengisi?.name, idGuruPengisi: r.pengisi?.id_guru });
@@ -615,7 +617,8 @@ function InputNilaiPage() {
       return Swal.fire("Kosong", modeRemedial ? "Belum ada nilai remedial yang diisi atau diubah." : pakaiIndikator ? "Isi minimal satu nilai indikator." : "Isi minimal satu nilai siswa.", "warning");
     }
 
-    const dikosongkan = rows.filter((r) => r.parsed === "" && r.id_nilai).length;
+    // Nilai lama tanpa IKTP pada lembar per indikator tidak dianggap dikosongkan: ia memang tidak disentuh
+    const dikosongkan = rows.filter((r) => r.parsed === "" && r.id_nilai && !(pakaiIndikator && nilaiTanpaIktp(r))).length;
     if (dikosongkan > 0) {
       const res = await Swal.fire({
         title: "Ada nilai yang dikosongkan",
@@ -1270,7 +1273,13 @@ function InputNilaiPage() {
                           <td>
                             {pakaiIndikator && (r.tipe === "NORMAL" || r.asalIndikator?.length) ? (
                               <div className="text-center fw-bold fs-6" aria-label={`Nilai ${r.nama_siswa}`}>
-                                {typeof r.parsed === "number" ? formatAngka(r.parsed) : <span className="text-muted fw-normal">–</span>}
+                                {typeof r.parsed === "number" ? formatAngka(r.parsed) : nilaiTanpaIktp(r) ? (
+                                  // Nilai lama yang dulu diisi tanpa indikator: tetap tersimpan selama indikatornya tidak diisi
+                                  <span className="text-body-secondary fw-semibold" data-nilai-tanpa-iktp={r.id_siswa}
+                                    title="Nilai ini dulu diisi tanpa indikator dan tetap tersimpan. Isi indikatornya bila ingin menggantinya.">
+                                    {formatAngka(Number(r.nilai))}<small className="d-block fw-normal" style={{ fontSize: "0.7rem" }}>tanpa IKTP</small>
+                                  </span>
+                                ) : <span className="text-muted fw-normal">–</span>}
                               </div>
                             ) : (
                               <input type="number" step="any" min="0" max="100" inputMode="decimal"
@@ -1304,7 +1313,7 @@ function InputNilaiPage() {
                               )}
                             </td>
                           ))}
-                          <td className="text-center"><StatusBadge nilai={r.parsed} kkm={kkm} tingkat={KATEGORI} /></td>
+                          <td className="text-center"><StatusBadge nilai={r.parsed === "" && pakaiIndikator && nilaiTanpaIktp(r) ? Number(r.nilai) : r.parsed} kkm={kkm} tingkat={KATEGORI} /></td>
                           {!modeRemedial && (
                             <td className="text-center">
                               {r.rencana ? (

@@ -121,3 +121,60 @@ test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator 
   expect(d.nilai).toBe(70);
   expect(d.nilai_indikator).toEqual({ "IND-E1": 70 });
 });
+
+async function kirim(sesi, url, body) {
+  const res = await fetch(`${API}/api${url}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${sesi.access_token}` },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${url}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+test("lembar lama tanpa IKTP diperbarui lewat impor IKTP: siswa tertinggal & remedial diperingatkan, nilai lama tampil di Input Nilai", async ({ page, masuk }) => {
+  const sesi = await masuk("guru");
+  // Lembar lama (manual, tanpa IKTP): Abner 50 lalu remedial 80, Debora 72
+  await kirim(sesi, "/nilai/batch", { ...META, tanggal: "2026-10-22", metode_stnkm: "MANUAL", records: [
+    { id_siswa: "SIS-E1", nilai: 50, poin_S: 50, poin_T: 50, poin_N: 50, poin_K: 50, poin_M: 50 },
+    { id_siswa: "SIS-E2", nilai: 72, poin_S: 72, poin_T: 72, poin_N: 72, poin_K: 72, poin_M: 72 },
+  ] });
+  const abnerLama = (await lembar(sesi, "2026-10-22")).find((s) => s.id_siswa === "SIS-E1");
+  await kirim(sesi, "/remedial", { id_nilai: [abnerLama.id_nilai], opsi_tindakan: "Tes Ulang", tanggal_rencana: "2026-10-23" });
+  await kirim(sesi, "/nilai/batch", { ...META, tanggal: "2026-10-23", tipe_nilai: "REMEDIAL", metode_stnkm: "MANUAL", records: [
+    { id_siswa: "SIS-E1", nilai: 80, poin_S: 80, poin_T: 80, poin_N: 80, poin_K: 80, poin_M: 80 },
+  ] });
+
+  await page.goto("/dashboard/import-excel");
+  await page.getByText("Apa Adanya").click();
+  await pilih(selectBerlabel(page, "Kelas"), "4A");
+  await pilih(selectBerlabel(page, "Mata Pelajaran"), "Matematika");
+  await pilih(selectBerlabel(page, "Jenis Penilaian"), "Ulangan Harian");
+  await pilih(selectBerlabel(page, "Topik / Materi"), "Pecahan Sederhana");
+  await page.locator('input[type="date"]').fill("2026-10-22");
+
+  // File hanya berisi Abner (per IKTP); Debora tertinggal
+  const wb = XLSX.utils.book_new();
+  const judul = ["id_siswa", "nama_siswa", "S", "T", "N", "K", "M", "Rata-rata", "tipe"];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([judul, ["SIS-E1", "Abner Kogoya", 80, 80, 80, 80, 80, "", ""]]), "IKTP 1 (IND-E1)");
+  await page.locator('input[type="file"]').setInputFiles({ name: "iktp.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) });
+
+  const tabel = page.locator(".card").filter({ hasText: "Pratinjau" }).locator("table");
+  const abner = tabel.locator("tr").filter({ hasText: "Abner Kogoya" });
+  await expect(abner).toContainText("50 · tanpa IKTP");
+  await expect(abner.locator("[data-peringatan-rata]")).toContainText("Remedial sudah tercatat (80)");
+  await expect(page.locator("[data-siswa-tertinggal]")).toContainText("1 siswa");
+  await expect(page.locator("[data-siswa-tertinggal]")).toContainText("Debora Tabuni (72)");
+  await page.getByRole("button", { name: /Simpan 1 Baris/ }).click();
+  await expect(page.locator(".swal2-popup")).toContainText("nilai lamanya tetap");
+  await expect(page.locator(".swal2-popup")).toContainText("rapor tetap memakai nilai remedialnya");
+  await page.getByRole("button", { name: "Ya, simpan" }).click();
+  await expect(page.locator(".swal2-popup")).toContainText("Import Berhasil");
+
+  // Lembar bercampur: Debora tampil dengan nilai lama tanpa IKTP, bukan "–"
+  await page.goto(`/dashboard/nilai?${new URLSearchParams({ ...META, tanggal: "2026-10-22" })}`);
+  await expect(page.locator('[data-nilai-tanpa-iktp="SIS-E2"]')).toContainText("72");
+  await expect(page.locator('[data-nilai-tanpa-iktp="SIS-E2"]')).toContainText("tanpa IKTP");
+  await expect(page.getByLabel("Nilai Abner Kogoya", { exact: true })).toHaveText("80");
+});
