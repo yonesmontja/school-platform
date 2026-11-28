@@ -76,6 +76,12 @@ const samaPeta = (a = {}, b = {}) => {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every((k) => Number(a[k]) === Number(b[k]));
 };
+// Poin STNKM per IKTP { id: {S,T,N,K,M} } sama persis?
+const samaPoinIktp = (a = {}, b = {}) => {
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => b[k] && DIMENSI_STNKM.every((d) => Number(a[k][d]) === Number(b[k][d])));
+};
+const bulat2 = (v) => Math.round(v * 100) / 100;
 // Guru penilai (Master Guru); nama akun pengisi disebut bila berbeda, mis. admin yang mengisi atas nama guru
 const namaGuru = (r) => r.guru?.nama_guru || r.id_guru || "-";
 const pengisiNilai = (r) => ({ guru: r.guru?.nama_guru || r.id_guru, idGuru: r.id_guru, pengisi: r.pengisi?.name, idGuruPengisi: r.pengisi?.id_guru });
@@ -228,6 +234,12 @@ function InputNilaiPage() {
   const pakaiIndikator = modeRemedial ? indikatorRemedial.length > 0 : indikatorDipilih.length > 0;
   const kolomIndikator = modeRemedial ? indikatorRemedial : daftarIndikator.filter((i) => indikatorDipilih.includes(i.id_indikator));
   const nomorIndikator = (id) => (daftarIndikator.findIndex((i) => i.id_indikator === id) + 1) || (kolomIndikator.findIndex((i) => i.id_indikator === id) + 1);
+  // Mode STNKM manual (lembar reguler); pada materi ber-IKTP poin S-M diisi per IKTP
+  const pakaiStnkmManual = stnkmManual && !modeRemedial;
+  const iktpManual = pakaiStnkmManual && pakaiIndikator;
+  // IKTP yang poinnya sedang diisi di kolom S-M (klik nomor IKTP untuk berpindah)
+  const [iktpAktifPilihan, setIktpAktif] = useState(null);
+  const iktpAktif = kolomIndikator.some((i) => i.id_indikator === iktpAktifPilihan) ? iktpAktifPilihan : kolomIndikator[0]?.id_indikator;
 
   // Baris lembar mode lain (sebelum data mode baru selesai dimuat) tidak ditampilkan
   const rowsDasar = useMemo(() => students.filter((s) => s.tipe === filters.tipe).map((s) => {
@@ -245,6 +257,29 @@ function InputNilaiPage() {
         salahIndikator: Object.fromEntries(isian.filter(([, v]) => v === null)),
         berubah: !salah && Object.keys(peta).length > 0 && !samaPeta(peta, awalIndikator) };
     }
+    if (iktpManual && s.tipe === "NORMAL") {
+      // STNKM per IKTP: nilai IKTP = rata-rata kelima poinnya; IKTP yang kelima poinnya kosong berarti tidak dinilai.
+      // Nilai materi = rata-rata nilai IKTP yang dinilai (poin materi = rata-rata poin IKTP, dihitung server)
+      const poinPeta = {}, peta = {}, salahIndikator = {}, salahPoinInd = {};
+      indikatorDipilih.forEach((id) => {
+        const p = Object.fromEntries(DIMENSI_STNKM.map((d) => [d, parseNilai(s.inputPoinInd?.[id]?.[d])]));
+        const isi = Object.values(p);
+        if (isi.every((v) => v === "")) return;
+        const salahD = DIMENSI_STNKM.filter((d) => p[d] === null || p[d] === "");
+        if (salahD.length) {
+          salahIndikator[id] = true;
+          salahPoinInd[id] = Object.fromEntries(salahD.map((d) => [d, true]));
+          return;
+        }
+        poinPeta[id] = p;
+        peta[id] = bulat2(isi.reduce((a, b) => a + b, 0) / 5);
+      });
+      const salah = Object.keys(salahIndikator).length > 0;
+      const angka = Object.values(peta);
+      const nilai = salah ? null : angka.length ? bulat2(angka.reduce((a, b) => a + b, 0) / angka.length) : "";
+      return { ...s, parsed: nilai, petaIndikator: peta, poinPeta, salahIndikator, salahPoinInd,
+        berubah: !salah && (angka.length > 0 || !!s.id_nilai) && (s.metode_stnkm !== "MANUAL" || !samaPoinIktp(poinPeta, s.poin_indikator || {})) };
+    }
     if (pakaiIndikator && s.tipe === "NORMAL") {
       // Nilai materi = rata-rata indikator yang diisi
       const isian = indikatorDipilih.map((id) => [id, parseNilai(s.inputIndikator?.[id])]);
@@ -259,17 +294,16 @@ function InputNilaiPage() {
     const awal = s.nilai === null ? "" : s.nilai;
     // Beralih dari nilai per indikator ke nilai langsung juga dihitung perubahan (data indikator akan dibuang)
     return { ...s, parsed: nilai, berubah: nilai !== awal || (typeof nilai === "number" && Object.keys(awalIndikator).length > 0) };
-  }), [students, filters.tipe, pakaiIndikator, indikatorDipilih, kkm]);
+  }), [students, filters.tipe, pakaiIndikator, indikatorDipilih, kkm, iktpManual]);
 
-  // Mode STNKM manual (lembar reguler): siswa yang bernilai wajib diisi kelima poin 0–100
-  const pakaiStnkmManual = stnkmManual && !modeRemedial;
-  const rows = useMemo(() => !pakaiStnkmManual ? rowsDasar : rowsDasar.map((r) => {
+  // Mode STNKM manual tanpa IKTP: siswa yang bernilai wajib diisi kelima poin 0–100
+  const rows = useMemo(() => !pakaiStnkmManual || iktpManual ? rowsDasar : rowsDasar.map((r) => {
     const poin = Object.fromEntries(DIMENSI_STNKM.map((d) => [d, parseNilai(r.inputPoin?.[d])]));
     const kosong = typeof r.parsed === "number" && DIMENSI_STNKM.some((d) => poin[d] === "");
     const salahPoin = Object.fromEntries(DIMENSI_STNKM.filter((d) => poin[d] === null || (kosong && poin[d] === "")).map((d) => [d, true]));
     const poinBerubah = typeof r.parsed === "number" && (r.metode_stnkm !== "MANUAL" || DIMENSI_STNKM.some((d) => poin[d] !== (r.poin?.[d] ?? "")));
     return { ...r, poinManual: poin, salahPoin, parsed: Object.keys(salahPoin).length ? null : r.parsed, berubah: r.berubah || poinBerubah };
-  }), [rowsDasar, pakaiStnkmManual]);
+  }), [rowsDasar, pakaiStnkmManual, iktpManual]);
 
   const jumlahBerubah = rows.filter((r) => r.berubah).length;
   const adaTidakValid = rows.some((r) => r.parsed === null);
@@ -386,6 +420,7 @@ function InputNilaiPage() {
         setStudents((data.students || []).map((s) => ({
           ...s, tipe: "NORMAL", key: s.id_siswa, inputNilai: s.nilai ?? "", inputIndikator: { ...(s.nilai_indikator || {}) },
           inputPoin: s.poin ? { ...s.poin } : {},
+          inputPoinInd: Object.fromEntries(Object.entries(s.poin_indikator || {}).map(([id, p]) => [id, { ...p }])),
         })));
         // Lembar yang poinnya diisi manual dibuka dalam mode manual agar poin aslinya tidak tertimpa hitungan otomatis
         if ((data.students || []).some((s) => s.metode_stnkm === "MANUAL")) setStnkmManual(true);
@@ -475,6 +510,9 @@ function InputNilaiPage() {
   const handleInputPoin = (key, d, val) => {
     setStudents((prev) => prev.map((s) => (s.key === key ? { ...s, inputPoin: { ...s.inputPoin, [d]: val } } : s)));
   };
+  const handleInputPoinInd = (key, id, d, val) => {
+    setStudents((prev) => prev.map((s) => (s.key === key ? { ...s, inputPoinInd: { ...s.inputPoinInd, [id]: { ...s.inputPoinInd?.[id], [d]: val } } } : s)));
+  };
   const handleInputIndikator = (key, id, val) => {
     setStudents((prev) => prev.map((s) => (s.key === key ? { ...s, inputIndikator: { ...s.inputIndikator, [id]: val } } : s)));
   };
@@ -521,7 +559,8 @@ function InputNilaiPage() {
   };
 
   const handleReset = () => {
-    setStudents((prev) => prev.map((s) => ({ ...s, inputNilai: s.nilai ?? "", inputIndikator: { ...(s.nilai_indikator || {}) } })));
+    setStudents((prev) => prev.map((s) => ({ ...s, inputNilai: s.nilai ?? "", inputIndikator: { ...(s.nilai_indikator || {}) },
+      inputPoinInd: Object.fromEntries(Object.entries(s.poin_indikator || {}).map(([id, p]) => [id, { ...p }])) })));
     setIndikatorDipilih(indikatorSesi.map((i) => i.id_indikator));
   };
 
@@ -550,7 +589,7 @@ function InputNilaiPage() {
     e?.preventDefault();
     if (!filters.tanggal) return Swal.fire("Perhatian", "Tanggal penilaian wajib diisi.", "warning");
     if (tanggalLibur) return Swal.fire("Bukan hari sekolah", `${tanggalLibur} Nilai tetap ada di lembar; ganti tanggal lalu simpan.`, "warning");
-    if (adaTidakValid) return Swal.fire("Nilai Tidak Valid", `Periksa kembali isian bertanda merah. Nilai harus berupa angka 0 – 100${pakaiStnkmManual ? "; dengan STNKM manual, kelima poin S, T, N, K, M wajib diisi untuk siswa yang dinilai" : ""}.`, "warning");
+    if (adaTidakValid) return Swal.fire("Nilai Tidak Valid", `Periksa kembali isian bertanda merah. Nilai harus berupa angka 0 – 100${iktpManual ? "; setiap indikator yang dinilai wajib diisi kelima poin S, T, N, K, M (klik nomor indikator bertanda merah)" : pakaiStnkmManual ? "; dengan STNKM manual, kelima poin S, T, N, K, M wajib diisi untuk siswa yang dinilai" : ""}.`, "warning");
     const indikatorDibuang = !modeRemedial && rows.some((r) => r.id_nilai && Object.keys(r.nilai_indikator || {}).some((id) => !indikatorDipilih.includes(id)));
     if (indikatorDibuang) {
       const res = await Swal.fire({
@@ -567,8 +606,10 @@ function InputNilaiPage() {
       .map((r) => ({
         id_siswa: r.id_siswa, nilai: r.parsed,
         ...(modeRemedial && { id_rencana: r.key }),
-        ...(r.petaIndikator && Object.keys(r.petaIndikator).length > 0 && { nilai_indikator: r.petaIndikator }),
-        ...(pakaiStnkmManual && Object.fromEntries(DIMENSI_STNKM.map((d) => [`poin_${d}`, r.poinManual[d]]))),
+        ...(iktpManual ? { poin_indikator: r.poinPeta } : {
+          ...(r.petaIndikator && Object.keys(r.petaIndikator).length > 0 && { nilai_indikator: r.petaIndikator }),
+          ...(pakaiStnkmManual && Object.fromEntries(DIMENSI_STNKM.map((d) => [`poin_${d}`, r.poinManual[d]]))),
+        }),
       }));
     if (records.length === 0) {
       return Swal.fire("Kosong", modeRemedial ? "Belum ada nilai remedial yang diisi atau diubah." : pakaiIndikator ? "Isi minimal satu nilai indikator." : "Isi minimal satu nilai siswa.", "warning");
@@ -601,7 +642,8 @@ function InputNilaiPage() {
       const tersimpan = new Map(rows.filter((r) => typeof r.parsed === "number").map((r) => [r.key, r]));
       setStudents((prev) => prev.map((s) => {
         const r = tersimpan.get(s.key);
-        return r ? { ...s, nilai: r.parsed, nilai_indikator: r.petaIndikator || s.nilai_indikator, menunggu: true } : s;
+        return r ? { ...s, nilai: r.parsed, nilai_indikator: r.petaIndikator || s.nilai_indikator,
+          ...(r.poinPeta && { poin_indikator: r.poinPeta, metode_stnkm: "MANUAL" }), menunggu: true } : s;
       }));
       Swal.fire({
         icon: "info", title: "Disimpan di HP",
@@ -1121,7 +1163,13 @@ function InputNilaiPage() {
                       : "Mati: poin STNKM dihitung otomatis dari nilai × bobot jenis penilaian × bobot materi."}
                   </small>
                 </div>
-                {pakaiIndikator && (
+                {iktpManual ? (
+                  <small className="d-block text-muted mt-1" data-petunjuk-iktp-manual>
+                    Poin STNKM diisi <b>per indikator</b>: klik nomor indikator di judul tabel (sekarang <b>indikator {nomorIndikator(iktpAktif)}</b>), lalu isi S, T, N, K, M.
+                    Nilai indikator = rata-rata kelima poinnya; nilai siswa = rata-rata indikator yang dinilai; poin STNKM materi = rata-rata poin indikator.
+                    Kosongkan kelima poin bila indikator itu tidak dinilai untuk siswa tertentu.
+                  </small>
+                ) : pakaiIndikator && (
                   <small className="d-block text-muted mt-1">Nilai siswa = rata-rata indikator yang diisi. Kosongkan indikator yang tidak dinilai untuk siswa tertentu.</small>
                 )}
               </div>
@@ -1147,8 +1195,13 @@ function InputNilaiPage() {
                         <th>Nama Siswa</th>
                         {modeRemedial && <th className="text-center" style={{ width: 110 }}>Nilai Asal</th>}
                         {pakaiIndikator && kolomIndikator.map((i) => (
-                          <th key={i.id_indikator} className="text-center" style={{ minWidth: 96 }} title={i.deskripsi}>
-                            <span className="badge text-bg-primary">{nomorIndikator(i.id_indikator)}</span>
+                          <th key={i.id_indikator} className={`text-center ${iktpManual && i.id_indikator === iktpAktif ? "table-primary" : ""}`} style={{ minWidth: 96 }}
+                            title={iktpManual ? `${i.deskripsi}\nKlik untuk mengisi poin S–M indikator ini` : i.deskripsi}>
+                            {iktpManual ? (
+                              <button type="button" className="btn btn-link p-0 text-decoration-none" data-pilih-iktp={i.id_indikator} onClick={() => setIktpAktif(i.id_indikator)}>
+                                <span className={`badge ${i.id_indikator === iktpAktif ? "text-bg-primary" : "text-bg-secondary"}`}>{nomorIndikator(i.id_indikator)}</span>
+                              </button>
+                            ) : <span className="badge text-bg-primary">{nomorIndikator(i.id_indikator)}</span>}
                             <div className="fw-normal small text-muted text-truncate" style={{ maxWidth: 120 }}>{singkat(i.deskripsi, 18)}</div>
                           </th>
                         ))}
@@ -1156,7 +1209,10 @@ function InputNilaiPage() {
                           {modeRemedial ? "Nilai Remedial" : pakaiIndikator ? "Rata-rata" : "Nilai"} <span className="fw-normal text-muted">(0 – 100)</span>
                         </th>
                         {pakaiStnkmManual && DIMENSI_STNKM.map((d) => (
-                          <th key={d} className="text-center text-success" style={{ width: 72 }} title={`Poin ${d} (0–100), diisi manual`}>{d}</th>
+                          <th key={d} className={`text-center text-success ${iktpManual ? "table-primary" : ""}`} style={{ width: 72 }}
+                            title={iktpManual ? `Poin ${d} (0–100) indikator ${nomorIndikator(iktpAktif)}` : `Poin ${d} (0–100), diisi manual`}>
+                            {d}{iktpManual && <div className="fw-normal small text-muted">Ind. {nomorIndikator(iktpAktif)}</div>}
+                          </th>
                         ))}
                         <th className="text-center" style={{ minWidth: 190 }}>Predikat & Status</th>
                         {!modeRemedial && <th className="text-center" style={{ minWidth: 170 }}>Tindak Lanjut</th>}
@@ -1186,8 +1242,15 @@ function InputNilaiPage() {
                             </td>
                           )}
                           {pakaiIndikator && kolomIndikator.map((i, k) => (
-                            <td key={i.id_indikator}>
-                              {r.tipe === "REMEDIAL" && !r.lemah?.includes(i.id_indikator) ? (
+                            <td key={i.id_indikator} className={iktpManual && i.id_indikator === iktpAktif ? "table-primary" : ""}>
+                              {iktpManual && r.tipe === "NORMAL" ? (
+                                // Nilai IKTP = rata-rata kelima poinnya (tidak diketik); klik untuk mengisi poinnya
+                                <button type="button" onClick={() => setIktpAktif(i.id_indikator)} data-nilai-iktp={`${i.id_indikator}-${r.id_siswa}`}
+                                  className={`btn btn-sm w-100 ${i.id_indikator in (r.salahIndikator || {}) ? "btn-outline-danger" : i.id_indikator === iktpAktif ? "btn-primary" : "btn-outline-secondary"}`}
+                                  title={i.id_indikator in (r.salahIndikator || {}) ? "Lengkapi kelima poin S–M indikator ini" : "Rata-rata poin S–M indikator ini"}>
+                                  {r.petaIndikator?.[i.id_indikator] !== undefined ? formatAngka(r.petaIndikator[i.id_indikator]) : i.id_indikator in (r.salahIndikator || {}) ? "!" : "–"}
+                                </button>
+                              ) : r.tipe === "REMEDIAL" && !r.lemah?.includes(i.id_indikator) ? (
                                 // Indikator yang sudah tuntas atau tidak dinilai pada nilai asal tidak diulang
                                 <div className="text-center small text-muted" title="Tidak diulang">
                                   {r.asalPeta?.[i.id_indikator] !== undefined ? <>{formatAngka(r.asalPeta[i.id_indikator])} <i className="bi bi-check2"></i></> : "–"}
@@ -1221,13 +1284,24 @@ function InputNilaiPage() {
                             )}
                           </td>
                           {pakaiStnkmManual && DIMENSI_STNKM.map((d) => (
-                            <td key={d} className="px-1">
-                              <input type="number" step="any" min="0" max="100" inputMode="decimal"
-                                className={`form-control form-control-sm text-center px-1 ${r.salahPoin?.[d] ? "is-invalid" : ""}`}
-                                value={r.inputPoin?.[d] ?? ""} placeholder="–"
-                                onChange={(e) => handleInputPoin(r.key, d, e.target.value)}
-                                onFocus={(e) => e.target.select()}
-                                aria-label={`Poin ${d} ${r.nama_siswa}`} />
+                            <td key={d} className={`px-1 ${iktpManual ? "table-primary" : ""}`}>
+                              {iktpManual ? (
+                                <input type="number" step="any" min="0" max="100" inputMode="decimal"
+                                  data-nilai-idx={`p${d}-${idx}`}
+                                  className={`form-control form-control-sm text-center px-1 ${r.salahPoinInd?.[iktpAktif]?.[d] ? "is-invalid" : ""}`}
+                                  value={r.inputPoinInd?.[iktpAktif]?.[d] ?? ""} placeholder="–"
+                                  onChange={(e) => handleInputPoinInd(r.key, iktpAktif, d, e.target.value)}
+                                  onKeyDown={(e) => handleKeyDown(e, idx, `p${d}`)}
+                                  onFocus={(e) => e.target.select()}
+                                  aria-label={`Poin ${d} indikator ${nomorIndikator(iktpAktif)} ${r.nama_siswa}`} />
+                              ) : (
+                                <input type="number" step="any" min="0" max="100" inputMode="decimal"
+                                  className={`form-control form-control-sm text-center px-1 ${r.salahPoin?.[d] ? "is-invalid" : ""}`}
+                                  value={r.inputPoin?.[d] ?? ""} placeholder="–"
+                                  onChange={(e) => handleInputPoin(r.key, d, e.target.value)}
+                                  onFocus={(e) => e.target.select()}
+                                  aria-label={`Poin ${d} ${r.nama_siswa}`} />
+                              )}
                             </td>
                           ))}
                           <td className="text-center"><StatusBadge nilai={r.parsed} kkm={kkm} tingkat={KATEGORI} /></td>

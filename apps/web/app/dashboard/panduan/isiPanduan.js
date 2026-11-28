@@ -128,8 +128,10 @@ export const BAGIAN = [
       "Centang indikator (IKTP) yang dinilai pada sesi ini. Indikator baru bisa ditambah langsung di sini.",
       "Isi nilai 0–100 per indikator. Tekan Enter untuk pindah ke siswa berikutnya. Kosongkan bila siswa tidak hadir.",
       "Tekan Simpan Nilai Kelas. Nilai materi = rata-rata indikator yang terisi.",
+      "Mengisi poin STNKM sendiri? Nyalakan Isi poin STNKM (S, T, N, K, M) secara manual. Pada materi ber-indikator, poin diisi per indikator: klik nomor indikator di judul tabel, lalu isi S, T, N, K, M untuk indikator itu; ulangi untuk indikator berikutnya.",
     ],
     tips: [
+      "STNKM manual per indikator: nilai indikator = rata-rata kelima poinnya (tidak diketik), nilai siswa = rata-rata indikator yang dinilai, dan poin STNKM materi = rata-rata poin indikator per dimensi. Indikator yang tidak dinilai untuk seorang siswa cukup dikosongkan kelima poinnya; indikator yang poinnya baru sebagian terisi ditandai merah.",
       "Guru hanya bisa menilai mapel yang ia ampu. Guru yang mengampu satu mapel langsung mendapati mapelnya terpilih.",
       "Baris kuning berarti nilai sudah diubah tetapi belum disimpan.",
       "Predikat (Cukup/Baik/Sangat Baik) mengikuti batas KKTP sekolah; tuntas atau tidak mengikuti KKM mapel.",
@@ -458,13 +460,15 @@ export const BAGIAN = [
     href: "/dashboard/import-excel",
     langkah: [
       "Buka Kegiatan Harian → Import Excel (di bawah Input Nilai) dan pilih Jenis Data (nilai atau jurnal).",
-      "Unduh template. Template nilai sudah berisi daftar siswa dan satu kolom per indikator aktif materi.",
+      "Unduh template. Template nilai sudah berisi daftar siswa. Metode Dihitung Sistem: satu kolom nilai per indikator aktif materi. Metode Apa Adanya pada materi ber-indikator: satu sheet per indikator (IKTP 1, IKTP 2, ...) berisi kolom S, T, N, K, M.",
       "Isi template di Excel tanpa mengubah judul kolom, lalu simpan.",
       "Unggah file. Periksa pratinjau; nyalakan Tampilkan hanya baris bermasalah untuk melihat baris yang salah.",
       "Perbaiki baris bermasalah di Excel bila ada, lalu simpan impor.",
     ],
     tips: [
       "Cocok untuk nilai yang dikerjakan di kertas lalu diketik sekaligus.",
+      "Sheet per indikator (Apa Adanya): nilai indikator selalu dihitung dari kelima poinnya. Kolom Rata-rata boleh diisi sebagai pemeriksa; bila berbeda lebih dari 1 poin, pratinjau memberi peringatan dan yang disimpan tetap hasil hitung. Jangan ubah nama sheet (kode IND di dalamnya yang dibaca).",
+      "Template Remedial Apa Adanya pada materi ber-indikator berisi satu sheet per indikator yang belum tuntas, hanya untuk siswa yang perlu mengulangnya; indikator lain tetap memakai poin asalnya.",
       "Terlanjur mengimpor ke materi atau tanggal yang salah? Pilih Pindahkan lembar di pesan Import Berhasil (atau tombol yang sama di lembar Input Nilai). Tidak perlu menghapus lalu import ulang.",
     ],
   },

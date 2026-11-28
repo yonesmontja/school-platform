@@ -29,6 +29,7 @@ use Illuminate\Validation\Rule;
 
 class NilaiController extends Controller
 {
+    private const DIMENSI = ['S', 'T', 'N', 'K', 'M'];
     private const RELASI = ['siswa', 'mapel', 'jenis', 'materi.kategori', 'guru:id_guru,nama_guru', 'pengisi:id,name,id_guru', 'rencana.pembuat:id,name,id_guru', 'nilaiIndikator.indikator:id_indikator,deskripsi', 'rencana.nilaiRemedial:id_nilai,id_rencana,nilai,tanggal', 'rencana.jadwal:id_jadwal,mulai,selesai,id_ruangan,status_sesi,lampiran_url,lampiran_nama', 'rencanaAsal:id_rencana,opsi_tindakan,id_nilai_asal'];
     private const META = ['id_kelas', 'id_mapel', 'id_periode', 'id_jenis', 'id_materi'];
 
@@ -293,6 +294,8 @@ class NilaiController extends Controller
                     'diperbarui' => $n?->updated_at?->toISOString(),
                     'rencana' => $n?->rencana,
                     'nilai_indikator' => $n ? $n->nilaiIndikator->mapWithKeys(fn($i) => [$i->id_indikator => (float) $i->nilai]) : (object) [],
+                    // Poin STNKM per IKTP {id_indikator: {S,T,N,K,M}} (hanya indikator yang poinnya tercatat)
+                    'poin_indikator' => $this->poinPerIndikator($n),
                     // Poin STNKM tersimpan; metode MANUAL berarti diisi guru sendiri (bukan dihitung dari bobot)
                     'metode_stnkm' => $n?->metode_stnkm,
                     'poin' => $n ? ['S' => (float) $n->poin_S, 'T' => (float) $n->poin_T, 'N' => (float) $n->poin_N, 'K' => (float) $n->poin_K, 'M' => (float) $n->poin_M] : null,
@@ -346,7 +349,16 @@ class NilaiController extends Controller
             // Nilai per indikator {id_indikator: 0-100}; bila diisi, nilai materi = rata-ratanya
             'records.*.nilai_indikator' => 'nullable|array',
             'records.*.nilai_indikator.*' => 'numeric|between:0,100',
-            'records.*.nilai' => 'required_without:records.*.nilai_indikator|nullable|numeric|between:0,100',
+            // Poin STNKM per IKTP {id_indikator: {S,T,N,K,M}} untuk metode MANUAL pada materi ber-IKTP;
+            // nilai IKTP = rata-rata kelima poinnya, poin materi = rata-rata poin IKTP per dimensi
+            'records.*.poin_indikator' => 'nullable|array',
+            'records.*.poin_indikator.*' => 'array',
+            'records.*.poin_indikator.*.S' => 'required|numeric|between:0,100',
+            'records.*.poin_indikator.*.T' => 'required|numeric|between:0,100',
+            'records.*.poin_indikator.*.N' => 'required|numeric|between:0,100',
+            'records.*.poin_indikator.*.K' => 'required|numeric|between:0,100',
+            'records.*.poin_indikator.*.M' => 'required|numeric|between:0,100',
+            'records.*.nilai' => 'required_without_all:records.*.nilai_indikator,records.*.poin_indikator|nullable|numeric|between:0,100',
             'records.*.poin_S' => 'nullable|numeric',
             'records.*.poin_T' => 'nullable|numeric',
             'records.*.poin_N' => 'nullable|numeric',
@@ -363,7 +375,15 @@ class NilaiController extends Controller
         $tipeBawaan = $request->input('tipe_nilai', 'NORMAL');
 
         // Indikator yang dinilai harus milik materi penilaian ini
-        $idIndikator = collect($request->records)->flatMap(fn($r) => array_keys($r['nilai_indikator'] ?? []))->unique();
+        $metode = $request->input('metode_stnkm', 'OTOMATIS');
+        if ($metode !== 'MANUAL' && collect($request->records)->contains(fn($r) => !empty($r['poin_indikator']))) {
+            return response()->json(['message' => 'Poin STNKM per indikator hanya dipakai pada metode STNKM manual.'], 422);
+        }
+        // STNKM manual pada materi ber-IKTP: nilai IKTP selalu dihitung dari kelima poinnya, jadi poin per IKTP wajib
+        if ($metode === 'MANUAL' && collect($request->records)->contains(fn($r) => !empty($r['nilai_indikator']) && empty($r['poin_indikator']))) {
+            return response()->json(['message' => 'Dengan STNKM manual, isi poin S, T, N, K, M untuk setiap indikator yang dinilai.'], 422);
+        }
+        $idIndikator = collect($request->records)->flatMap(fn($r) => [...array_keys($r['nilai_indikator'] ?? []), ...array_keys($r['poin_indikator'] ?? [])])->unique();
         $asing = $idIndikator->diff(MasterIndikator::where('id_materi', $meta['id_materi'])->whereIn('id_indikator', $idIndikator)->pluck('id_indikator'));
         if ($asing->isNotEmpty()) {
             return response()->json(['message' => 'Ada indikator yang bukan milik materi ini: ' . $asing->implode(', ')], 422);
@@ -372,6 +392,11 @@ class NilaiController extends Controller
         $records = collect($request->records)->map(function ($r) use ($tipeBawaan) {
             $r += ['tipe_nilai' => $tipeBawaan];
             $r['nilai_indikator'] = array_map('floatval', $r['nilai_indikator'] ?? []);
+            $r['poin_indikator'] = collect($r['poin_indikator'] ?? [])
+                ->map(fn($p) => collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => round((float) $p[$d], 2)])->all())->all();
+            if ($r['poin_indikator']) {
+                $r['nilai_indikator'] = array_map(fn($p) => round(array_sum($p) / 5, 2), $r['poin_indikator']);
+            }
             if ($r['nilai_indikator']) {
                 $r['nilai'] = round(array_sum($r['nilai_indikator']) / count($r['nilai_indikator']), 2);
             }
@@ -406,7 +431,6 @@ class NilaiController extends Controller
             $remedial[$i] = $rec + ['rencana' => $rencana];
         }
 
-        $metode = $request->input('metode_stnkm', 'OTOMATIS');
         $mbk = MasterMBK::find($meta['id_jenis']);
         $materi = MasterMateri::find($meta['id_materi']);
         // Guru penilai: guru pemilik akun; admin/kepsek menilai atas nama guru pengampu mapel
@@ -438,7 +462,12 @@ class NilaiController extends Controller
                     'id_guru' => $guruAkun ?? $row?->id_guru ?? $guruPengampu,
                     'diisi_oleh' => $user->id,
                     'metode_stnkm' => $metode,
-                    ...($metode === 'MANUAL' ? $this->poinManual($rec) : $this->hitungStnkm($nilai, $mbk, $materi)),
+                    ...match (true) {
+                        // Materi ber-IKTP: poin materi = rata-rata poin IKTP per dimensi (remedial: setelah digabung dengan nilai asal)
+                        $metode === 'MANUAL' && (bool) ($rec['poin_semua'] ?? $rec['poin_indikator']) => $this->rataPoin($rec['poin_semua'] ?? $rec['poin_indikator']),
+                        $metode === 'MANUAL' => $this->poinManual($rec),
+                        default => $this->hitungStnkm($nilai, $mbk, $materi),
+                    },
                 ];
 
                 if ($row) {
@@ -459,7 +488,12 @@ class NilaiController extends Controller
                     ]);
                     $saved++;
                 }
-                $this->simpanNilaiIndikator($row, $rec['nilai_indikator']);
+                // Poin per IKTP: diisi guru (manual) atau dihitung dari nilai IKTP x bobot (otomatis)
+                $poinInd = $rec['poin_indikator'] ?: ($metode === 'MANUAL' ? [] : array_map(
+                    fn($v) => $this->poinDimensi($this->hitungStnkm($v, $mbk, $materi)),
+                    $rec['nilai_indikator'],
+                ));
+                $this->simpanNilaiIndikator($row, $rec['nilai_indikator'], $poinInd);
             };
 
             foreach ($normal as $rec) {
@@ -470,11 +504,16 @@ class NilaiController extends Controller
                 if ($rec['nilai_indikator']) {
                     // Remedial per indikator: indikator yang diulang menggantikan nilai asalnya, sisanya tetap,
                     // sehingga nilai remedial = rata-rata seluruh indikator setelah perbaikan
-                    $gabungan = array_replace(
-                        $rencana->nilaiAsal->nilaiIndikator->mapWithKeys(fn($i) => [$i->id_indikator => (float) $i->nilai])->all(),
-                        $rec['nilai_indikator'],
-                    );
+                    $asal = $rencana->nilaiAsal->nilaiIndikator;
+                    $gabungan = array_replace($asal->mapWithKeys(fn($i) => [$i->id_indikator => (float) $i->nilai])->all(), $rec['nilai_indikator']);
                     $rec['nilai'] = round(array_sum($gabungan) / count($gabungan), 2);
+                    if ($rec['poin_indikator']) {
+                        // Poin IKTP yang tidak diulang tetap memakai poin asalnya (dihitung dari bobot bila dulu dinilai otomatis)
+                        $poinAsal = $asal->mapWithKeys(fn($i) => [$i->id_indikator => $i->poin_S !== null
+                            ? collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => (float) $i->{"poin_{$d}"}])->all()
+                            : $this->poinDimensi($this->hitungStnkm((float) $i->nilai, $mbk, $materi))])->all();
+                        $rec['poin_semua'] = array_replace($poinAsal, $rec['poin_indikator']);
+                    }
                 }
                 $simpan($rec, $rencana->nilaiRemedial, ['tipe_nilai' => 'REMEDIAL', 'id_rencana' => $rencana->id_rencana]);
                 RemedialService::tandaiSelesai($rencana, $request->tanggal);
@@ -525,12 +564,37 @@ class NilaiController extends Controller
      * Samakan nilai per indikator dengan kiriman: indikator yang tidak dikirim lagi dihapus dari nilai ini,
      * sehingga kolom nilai selalu sama dengan rata-rata indikator yang tercatat.
      */
-    private function simpanNilaiIndikator(TransNilai $row, array $nilaiIndikator): void
+    private function simpanNilaiIndikator(TransNilai $row, array $nilaiIndikator, array $poinIndikator = []): void
     {
         TransNilaiIndikator::where('id_nilai', $row->id_nilai)->whereNotIn('id_indikator', array_keys($nilaiIndikator))->delete();
         foreach ($nilaiIndikator as $idIndikator => $nilai) {
-            TransNilaiIndikator::updateOrCreate(['id_nilai' => $row->id_nilai, 'id_indikator' => $idIndikator], ['nilai' => $nilai]);
+            $poin = $poinIndikator[$idIndikator] ?? null;
+            TransNilaiIndikator::updateOrCreate(['id_nilai' => $row->id_nilai, 'id_indikator' => $idIndikator], ['nilai' => $nilai]
+                + collect(self::DIMENSI)->mapWithKeys(fn($d) => ["poin_{$d}" => $poin[$d] ?? null])->all());
         }
+    }
+
+    /** Poin STNKM materi dari poin per IKTP: rata-rata tiap dimensi atas IKTP yang dinilai (2 desimal). */
+    private function rataPoin(array $poinIndikator): array
+    {
+        $jumlah = count($poinIndikator);
+        return collect(self::DIMENSI)->mapWithKeys(fn($d) => [
+            "poin_{$d}" => round(array_sum(array_column($poinIndikator, $d)) / $jumlah, 2),
+        ])->all();
+    }
+
+    /** ['poin_S' => x, ...] menjadi ['S' => x, ...]. */
+    private function poinDimensi(array $poin): array
+    {
+        return collect($poin)->mapWithKeys(fn($p, $k) => [substr($k, 5) => $p])->all();
+    }
+
+    /** Poin STNKM per IKTP yang tercatat pada satu nilai: {id_indikator: {S,T,N,K,M}}. */
+    private function poinPerIndikator(?TransNilai $n): object|array
+    {
+        $hasil = $n ? $n->nilaiIndikator->filter(fn($i) => $i->poin_S !== null)
+            ->mapWithKeys(fn($i) => [$i->id_indikator => collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => (float) $i->{"poin_{$d}"}])->all()])->all() : [];
+        return $hasil ?: (object) [];
     }
 
     private function cariRencana(array $rec, array $meta): ?TransRencanaRemedial

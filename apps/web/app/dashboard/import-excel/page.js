@@ -69,6 +69,19 @@ const labelPeriode = (p) => `${p.tahun_ajaran} (${p.semester})`;
 // Kolom indikator di template: "1. Deskripsi singkat [IND-XXXX]"; ID di dalam kurung siku yang dibaca saat import
 const POLA_KOLOM_INDIKATOR = /\[(IND-[A-Za-z0-9]+)\]\s*$/;
 const kolomIndikator = (no, i) => `${no}. ${i.deskripsi.length > 40 ? `${i.deskripsi.slice(0, 39)}…` : i.deskripsi} [${i.id_indikator}]`;
+// STNKM manual per IKTP: satu sheet per indikator, "IKTP 1 (IND-XXXX)" (Excel melarang [ ] di nama sheet; maks. 31 karakter)
+const sheetIndikator = (no, id) => `IKTP ${no} (${id})`;
+const POLA_SHEET_INDIKATOR = /[([](IND-[A-Za-z0-9]+)[)\]]\s*$/;
+const bulat2 = (v) => Math.round(v * 100) / 100;
+// Petakan judul kolom file ke kolom yang dikenal
+const petakanKolom = (keys) => {
+  const map = {};
+  Object.entries(COLUMN_ALIASES).forEach(([target, aliases]) => {
+    const found = aliases.map((a) => keys.find((k) => normKey(k) === a)).find(Boolean);
+    if (found) map[target] = found;
+  });
+  return map;
+};
 const labelMateri = (m) => `${m.nama_materi}${m.kategori?.nama_kategori ? ` [${m.kategori.nama_kategori}]` : ""}`;
 
 const STATUS_META = {
@@ -181,7 +194,8 @@ export default function ImportExcelPage() {
   const siswaKelas = useMemo(() => ref.students.filter((s) => s.id_kelas === meta.id_kelas), [ref.students, meta.id_kelas]);
   const kelasTerpilih = ref.classes.find((k) => k.id_kelas === meta.id_kelas);
   const indikatorMateri = materis.find((m) => m.id_materi === meta.id_materi)?.indikator || [];
-  // Indikator hanya untuk metode OTOMATIS: poin STNKM manual tidak dihitung dari nilai
+  // Metode OTOMATIS: nilai per indikator di kolom Format_Data. Metode MANUAL: poin S-M per indikator, satu sheet per IKTP
+  const iktpManual = isNilai && metode === "MANUAL" && indikatorMateri.length > 0;
 
   const metaLengkap = isNilai
     ? ["id_kelas", "id_mapel", "id_periode", "id_jenis", "id_materi", "tanggal"].every((k) => meta[k])
@@ -239,14 +253,45 @@ export default function ImportExcelPage() {
       { id_siswa: "SIS-0002", nama_siswa: "Contoh Siswa B" },
     ];
     let header, rows, petunjuk;
+    // Sheet per IKTP (STNKM manual): [nama sheet, isi]; tanpaFormatData = semua isian ada di sheet IKTP
+    const sheetIktp = [];
+    let tanpaFormatData = false;
+    const judulIktp = ["id_siswa", "nama_siswa", ...DIMENSI, "Rata-rata", "tipe"];
+    const nomorIktp = (id, cadangan) => (indikatorMateri.findIndex((i) => i.id_indikator === id) + 1) || cadangan;
 
     const petunjukTipe = "Kolom tipe (opsional): kosong/NORMAL = nilai reguler; REMEDIAL = nilai remedial bagi siswa yang sudah punya rencana tindak lanjut pada penilaian ini.";
-    if (remedial) {
+    const lemah = (r) => (r.nilai_asal?.nilai_indikator || []).filter((i) => Number(i.nilai) < kkmMapel);
+    const indLemahSemua = [...new Map(rencanaTerbuka.flatMap(lemah).map((i) => [i.id_indikator, i])).values()]
+      .sort((a, b) => (a.indikator?.urutan ?? 0) - (b.indikator?.urutan ?? 0));
+    if (remedial && metode === "MANUAL" && indLemahSemua.length) {
+      // Remedial STNKM per IKTP: satu sheet per indikator yang belum tuntas, berisi siswa yang perlu mengulangnya
+      indLemahSemua.forEach((i, n) => {
+        const baris = rencanaTerbuka.filter((r) => lemah(r).some((x) => x.id_indikator === i.id_indikator)).map((r) => [
+          r.id_siswa, r.siswa?.nama_siswa || r.id_siswa,
+          Number(lemah(r).find((x) => x.id_indikator === i.id_indikator)?.nilai), r.opsi_tindakan, String(r.tanggal_rencana).slice(0, 10),
+          ...DIMENSI.map(() => ""), "", "REMEDIAL",
+        ]);
+        sheetIktp.push([sheetIndikator(nomorIktp(i.id_indikator, n + 1), i.id_indikator),
+          [["id_siswa", "nama_siswa", "nilai_asal_indikator", "tindak_lanjut", "tanggal_rencana", ...DIMENSI, "Rata-rata", "tipe"], ...baris]]);
+      });
+      // Siswa yang nilai asalnya tidak per indikator tetap memakai Format_Data biasa
+      const biasa = rencanaTerbuka.filter((r) => !(r.nilai_asal?.nilai_indikator || []).length);
+      header = ["id_siswa", "nama_siswa", "nilai_asal", "tindak_lanjut", "tanggal_rencana", ...DIMENSI, "Rata-rata", "tipe"];
+      rows = biasa.map((r) => [r.id_siswa, r.siswa?.nama_siswa || r.id_siswa, Number(r.nilai_asal?.nilai), r.opsi_tindakan, String(r.tanggal_rencana).slice(0, 10), ...DIMENSI.map(() => ""), "", "REMEDIAL"]);
+      tanpaFormatData = biasa.length === 0;
+      petunjuk = [
+        "Template ini berisi siswa yang sedang menjalani remedial pada penilaian terpilih.",
+        "Nilai asal dinilai per indikator (IKTP): setiap sheet IKTP berisi siswa yang perlu mengulang indikator itu. Isi poin S, T, N, K, M hasil remedial.",
+        "Nilai indikator = rata-rata kelima poinnya (kolom Rata-rata hanya pemeriksa). Indikator yang tidak diulang tetap memakai poin asalnya.",
+        ...(tanpaFormatData ? [] : ["Sheet Format_Data berisi siswa yang nilai asalnya tidak per indikator: isi poin S, T, N, K, M dan/atau Rata-rata."]),
+        ...indLemahSemua.map((i, n) => `Indikator ${nomorIktp(i.id_indikator, n + 1)}: ${i.indikator?.deskripsi || i.id_indikator}`),
+        "Kosongkan baris siswa yang belum mengikuti remedial. Kolom nilai_asal, tindak_lanjut dan tanggal_rencana hanya informasi.",
+        "Tanggal pada parameter import dicatat sebagai tanggal pelaksanaan remedial. Rencana siswa otomatis berstatus Selesai.",
+      ];
+    } else if (remedial) {
       const info = ["nilai_asal", "tindak_lanjut", "tanggal_rencana"];
       // Nilai asal per indikator: kolom untuk indikator yang belum mencapai KKM pada siswa mana pun (sama dengan Input Nilai)
-      const lemah = (r) => (r.nilai_asal?.nilai_indikator || []).filter((i) => Number(i.nilai) < kkmMapel);
-      const indRemedial = metode !== "OTOMATIS" ? [] : [...new Map(rencanaTerbuka.flatMap(lemah).map((i) => [i.id_indikator, i])).values()]
-        .sort((a, b) => (a.indikator?.urutan ?? 0) - (b.indikator?.urutan ?? 0));
+      const indRemedial = metode !== "OTOMATIS" ? [] : indLemahSemua;
       const kolomInd = indRemedial.map((i, n) => kolomIndikator(n + 1, { id_indikator: i.id_indikator, deskripsi: i.indikator?.deskripsi || i.id_indikator }));
       const isian = metode === "OTOMATIS" ? [...kolomInd, "nilai"] : [...DIMENSI, "Rata-rata"];
       header = ["id_siswa", "nama_siswa", ...info, ...isian, "tipe"];
@@ -282,6 +327,20 @@ export default function ImportExcelPage() {
         ] : []),
         "Poin STNKM dihitung sistem dari matriks Jenis Penilaian x Materi.", petunjukTipe,
       ];
+    } else if (iktpManual) {
+      // STNKM manual per IKTP: satu sheet per indikator dengan susunan kolom yang sama seperti Format_Data
+      indikatorMateri.forEach((i, n) => sheetIktp.push([sheetIndikator(n + 1, i.id_indikator),
+        [judulIktp, ...siswa.map((s) => [s.id_siswa, s.nama_siswa, ...DIMENSI.map(() => ""), "", ""])]]));
+      tanpaFormatData = true;
+      petunjuk = [
+        "Materi ini punya indikator (IKTP): setiap indikator punya sheet sendiri (IKTP 1, IKTP 2, ...). Isi poin S, T, N, K, M (0-100) apa adanya di sheet indikator yang dinilai.",
+        "Nilai indikator = rata-rata kelima poinnya. Kolom Rata-rata boleh diisi sebagai pemeriksa; bila berbeda lebih dari 1 poin dari hasil hitung, pratinjau memberi peringatan dan yang disimpan tetap hasil hitung.",
+        "Nilai siswa = rata-rata indikator yang dinilai; poin STNKM materi = rata-rata poin indikator per dimensi.",
+        "Indikator yang tidak dinilai untuk seorang siswa: kosongkan kelima poinnya. Sheet indikator yang tidak dinilai sama sekali boleh dibiarkan kosong atau dihapus.",
+        "Jangan ubah nama sheet IKTP (kode (IND-...) di dalamnya yang dibaca) dan baris judul.",
+        ...indikatorMateri.map((i, n) => `Indikator ${n + 1}: ${i.deskripsi}`),
+        petunjukTipe,
+      ];
     } else if (isNilai) {
       header = ["id_siswa", "nama_siswa", ...DIMENSI, "Rata-rata", "tipe"];
       rows = siswa.map((s) => [s.id_siswa, s.nama_siswa, "", "", "", "", "", "", ""]);
@@ -293,9 +352,17 @@ export default function ImportExcelPage() {
     }
 
     const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
-    ws["!cols"] = header.map((h) => ({ wch: h === "narasi_kejadian" ? 50 : h === "nama_siswa" || h === "tindak_lanjut" ? 28 : POLA_KOLOM_INDIKATOR.test(h) ? 24 : 14 }));
-    XLSX.utils.book_append_sheet(wb, ws, "Format_Data");
+    const lebarKolom = (h) => ({ wch: h === "narasi_kejadian" ? 50 : h === "nama_siswa" || h === "tindak_lanjut" ? 28 : POLA_KOLOM_INDIKATOR.test(h) ? 24 : h === "nilai_asal_indikator" ? 20 : DIMENSI.includes(h) ? 8 : 14 });
+    if (!tanpaFormatData) {
+      const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+      ws["!cols"] = header.map(lebarKolom);
+      XLSX.utils.book_append_sheet(wb, ws, "Format_Data");
+    }
+    sheetIktp.forEach(([nama, isi]) => {
+      const ws = XLSX.utils.aoa_to_sheet(isi);
+      ws["!cols"] = isi[0].map(lebarKolom);
+      XLSX.utils.book_append_sheet(wb, ws, nama);
+    });
 
     // Sheet referensi: guru menyalin ID & nama siswa dari sini ke Format_Data
     const namaKelasById = new Map(ref.classes.map((k) => [k.id_kelas, k.nama_kelas]));
@@ -309,10 +376,11 @@ export default function ImportExcelPage() {
     wsSiswa["!cols"] = [{ wch: 24 }, { wch: 14 }, { wch: 36 }, { wch: 12 }];
     XLSX.utils.book_append_sheet(wb, wsSiswa, "Data Siswa");
 
+    const dibaca = sheetIktp.length ? (tanpaFormatData ? "sheet IKTP" : "sheet 'Format_Data' dan sheet IKTP") : "sheet 'Format_Data'";
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Petunjuk"], ...petunjuk.map((p) => [p]), [],
-      ["Salin ID Siswa dan Nama dari sheet 'Data Siswa' ke kolom id_siswa dan nama_siswa di sheet 'Format_Data'."],
-      ["Yang dibaca saat import hanya sheet 'Format_Data'. Jangan ubah baris judul."]]), "Petunjuk");
-    const suffix = remedial ? `Remedial_${metode}` : isNilai ? `Nilai_${metode}` : "Jurnal";
+      [`Salin ID Siswa dan Nama dari sheet 'Data Siswa' ke kolom id_siswa dan nama_siswa di ${dibaca}.`],
+      [`Yang dibaca saat import hanya ${dibaca}. Jangan ubah baris judul.`]]), "Petunjuk");
+    const suffix = remedial ? `Remedial_${metode}${sheetIktp.length ? "_IKTP" : ""}` : isNilai ? `Nilai_${metode}${sheetIktp.length ? "_IKTP" : ""}` : "Jurnal";
     XLSX.writeFile(wb, `Template_${suffix}${kelasTerpilih ? `_${kelasTerpilih.nama_kelas.replace(/\s+/g, "_")}` : ""}.xlsx`);
   };
 
@@ -330,6 +398,52 @@ export default function ImportExcelPage() {
         // Tanpa cellDates: sel tanggal dibaca sebagai serial Excel, karena konversi ke Date bisa mundur sehari akibat zona waktu.
         // raw: teks CSV tidak ditebak tipenya (SheetJS membaca "07/10/2026" sebagai format AS, 10 Juli).
         const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array", raw: true });
+
+        // STNKM manual per IKTP: sheet "IKTP n (IND-...)" digabung per siswa (+ tipe), ditambah baris Format_Data bila ada
+        const daftarSheetIktp = wb.SheetNames.map((n) => ({ nama: n, id: n.match(POLA_SHEET_INDIKATOR)?.[1] })).filter((s) => s.id);
+        if (isNilai && daftarSheetIktp.length) {
+          if (metode !== "MANUAL") {
+            resetFile();
+            return Swal.fire("Metode Tidak Sesuai", "File ini berisi sheet per IKTP (poin STNKM per indikator). Pilih metode <b>Apa Adanya</b>, lalu unggah ulang.", "warning");
+          }
+          const gabung = new Map();
+          const rusak = [];
+          daftarSheetIktp.forEach(({ nama, id }) => {
+            const isi = XLSX.utils.sheet_to_json(wb.Sheets[nama], { defval: "" });
+            if (!isi.length) return;
+            const m = petakanKolom(Object.keys(isi[0]));
+            if (!m.id_siswa || DIMENSI.some((d) => !m[d])) { rusak.push(nama); return; }
+            isi.forEach((row, i) => {
+              const idSiswa = String(row[m.id_siswa] ?? "").trim();
+              const poin = Object.fromEntries(DIMENSI.map((d) => [d, row[m[d]]]));
+              const rata = m.rata ? row[m.rata] : "";
+              if (!idSiswa && DIMENSI.every((d) => isEmpty(poin[d])) && isEmpty(rata)) return;
+              const tipe = m.tipe ? row[m.tipe] : "";
+              const kunci = `${["remedial", "rem", "r"].includes(normKey(tipe)) ? "R" : "N"}|${idSiswa}`;
+              if (!gabung.has(kunci)) gabung.set(kunci, { __iktp: true, id_siswa: idSiswa, nama_siswa: m.nama_siswa ? row[m.nama_siswa] : "", tipe, rowNum: `${nama.replace(POLA_SHEET_INDIKATOR, "").trim()}:${i + 2}`, isian: {}, ganda: [] });
+              const g = gabung.get(kunci);
+              if (g.isian[id]) g.ganda.push(id);
+              else g.isian[id] = { poin, rata };
+            });
+          });
+          if (rusak.length) {
+            resetFile();
+            return Swal.fire("Format Tidak Sesuai", `Sheet <b>${rusak.join(", ")}</b> harus punya kolom id_siswa, S, T, N, K, M.<br>Gunakan tombol <b>Unduh Template</b>.`, "error");
+          }
+          // Format_Data (mis. remedial siswa yang nilai asalnya tidak per indikator) ikut dibaca bila berisi
+          const fd = wb.SheetNames.find((n) => normKey(n) === "formatdata");
+          const isiFd = fd ? XLSX.utils.sheet_to_json(wb.Sheets[fd], { defval: "" }) : [];
+          const mapFd = isiFd.length ? petakanKolom(Object.keys(isiFd[0])) : {};
+          if (isiFd.length && (!mapFd.id_siswa || DIMENSI.some((d) => !mapFd[d]))) {
+            resetFile();
+            return Swal.fire("Format Tidak Sesuai", "Sheet Format_Data harus punya kolom id_siswa, S, T, N, K, M.", "error");
+          }
+          const baris = [...isiFd.map((r, i) => ({ ...r, __fdRow: i + 2 })), ...gabung.values()];
+          if (!baris.length) { resetFile(); return Swal.fire("Kosong", "Sheet IKTP belum berisi data.", "warning"); }
+          setColMap({ ...mapFd, indikator: [], iktp: true }); setRawRows(baris); setFileName(file.name); setPreviewPage(1); setHanyaBermasalah(false);
+          return;
+        }
+
         // Baca sheet Format_Data; tanpa itu, sheet pertama selain sheet referensi template
         const namaSheet = wb.SheetNames.find((n) => normKey(n) === "formatdata")
           || wb.SheetNames.find((n) => !["datasiswa", "petunjuk"].includes(normKey(n)))
@@ -339,11 +453,7 @@ export default function ImportExcelPage() {
 
         // Petakan kolom file ke kolom yang dikenal
         const keys = Object.keys(json[0]);
-        const map = {};
-        Object.entries(COLUMN_ALIASES).forEach(([target, aliases]) => {
-          const found = aliases.map((a) => keys.find((k) => normKey(k) === a)).find(Boolean);
-          if (found) map[target] = found;
-        });
+        const map = petakanKolom(keys);
 
         // Kolom indikator dikenali dari kode [IND-...] di judulnya
         map.indikator = isNilai && metode === "OTOMATIS"
@@ -369,14 +479,15 @@ export default function ImportExcelPage() {
   const validated = useMemo(() => {
     const seen = new Set();
     return rawRows.map((row, idx) => {
-      const get = (k) => (colMap[k] ? row[colMap[k]] : "");
-      const errors = [], skips = [];
+      // Baris gabungan sheet IKTP sudah berisi id_siswa/nama/tipe; baris lain dibaca lewat peta kolom
+      const get = (k) => (row.__iktp ? ({ id_siswa: row.id_siswa, nama_siswa: row.nama_siswa, tipe: row.tipe }[k] ?? "") : colMap[k] ? row[colMap[k]] : "");
+      const errors = [], skips = [], peringatan = [];
       const isiKolomId = String(get("id_siswa")).trim();
       const siswa = siswaById.get(isiKolomId) || siswaByNisn.get(isiKolomId);
       // Baris dengan NISN disimpan memakai ID siswa
       const idSiswa = siswa ? String(siswa.id_siswa) : isiKolomId;
       const namaFile = String(get("nama_siswa") ?? "").trim();
-      const out = { rowNum: idx + 2, id_siswa: idSiswa, nama: siswa?.nama_siswa || namaFile || "-" };
+      const out = { rowNum: row.__iktp ? row.rowNum : row.__fdRow ?? idx + 2, kunciBaris: idx, id_siswa: idSiswa, nama: siswa?.nama_siswa || namaFile || "-" };
 
       if (!isiKolomId) errors.push("ID siswa kosong");
       else if (!siswa) errors.push("ID siswa / NISN tidak terdaftar");
@@ -428,6 +539,46 @@ export default function ImportExcelPage() {
             else if (v < 0 || v > 100) errors.push("Nilai di luar 0-100");
             else out.nilai = v;
           }
+        } else if (row.__iktp) {
+          // STNKM per IKTP: nilai IKTP = rata-rata kelima poin; nilai materi = rata-rata IKTP; poin materi = rata-rata poin IKTP
+          const poinInd = {}, nilaiInd = {};
+          row.ganda.forEach((id) => errors.push(`Siswa ganda di sheet ${id}`));
+          Object.entries(row.isian).forEach(([id, { poin, rata }]) => {
+            const no = indikatorMateri.findIndex((i) => i.id_indikator === id) + 1;
+            const label = no ? `Indikator ${no}` : id;
+            const isi = DIMENSI.filter((d) => !kosongIndikator(poin[d]));
+            if (!isi.length) {
+              if (!kosongIndikator(rata)) errors.push(`${label}: isi poin S, T, N, K, M (Rata-rata saja tidak cukup)`);
+              return;
+            }
+            if (remedialPerIndikator ? !(id in asalInd) : !no) {
+              errors.push(remedialPerIndikator ? `${id} tidak dinilai pada nilai asal siswa ini` : `Sheet ${id} bukan indikator aktif materi terpilih`);
+              return;
+            }
+            if (isi.length < DIMENSI.length) { errors.push(`${label}: poin ${DIMENSI.filter((d) => !isi.includes(d)).join(", ")} kosong`); return; }
+            const p = Object.fromEntries(DIMENSI.map((d) => [d, toNumber(poin[d])]));
+            const salah = DIMENSI.filter((d) => isNaN(p[d]) || p[d] < 0 || p[d] > 100);
+            if (salah.length) { errors.push(`${label}: poin ${salah.join(", ")} bukan angka 0-100`); return; }
+            poinInd[id] = p;
+            nilaiInd[id] = bulat2(DIMENSI.reduce((a, d) => a + p[d], 0) / DIMENSI.length);
+            const rataFile = kosongIndikator(rata) ? null : toNumber(rata);
+            if (rataFile !== null && (isNaN(rataFile) || Math.abs(rataFile - nilaiInd[id]) > 1)) {
+              peringatan.push(`${label}: Rata-rata di file ${isNaN(rataFile) ? `"${rata}"` : formatAngka(rataFile)}, disimpan ${formatAngka(nilaiInd[id])} (hasil hitung)`);
+            }
+          });
+          const ids = Object.keys(poinInd);
+          if (ids.length) {
+            out.poin_indikator = poinInd;
+            const semua = remedialPerIndikator ? Object.values({ ...asalInd, ...nilaiInd }) : Object.values(nilaiInd);
+            out.nilai = bulat2(semua.reduce((a, b) => a + b, 0) / semua.length);
+            // Poin materi untuk pratinjau (server menghitung sama; remedial memakai poin asal untuk IKTP yang tidak diulang)
+            const asalPoin = remedialPerIndikator ? Object.fromEntries((rencana?.nilai_asal?.nilai_indikator || []).filter((i) => i.poin_S != null)
+              .map((i) => [i.id_indikator, Object.fromEntries(DIMENSI.map((d) => [d, Number(i[`poin_${d}`])]))])) : {};
+            const setPoin = Object.values({ ...asalPoin, ...poinInd });
+            DIMENSI.forEach((d) => { out[`poin_${d}`] = formatAngka(bulat2(setPoin.reduce((a, p) => a + p[d], 0) / setPoin.length)); });
+            out.info_indikator = ids.map((id) => `${(indikatorMateri.findIndex((i) => i.id_indikator === id) + 1) || id}: ${formatAngka(nilaiInd[id])}`).join(" · ");
+            if (remedialPerIndikator) out.info_indikator += " (diulang)";
+          } else if (!errors.length) skips.push("Baris kosong");
         } else {
           const poin = {};
           DIMENSI.forEach((d) => {
@@ -479,7 +630,7 @@ export default function ImportExcelPage() {
 
       // Baris yang memang kosong cukup dilewati; error di kolom lain tidak relevan lagi
       const status = skips.length ? "skip" : errors.length ? "error" : "ok";
-      return { ...out, status, pesan: status === "skip" ? skips.join(", ") : errors.join(", ") };
+      return { ...out, status, pesan: status === "skip" ? skips.join(", ") : errors.join(", "), ...(peringatan.length && status === "ok" && { peringatan: peringatan.join("; ") }) };
     });
   }, [rawRows, colMap, siswaById, siswaByNisn, isNilai, metode, meta.id_kelas, rencanaBySiswa, metaPenilaian, indikatorMateri, nilaiTersimpan]);
 
@@ -493,7 +644,7 @@ export default function ImportExcelPage() {
     ganti: validated.filter((r) => r.status === "ok" && r.lama !== undefined).length,
   }), [validated]);
 
-  const tampil = hanyaBermasalah ? validated.filter((r) => r.status !== "ok" || r.cek) : validated;
+  const tampil = hanyaBermasalah ? validated.filter((r) => r.status !== "ok" || r.cek || r.peringatan) : validated;
   const totalPreviewPages = Math.max(1, Math.ceil(tampil.length / PREVIEW_PAGE_SIZE));
   const currentPreviewPage = Math.min(previewPage, totalPreviewPages);
   const pageRows = tampil.slice((currentPreviewPage - 1) * PREVIEW_PAGE_SIZE, currentPreviewPage * PREVIEW_PAGE_SIZE);
@@ -530,7 +681,9 @@ export default function ImportExcelPage() {
             records: siap.map((r) => ({
               id_siswa: r.id_siswa, nilai: r.nilai, tipe_nilai: r.tipe,
               ...(r.nilai_indikator && { nilai_indikator: r.nilai_indikator }),
-              ...(metode === "MANUAL" && Object.fromEntries(DIMENSI.map((d) => [`poin_${d}`, r[`poin_${d}`]]))),
+              // STNKM per IKTP: server menghitung nilai IKTP, nilai materi, dan poin materi dari poin per indikator
+              ...(r.poin_indikator ? { poin_indikator: r.poin_indikator }
+                : metode === "MANUAL" && Object.fromEntries(DIMENSI.map((d) => [`poin_${d}`, r[`poin_${d}`]]))),
             })),
           }),
         })
@@ -594,7 +747,8 @@ export default function ImportExcelPage() {
   const previewColumns = isNilai
     ? [...(metode === "OTOMATIS"
       ? [{ key: "nilai", label: "Nilai" }, ...(colMap.indikator?.length ? [{ key: "info_indikator", label: "Dari Indikator" }] : [])]
-      : [...DIMENSI.map((d) => ({ key: `poin_${d}`, label: d })), { key: "nilai", label: "Rata-rata" }]),
+      : [...(colMap.iktp ? [{ key: "info_indikator", label: "Nilai per Indikator" }] : []),
+        ...DIMENSI.map((d) => ({ key: `poin_${d}`, label: colMap.iktp ? `${d} materi` : d })), { key: "nilai", label: "Rata-rata" }]),
       ...(ringkasan.ganti ? [{ key: "lama", label: "Nilai Lama (diganti)" }] : []),
       ...(colMap.tipe ? [{ key: "tipe_info", label: "Tipe" }] : [])]
     : [{ key: "tanggal", label: "Tanggal" }, { key: "narasi", label: "Narasi Kejadian", wide: true }, ...DIMENSI.map((d) => ({ key: `val_${d}`, label: d }))];
@@ -658,7 +812,9 @@ export default function ImportExcelPage() {
                 {isNilai
                   ? metode === "OTOMATIS"
                     ? "File cukup berisi nilai 0–100; poin STNKM dihitung dari matriks Jenis Penilaian × Materi, sama seperti Input Nilai."
-                    : "Poin S, T, N, K, M dari file disimpan apa adanya; kolom Rata-rata menjadi nilai siswa."
+                    : iktpManual
+                      ? "Materi ini punya indikator: template berisi satu sheet per IKTP. Poin S–M tiap indikator disimpan apa adanya; nilai indikator = rata-rata kelima poin, nilai siswa = rata-rata indikator, poin materi = rata-rata poin indikator."
+                      : "Poin S, T, N, K, M dari file disimpan apa adanya; kolom Rata-rata menjadi nilai siswa."
                   : "Skor STNKM diambil dari kolom val_S – val_M di file, tanpa analisis AI."}
               </div>
 
@@ -730,7 +886,7 @@ export default function ImportExcelPage() {
                 <span className="badge rounded-circle text-bg-primary align-self-start" style={{ width: 28, height: 28, lineHeight: "20px" }}>2</span>
                 <div className="flex-fill">
                   <div className="fw-semibold small">Isi lalu unggah</div>
-                  <small className="text-muted d-block mb-2">Format .xlsx, .xls, atau .csv — maks. {MAX_FILE_MB} MB. Yang dibaca sheet Format_Data.</small>
+                  <small className="text-muted d-block mb-2">Format .xlsx, .xls, atau .csv — maks. {MAX_FILE_MB} MB. Yang dibaca sheet {iktpManual ? "IKTP (satu sheet per indikator)" : "Format_Data"}.</small>
                   <input ref={fileInputRef} type="file" className="form-control form-control-sm" accept=".xlsx,.xls,.csv" onChange={handleFileChange} />
                 </div>
               </div>
@@ -799,7 +955,7 @@ export default function ImportExcelPage() {
                   {pageRows.length === 0 ? (
                     <tr><td colSpan={previewColumns.length + 4} className="text-center text-muted py-4">Tidak ada baris bermasalah.</td></tr>
                   ) : pageRows.map((r) => (
-                    <tr key={r.rowNum} className={STATUS_META[r.status].row}>
+                    <tr key={r.kunciBaris} className={STATUS_META[r.status].row}>
                       <td className="text-center text-muted">{r.rowNum}</td>
                       <td className="text-nowrap">{r.id_siswa || "-"}</td>
                       <td className="text-nowrap">{r.nama}</td>
@@ -814,6 +970,11 @@ export default function ImportExcelPage() {
                         {r.cek && (
                           <div className="small text-warning-emphasis mt-1" title="Nama di file berbeda dengan pemilik ID siswa ini. Pastikan ID-nya tidak salah salin.">
                             <i className="bi bi-exclamation-triangle me-1"></i>{r.cek}
+                          </div>
+                        )}
+                        {r.peringatan && (
+                          <div className="small text-warning-emphasis mt-1" data-peringatan-rata title="Nilai indikator selalu dihitung dari kelima poinnya">
+                            <i className="bi bi-calculator me-1"></i>{r.peringatan}
                           </div>
                         )}
                       </td>

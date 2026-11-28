@@ -123,17 +123,21 @@ class MapelGabungan
         //    tindak lanjut -> nilai remedial), sehingga nilai efektif mapel gabungan sama persis dengan nilai efektif asalnya
         $sumber = TransNilai::bukanDiagnostik()->where('id_materi', $idMateri)->where('id_mapel', '!=', $idMapel)->toBase()
             ->orderBy('tanggal')->get(['id_nilai', 'id_rencana', ...self::KOLOM_NILAI])->keyBy('id_nilai');
-        $indSumber = DB::table('trans_nilai_indikator')->whereIn('id_nilai', $sumber->keys())->get(['id_nilai', 'id_indikator', 'nilai'])->groupBy('id_nilai');
+        $kolomInd = ['id_nilai', 'id_indikator', 'nilai', 'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M'];
+        $indSumber = DB::table('trans_nilai_indikator')->whereIn('id_nilai', $sumber->keys())->get($kolomInd)->groupBy('id_nilai');
         $ada = DB::table('trans_nilai')->where('id_mapel', $idMapel)->where('id_materi', $idSalinan)->whereNotNull('id_nilai_sumber')
             ->get(['id_nilai', 'id_nilai_sumber', 'id_rencana', 'ikut_sumber', ...self::KOLOM_NILAI])->keyBy('id_nilai_sumber');
-        $indAdaNilai = DB::table('trans_nilai_indikator')->whereIn('id_nilai', $ada->pluck('id_nilai'))->get(['id_nilai', 'id_indikator', 'nilai'])->groupBy('id_nilai');
+        $indAdaNilai = DB::table('trans_nilai_indikator')->whereIn('id_nilai', $ada->pluck('id_nilai'))->get($kolomInd)->groupBy('id_nilai');
 
+        // Nilai per indikator beserta poin STNKM-nya (poin per IKTP ikut disalin agar rata-rata STNKM materi tetap sama)
+        $isiInd = fn($r) => ['nilai' => round((float) $r->nilai, 2)]
+            + collect(['S', 'T', 'N', 'K', 'M'])->mapWithKeys(fn($d) => ["poin_{$d}" => $r->{"poin_{$d}"} === null ? null : round((float) $r->{"poin_{$d}"}, 2)])->all();
         $petakanInd = fn($baris) => collect($baris)->filter(fn($r) => isset($petaInd[$r->id_indikator]))
-            ->mapWithKeys(fn($r) => [$petaInd[$r->id_indikator] => round((float) $r->nilai, 2)])->sortKeys()->all();
+            ->mapWithKeys(fn($r) => [$petaInd[$r->id_indikator] => $isiInd($r)])->sortKeys()->all();
         $tulisInd = function (string $idNilai, array $nilaiInd) use ($kini) {
             DB::table('trans_nilai_indikator')->where('id_nilai', $idNilai)->delete();
             foreach ($nilaiInd as $idInd => $v) {
-                DB::table('trans_nilai_indikator')->insert(['id_nilai' => $idNilai, 'id_indikator' => $idInd, 'nilai' => $v, 'created_at' => $kini, 'updated_at' => $kini]);
+                DB::table('trans_nilai_indikator')->insert(['id_nilai' => $idNilai, 'id_indikator' => $idInd, ...$v, 'created_at' => $kini, 'updated_at' => $kini]);
             }
         };
         $sama = function ($a, $b, array $kolom): bool {
@@ -146,7 +150,7 @@ class MapelGabungan
 
         $dipakai = []; // id_nilai salinan yang masih punya nilai asal
         // Tulis satu salinan nilai; mengembalikan [id salinan, masih mengikuti asal?]
-        $tulis = function (object $s, ?string $idRencana) use ($ada, $indSumber, $indAdaNilai, $petakanInd, $tulisInd, $sama, $idMapel, $idSalinan, $idGuru, $kini, &$stat, &$dipakai) {
+        $tulis = function (object $s, ?string $idRencana) use ($ada, $indSumber, $indAdaNilai, $isiInd, $petakanInd, $tulisInd, $sama, $idMapel, $idSalinan, $idGuru, $kini, &$stat, &$dipakai) {
             $data = collect(self::KOLOM_NILAI)->mapWithKeys(fn($k) => [$k => $s->$k])->all();
             $data['tanggal'] = substr((string) $s->tanggal, 0, 10);
             $data['id_rencana'] = $idRencana;
@@ -155,7 +159,7 @@ class MapelGabungan
             if ($e) {
                 $dipakai[$e->id_nilai] = true;
                 if (!$e->ikut_sumber) return [$e->id_nilai, false]; // sudah diubah guru mapel gabungan
-                $indLama = collect($indAdaNilai->get($e->id_nilai, []))->mapWithKeys(fn($r) => [$r->id_indikator => round((float) $r->nilai, 2)])->sortKeys()->all();
+                $indLama = collect($indAdaNilai->get($e->id_nilai, []))->mapWithKeys(fn($r) => [$r->id_indikator => $isiInd($r)])->sortKeys()->all();
                 if (!$sama($e, (object) $data, [...self::KOLOM_NILAI, 'id_rencana']) || $indLama != $nilaiInd) {
                     DB::table('trans_nilai')->where('id_nilai', $e->id_nilai)->update($data + ['updated_at' => $kini]);
                     $tulisInd($e->id_nilai, $nilaiInd);

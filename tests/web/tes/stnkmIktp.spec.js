@@ -1,0 +1,120 @@
+// STNKM per IKTP: pada materi ber-indikator, metode manual mengisi poin S-T-N-K-M per indikator
+// (Input Nilai: pilih indikator aktif; Import Excel: satu sheet per IKTP). Nilai IKTP = rata-rata kelima poin,
+// nilai materi = rata-rata IKTP, poin materi = rata-rata poin IKTP per dimensi.
+const path = require("path");
+const XLSX = require(path.join(__dirname, "../../../apps/web/node_modules/xlsx"));
+const { test, expect, pilih, selectBerlabel, API } = require("../bantu");
+
+const META = { id_kelas: "KLS-E4A", id_mapel: "MPL-EMTK", id_periode: "PER-E2E", id_jenis: "JNS-UH", id_materi: "MTR-E1" };
+
+async function lembar(sesi, tanggal) {
+  const res = await fetch(`${API}/api/nilai/students?${new URLSearchParams({ ...META, tanggal })}`,
+    { headers: { Accept: "application/json", Authorization: `Bearer ${sesi.access_token}` } });
+  return (await res.json()).students;
+}
+
+test("Input Nilai: poin S-T-N-K-M diisi per indikator, nilai dan poin materi dirata-rata dari indikator", async ({ page, masuk }) => {
+  const sesi = await masuk("guru");
+  await page.goto("/dashboard/nilai");
+  await pilih(selectBerlabel(page, "Kelas"), "4A");
+  await pilih(selectBerlabel(page, "Mata Pelajaran"), "Matematika");
+  await pilih(selectBerlabel(page, "Jenis Penilaian"), "Ulangan");
+  await pilih(selectBerlabel(page, "Materi"), "Pecahan Sederhana");
+  await page.locator("input[type=date]").first().fill("2026-10-20");
+
+  await page.getByLabel("Isi poin STNKM (S, T, N, K, M) secara manual").check();
+  // Tunggu lembar termuat: memuat lembar mengatur ulang indikator yang dipilih
+  await expect(page.getByLabel("Poin S Abner Kogoya")).toBeVisible();
+  await page.getByRole("button", { name: /Menyebutkan pembilang/ }).click();
+  await page.getByRole("button", { name: /Membandingkan dua pecahan/ }).click();
+  await expect(page.locator("[data-petunjuk-iktp-manual]")).toContainText("indikator 1");
+
+  const isi = async (no, siswa, poin) => {
+    for (const [d, v] of Object.entries(poin)) await page.getByLabel(`Poin ${d} indikator ${no} ${siswa}`).fill(v);
+  };
+  await isi(1, "Abner Kogoya", { S: "80", T: "70", N: "90", K: "80", M: "80" });
+  await expect(page.locator('[data-nilai-iktp="IND-E1-SIS-E1"]')).toHaveText("80");
+  // Pindah ke indikator 2 lewat judul kolom
+  await page.locator('[data-pilih-iktp="IND-E2"]').click();
+  await expect(page.locator("[data-petunjuk-iktp-manual]")).toContainText("indikator 2");
+  await isi(2, "Abner Kogoya", { S: "70", T: "80", N: "70", K: "60", M: "70" });
+  await expect(page.getByLabel("Nilai Abner Kogoya", { exact: true })).toHaveText("75");
+  // Poin indikator 2 Debora belum lengkap: ditandai dan menahan simpan
+  await page.getByLabel("Poin S indikator 2 Debora Tabuni").fill("60");
+  await expect(page.locator('[data-nilai-iktp="IND-E2-SIS-E2"]')).toHaveClass(/btn-outline-danger/);
+  await page.getByLabel("Poin S indikator 2 Debora Tabuni").fill("");
+
+  await page.getByRole("button", { name: "Simpan Nilai Kelas" }).click();
+  await expect(page.locator(".swal2-popup")).toContainText("Nilai disimpan");
+
+  const abner = (await lembar(sesi, "2026-10-20")).find((s) => s.id_siswa === "SIS-E1");
+  expect(abner.metode_stnkm).toBe("MANUAL");
+  expect(abner.nilai).toBe(75);
+  expect(abner.poin).toEqual({ S: 75, T: 75, N: 80, K: 70, M: 75 });
+  expect(abner.nilai_indikator).toEqual({ "IND-E1": 80, "IND-E2": 70 });
+  expect(abner.poin_indikator["IND-E2"]).toEqual({ S: 70, T: 80, N: 70, K: 60, M: 70 });
+
+  // Dibuka ulang: poin indikator kembali terisi
+  await page.reload();
+  await pilih(selectBerlabel(page, "Kelas"), "4A");
+  await pilih(selectBerlabel(page, "Mata Pelajaran"), "Matematika");
+  await pilih(selectBerlabel(page, "Jenis Penilaian"), "Ulangan");
+  await pilih(selectBerlabel(page, "Materi"), "Pecahan Sederhana");
+  await page.locator("input[type=date]").first().fill("2026-10-20");
+  await expect(page.getByLabel("Poin T indikator 1 Abner Kogoya")).toHaveValue("70");
+});
+
+test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator disimpan, Rata-rata yang beda diperingatkan", async ({ page, masuk }) => {
+  const sesi = await masuk("guru");
+  await page.goto("/dashboard/import-excel");
+  await page.getByText("Apa Adanya").click();
+  await pilih(selectBerlabel(page, "Kelas"), "4A");
+  await pilih(selectBerlabel(page, "Mata Pelajaran"), "Matematika");
+  await pilih(selectBerlabel(page, "Jenis Penilaian"), "Ulangan Harian");
+  await pilih(selectBerlabel(page, "Topik / Materi"), "Pecahan Sederhana");
+  await page.locator('input[type="date"]').fill("2026-10-21");
+  await expect(page.getByText("Yang dibaca sheet IKTP")).toBeVisible();
+
+  const [unduhan] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Unduh Template" }).click()]);
+  expect(unduhan.suggestedFilename()).toMatch(/Nilai_MANUAL_IKTP/);
+  const tpl = XLSX.readFile(await unduhan.path());
+  expect(tpl.SheetNames).toEqual(["IKTP 1 (IND-E1)", "IKTP 2 (IND-E2)", "Data Siswa", "Petunjuk"]);
+  expect(XLSX.utils.sheet_to_json(tpl.Sheets["IKTP 1 (IND-E1)"], { header: 1 })[0]).toEqual(["id_siswa", "nama_siswa", "S", "T", "N", "K", "M", "Rata-rata", "tipe"]);
+
+  const unggah = async (isi1, isi2) => {
+    const wb = XLSX.utils.book_new();
+    const judul = ["id_siswa", "nama_siswa", "S", "T", "N", "K", "M", "Rata-rata", "tipe"];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([judul, ...isi1]), "IKTP 1 (IND-E1)");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([judul, ...isi2]), "IKTP 2 (IND-E2)");
+    const buffer = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+    await page.locator('input[type="file"]').setInputFiles({ name: "iktp.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
+  };
+  const tabel = page.locator(".card").filter({ hasText: "Pratinjau" }).locator("table");
+
+  // Poin indikator 2 Debora tidak lengkap: error
+  await unggah([["SIS-E1", "Abner Kogoya", 80, 70, 90, 80, 80, 80, ""]], [["SIS-E2", "Debora Tabuni", 60, "", "", "", "", "", ""]]);
+  await expect(tabel.locator("tr").filter({ hasText: "Debora Tabuni" })).toContainText("Indikator 2: poin T, N, K, M kosong");
+  await expect(page.getByRole("button", { name: /Simpan \d+ Baris/ })).toBeDisabled();
+
+  await unggah(
+    [["SIS-E1", "Abner Kogoya", 80, 70, 90, 80, 80, 80, ""], ["SIS-E2", "Debora Tabuni", 70, 70, 70, 70, 70, 90, ""]],
+    [["SIS-E1", "Abner Kogoya", 70, 80, 70, 60, 70, "", ""], ["SIS-E3", "Natan Murib", "", "", "", "", "", "", ""]],
+  );
+  const abner = tabel.locator("tr").filter({ hasText: "Abner Kogoya" });
+  await expect(abner).toContainText("1: 80 · 2: 70");
+  await expect(abner).toContainText("75");
+  await expect(tabel.locator("tr").filter({ hasText: "Debora Tabuni" }).locator("[data-peringatan-rata]"))
+    .toContainText("Indikator 1: Rata-rata di file 90, disimpan 70");
+
+  await page.getByRole("button", { name: /Simpan 2 Baris/ }).click();
+  await page.getByRole("button", { name: "Ya, simpan" }).click();
+  await expect(page.locator(".swal2-popup")).toContainText("Import Berhasil");
+
+  const data = await lembar(sesi, "2026-10-21");
+  const a = data.find((s) => s.id_siswa === "SIS-E1"), d = data.find((s) => s.id_siswa === "SIS-E2");
+  expect(a.metode_stnkm).toBe("MANUAL");
+  expect(a.nilai).toBe(75);
+  expect(a.poin).toEqual({ S: 75, T: 75, N: 80, K: 70, M: 75 });
+  expect(d.nilai).toBe(70);
+  expect(d.nilai_indikator).toEqual({ "IND-E1": 70 });
+});
