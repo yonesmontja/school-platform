@@ -288,7 +288,7 @@ export default function ImportExcelPage() {
       petunjuk = [
         "Template ini berisi siswa yang sedang menjalani remedial pada penilaian terpilih.",
         "Nilai asal dinilai per indikator (IKTP): setiap sheet IKTP berisi siswa yang perlu mengulang indikator itu. Isi poin S, T, N, K, M hasil remedial.",
-        "Nilai indikator = rata-rata kelima poinnya (kolom Rata-rata hanya pemeriksa). Indikator yang tidak diulang tetap memakai poin asalnya.",
+        "Nilai indikator = rata-rata aspek yang diisi; aspek yang tidak dinilai cukup dikosongkan (kolom Rata-rata hanya pemeriksa). Indikator yang tidak diulang tetap memakai poin asalnya.",
         ...(tanpaFormatData ? [] : ["Sheet Format_Data berisi siswa yang nilai asalnya tidak per indikator: isi poin S, T, N, K, M dan/atau Rata-rata."]),
         ...indLemahSemua.map((i, n) => `Indikator ${nomorIktp(i.id_indikator, n + 1)}: ${i.indikator?.deskripsi || i.id_indikator}`),
         "Kosongkan baris siswa yang belum mengikuti remedial. Kolom nilai_asal, tindak_lanjut dan tanggal_rencana hanya informasi.",
@@ -340,8 +340,8 @@ export default function ImportExcelPage() {
       tanpaFormatData = true;
       petunjuk = [
         "Materi ini punya indikator (IKTP): setiap indikator punya sheet sendiri (IKTP 1, IKTP 2, ...). Isi poin S, T, N, K, M (0-100) apa adanya di sheet indikator yang dinilai.",
-        "Nilai indikator = rata-rata kelima poinnya. Kolom Rata-rata boleh diisi sebagai pemeriksa; bila berbeda lebih dari 1 poin dari hasil hitung, pratinjau memberi peringatan dan yang disimpan tetap hasil hitung.",
-        "Nilai siswa = rata-rata indikator yang dinilai; poin STNKM materi = rata-rata poin indikator per dimensi.",
+        "Aspek yang tidak dinilai pada suatu indikator (mis. indikator tanpa aspek Skill) cukup dikosongkan. Nilai indikator = rata-rata aspek yang diisi. Kolom Rata-rata boleh diisi sebagai pemeriksa; bila berbeda lebih dari 1 poin dari hasil hitung, pratinjau memberi peringatan dan yang disimpan tetap hasil hitung.",
+        "Nilai siswa = rata-rata indikator yang dinilai; poin STNKM materi per aspek = rata-rata dari indikator yang menilai aspek itu (aspek yang tidak dinilai indikator mana pun bernilai 0).",
         "Indikator yang tidak dinilai untuk seorang siswa: kosongkan kelima poinnya. Sheet indikator yang tidak dinilai sama sekali boleh dibiarkan kosong atau dihapus.",
         "Jangan ubah nama sheet IKTP (kode (IND-...) di dalamnya yang dibaca) dan baris judul.",
         ...indikatorMateri.map((i, n) => `Indikator ${n + 1}: ${i.deskripsi}`),
@@ -484,6 +484,12 @@ export default function ImportExcelPage() {
   // --- VALIDASI (dihitung ulang bila pengaturan berubah) ---
   const validated = useMemo(() => {
     const seen = new Set();
+    // Aspek yang diisi per indikator di seluruh file: dasar peringatan aspek yang terlewat pada satu siswa
+    const aspekIktp = new Map();
+    rawRows.filter((r) => r.__iktp).forEach((r) => Object.entries(r.isian).forEach(([id, { poin }]) => {
+      if (!aspekIktp.has(id)) aspekIktp.set(id, new Set());
+      DIMENSI.forEach((d) => { if (!kosongIndikator(poin[d])) aspekIktp.get(id).add(d); });
+    }));
     return rawRows.map((row, idx) => {
       // Baris gabungan sheet IKTP sudah berisi id_siswa/nama/tipe; baris lain dibaca lewat peta kolom
       const get = (k) => (row.__iktp ? ({ id_siswa: row.id_siswa, nama_siswa: row.nama_siswa, tipe: row.tipe }[k] ?? "") : colMap[k] ? row[colMap[k]] : "");
@@ -561,12 +567,15 @@ export default function ImportExcelPage() {
               errors.push(remedialPerIndikator ? `${id} tidak dinilai pada nilai asal siswa ini` : `Sheet ${id} bukan indikator aktif materi terpilih`);
               return;
             }
-            if (isi.length < DIMENSI.length) { errors.push(`${label}: poin ${DIMENSI.filter((d) => !isi.includes(d)).join(", ")} kosong`); return; }
-            const p = Object.fromEntries(DIMENSI.map((d) => [d, toNumber(poin[d])]));
-            const salah = DIMENSI.filter((d) => isNaN(p[d]) || p[d] < 0 || p[d] > 100);
+            // Aspek kosong = tidak dinilai pada indikator ini (mis. indikator tanpa aspek Skill)
+            const p = Object.fromEntries(isi.map((d) => [d, toNumber(poin[d])]));
+            const salah = isi.filter((d) => isNaN(p[d]) || p[d] < 0 || p[d] > 100);
             if (salah.length) { errors.push(`${label}: poin ${salah.join(", ")} bukan angka 0-100`); return; }
             poinInd[id] = p;
-            nilaiInd[id] = bulat2(DIMENSI.reduce((a, d) => a + p[d], 0) / DIMENSI.length);
+            nilaiInd[id] = bulat2(isi.reduce((a, d) => a + p[d], 0) / isi.length);
+            // Pengaman salah ketik: aspek yang dikosongkan padahal diisi untuk siswa lain pada indikator yang sama
+            const terlewat = DIMENSI.filter((d) => !isi.includes(d) && aspekIktp.get(id)?.has(d));
+            if (terlewat.length) peringatan.push(`${label}: aspek ${terlewat.join(", ")} kosong padahal diisi untuk siswa lain; dihitung dari ${isi.length} aspek`);
             const rataFile = kosongIndikator(rata) ? null : toNumber(rata);
             if (rataFile !== null && (isNaN(rataFile) || Math.abs(rataFile - nilaiInd[id]) > 1)) {
               peringatan.push(`${label}: Rata-rata di file ${isNaN(rataFile) ? `"${rata}"` : formatAngka(rataFile)}, disimpan ${formatAngka(nilaiInd[id])} (hasil hitung)`);
@@ -578,10 +587,14 @@ export default function ImportExcelPage() {
             const semua = remedialPerIndikator ? Object.values({ ...asalInd, ...nilaiInd }) : Object.values(nilaiInd);
             out.nilai = bulat2(semua.reduce((a, b) => a + b, 0) / semua.length);
             // Poin materi untuk pratinjau (server menghitung sama; remedial memakai poin asal untuk IKTP yang tidak diulang)
-            const asalPoin = remedialPerIndikator ? Object.fromEntries((rencana?.nilai_asal?.nilai_indikator || []).filter((i) => i.poin_S != null)
-              .map((i) => [i.id_indikator, Object.fromEntries(DIMENSI.map((d) => [d, Number(i[`poin_${d}`])]))])) : {};
+            const asalPoin = remedialPerIndikator ? Object.fromEntries((rencana?.nilai_asal?.nilai_indikator || []).filter((i) => DIMENSI.some((d) => i[`poin_${d}`] != null))
+              .map((i) => [i.id_indikator, Object.fromEntries(DIMENSI.filter((d) => i[`poin_${d}`] != null).map((d) => [d, Number(i[`poin_${d}`])]))])) : {};
             const setPoin = Object.values({ ...asalPoin, ...poinInd });
-            DIMENSI.forEach((d) => { out[`poin_${d}`] = formatAngka(bulat2(setPoin.reduce((a, p) => a + p[d], 0) / setPoin.length)); });
+            // Per aspek: rata-rata dari indikator yang menilai aspek itu; tidak dinilai sama sekali = 0 (sama dengan server)
+            DIMENSI.forEach((d) => {
+              const v = setPoin.map((p) => p[d]).filter((x) => typeof x === "number" && !isNaN(x));
+              out[`poin_${d}`] = v.length ? formatAngka(bulat2(v.reduce((a, b) => a + b, 0) / v.length)) : "–";
+            });
             out.info_indikator = ids.map((id) => `${(indikatorMateri.findIndex((i) => i.id_indikator === id) + 1) || id}: ${formatAngka(nilaiInd[id])}`).join(" · ");
             if (remedialPerIndikator) out.info_indikator += " (diulang)";
           } else if (!errors.length) skips.push("Baris kosong");
@@ -831,7 +844,7 @@ export default function ImportExcelPage() {
                   ? metode === "OTOMATIS"
                     ? "File cukup berisi nilai 0–100; poin STNKM dihitung dari matriks Jenis Penilaian × Materi, sama seperti Input Nilai."
                     : iktpManual
-                      ? "Materi ini punya indikator: template berisi satu sheet per IKTP. Poin S–M tiap indikator disimpan apa adanya; nilai indikator = rata-rata kelima poin, nilai siswa = rata-rata indikator, poin materi = rata-rata poin indikator."
+                      ? "Materi ini punya indikator: template berisi satu sheet per IKTP. Poin S–M tiap indikator disimpan apa adanya (aspek yang tidak dinilai dikosongkan); nilai indikator = rata-rata aspek yang diisi, nilai siswa = rata-rata indikator, poin materi = rata-rata poin indikator."
                       : "Poin S, T, N, K, M dari file disimpan apa adanya; kolom Rata-rata menjadi nilai siswa."
                   : "Skor STNKM diambil dari kolom val_S – val_M di file, tanpa analisis AI."}
               </div>

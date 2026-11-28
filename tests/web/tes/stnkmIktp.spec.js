@@ -39,8 +39,8 @@ test("Input Nilai: poin S-T-N-K-M diisi per indikator, nilai dan poin materi dir
   await expect(page.locator("[data-petunjuk-iktp-manual]")).toContainText("indikator 2");
   await isi(2, "Abner Kogoya", { S: "70", T: "80", N: "70", K: "60", M: "70" });
   await expect(page.getByLabel("Nilai Abner Kogoya", { exact: true })).toHaveText("75");
-  // Poin indikator 2 Debora belum lengkap: ditandai dan menahan simpan
-  await page.getByLabel("Poin S indikator 2 Debora Tabuni").fill("60");
+  // Poin di luar 0-100: ditandai dan menahan simpan
+  await page.getByLabel("Poin S indikator 2 Debora Tabuni").fill("150");
   await expect(page.locator('[data-nilai-iktp="IND-E2-SIS-E2"]')).toHaveClass(/btn-outline-danger/);
   await page.getByLabel("Poin S indikator 2 Debora Tabuni").fill("");
 
@@ -94,22 +94,26 @@ test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator 
   };
   const tabel = page.locator(".card").filter({ hasText: "Pratinjau" }).locator("table");
 
-  // Poin indikator 2 Debora tidak lengkap: error
-  await unggah([["SIS-E1", "Abner Kogoya", 80, 70, 90, 80, 80, 80, ""]], [["SIS-E2", "Debora Tabuni", 60, "", "", "", "", "", ""]]);
-  await expect(tabel.locator("tr").filter({ hasText: "Debora Tabuni" })).toContainText("Indikator 2: poin T, N, K, M kosong");
+  // Poin indikator 2 Debora bukan angka: error
+  await unggah([["SIS-E1", "Abner Kogoya", 80, 70, 90, 80, 80, 80, ""]], [["SIS-E2", "Debora Tabuni", "abc", 70, "", "", "", "", ""]]);
+  await expect(tabel.locator("tr").filter({ hasText: "Debora Tabuni" })).toContainText("Indikator 2: poin S bukan angka 0-100");
   await expect(page.getByRole("button", { name: /Simpan \d+ Baris/ })).toBeDisabled();
 
   await unggah(
     [["SIS-E1", "Abner Kogoya", 80, 70, 90, 80, 80, 80, ""], ["SIS-E2", "Debora Tabuni", 70, 70, 70, 70, 70, 90, ""]],
-    [["SIS-E1", "Abner Kogoya", 70, 80, 70, 60, 70, "", ""], ["SIS-E3", "Natan Murib", "", "", "", "", "", "", ""]],
+    // Natan: indikator 2 tanpa aspek Skill (S kosong) tetap dihitung dari 4 aspek, dengan peringatan karena siswa lain diisi
+    [["SIS-E1", "Abner Kogoya", 70, 80, 70, 60, 70, "", ""], ["SIS-E3", "Natan Murib", "", 80, 90, 70, 80, "", ""]],
   );
+  const natan = tabel.locator("tr").filter({ hasText: "Natan Murib" });
+  await expect(natan).toContainText("2: 80");
+  await expect(natan.locator("[data-peringatan-rata]")).toContainText("Indikator 2: aspek S kosong padahal diisi untuk siswa lain; dihitung dari 4 aspek");
   const abner = tabel.locator("tr").filter({ hasText: "Abner Kogoya" });
   await expect(abner).toContainText("1: 80 · 2: 70");
   await expect(abner).toContainText("75");
   await expect(tabel.locator("tr").filter({ hasText: "Debora Tabuni" }).locator("[data-peringatan-rata]"))
     .toContainText("Indikator 1: Rata-rata di file 90, disimpan 70");
 
-  await page.getByRole("button", { name: /Simpan 2 Baris/ }).click();
+  await page.getByRole("button", { name: /Simpan 3 Baris/ }).click();
   await page.getByRole("button", { name: "Ya, simpan" }).click();
   await expect(page.locator(".swal2-popup")).toContainText("Import Berhasil");
 
@@ -120,6 +124,11 @@ test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator 
   expect(a.poin).toEqual({ S: 75, T: 75, N: 80, K: 70, M: 75 });
   expect(d.nilai).toBe(70);
   expect(d.nilai_indikator).toEqual({ "IND-E1": 70 });
+  const n = data.find((s) => s.id_siswa === "SIS-E3");
+  expect(n.nilai).toBe(80);
+  expect(n.poin_indikator["IND-E2"]).toEqual({ S: null, T: 80, N: 90, K: 70, M: 80 });
+  // Aspek S tidak dinilai indikator mana pun untuk Natan: poin S materi 0
+  expect(n.poin).toEqual({ S: 0, T: 80, N: 90, K: 70, M: 80 });
 });
 
 async function kirim(sesi, url, body) {

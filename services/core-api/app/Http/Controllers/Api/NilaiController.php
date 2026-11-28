@@ -349,15 +349,16 @@ class NilaiController extends Controller
             // Nilai per indikator {id_indikator: 0-100}; bila diisi, nilai materi = rata-ratanya
             'records.*.nilai_indikator' => 'nullable|array',
             'records.*.nilai_indikator.*' => 'numeric|between:0,100',
-            // Poin STNKM per IKTP {id_indikator: {S,T,N,K,M}} untuk metode MANUAL pada materi ber-IKTP;
-            // nilai IKTP = rata-rata kelima poinnya, poin materi = rata-rata poin IKTP per dimensi
+            // Poin STNKM per IKTP {id_indikator: {S,T,N,K,M}} untuk metode MANUAL pada materi ber-IKTP. Aspek yang kosong
+            // berarti tidak dinilai pada indikator itu (minimal satu aspek); nilai IKTP = rata-rata aspek yang diisi,
+            // poin materi per dimensi = rata-rata dari IKTP yang menilai dimensi itu
             'records.*.poin_indikator' => 'nullable|array',
             'records.*.poin_indikator.*' => 'array',
-            'records.*.poin_indikator.*.S' => 'required|numeric|between:0,100',
-            'records.*.poin_indikator.*.T' => 'required|numeric|between:0,100',
-            'records.*.poin_indikator.*.N' => 'required|numeric|between:0,100',
-            'records.*.poin_indikator.*.K' => 'required|numeric|between:0,100',
-            'records.*.poin_indikator.*.M' => 'required|numeric|between:0,100',
+            'records.*.poin_indikator.*.S' => 'nullable|numeric|between:0,100',
+            'records.*.poin_indikator.*.T' => 'nullable|numeric|between:0,100',
+            'records.*.poin_indikator.*.N' => 'nullable|numeric|between:0,100',
+            'records.*.poin_indikator.*.K' => 'nullable|numeric|between:0,100',
+            'records.*.poin_indikator.*.M' => 'nullable|numeric|between:0,100',
             'records.*.nilai' => 'required_without_all:records.*.nilai_indikator,records.*.poin_indikator|nullable|numeric|between:0,100',
             'records.*.poin_S' => 'nullable|numeric',
             'records.*.poin_T' => 'nullable|numeric',
@@ -383,6 +384,11 @@ class NilaiController extends Controller
         if ($metode === 'MANUAL' && collect($request->records)->contains(fn($r) => !empty($r['nilai_indikator']) && empty($r['poin_indikator']))) {
             return response()->json(['message' => 'Dengan STNKM manual, isi poin S, T, N, K, M untuk setiap indikator yang dinilai.'], 422);
         }
+        $tanpaAspek = collect($request->records)->contains(fn($r) => collect($r['poin_indikator'] ?? [])
+            ->contains(fn($p) => collect(self::DIMENSI)->every(fn($d) => !isset($p[$d]) || $p[$d] === '')));
+        if ($tanpaAspek) {
+            return response()->json(['message' => 'Setiap indikator yang dinilai harus punya minimal satu poin S, T, N, K, atau M.'], 422);
+        }
         $idIndikator = collect($request->records)->flatMap(fn($r) => [...array_keys($r['nilai_indikator'] ?? []), ...array_keys($r['poin_indikator'] ?? [])])->unique();
         $asing = $idIndikator->diff(MasterIndikator::where('id_materi', $meta['id_materi'])->whereIn('id_indikator', $idIndikator)->pluck('id_indikator'));
         if ($asing->isNotEmpty()) {
@@ -392,10 +398,12 @@ class NilaiController extends Controller
         $records = collect($request->records)->map(function ($r) use ($tipeBawaan) {
             $r += ['tipe_nilai' => $tipeBawaan];
             $r['nilai_indikator'] = array_map('floatval', $r['nilai_indikator'] ?? []);
+            // Hanya aspek yang diisi yang disimpan; aspek kosong = tidak dinilai pada indikator itu
             $r['poin_indikator'] = collect($r['poin_indikator'] ?? [])
-                ->map(fn($p) => collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => round((float) $p[$d], 2)])->all())->all();
+                ->map(fn($p) => collect(self::DIMENSI)->filter(fn($d) => isset($p[$d]) && $p[$d] !== '')
+                    ->mapWithKeys(fn($d) => [$d => round((float) $p[$d], 2)])->all())->all();
             if ($r['poin_indikator']) {
-                $r['nilai_indikator'] = array_map(fn($p) => round(array_sum($p) / 5, 2), $r['poin_indikator']);
+                $r['nilai_indikator'] = array_map(fn($p) => round(array_sum($p) / count($p), 2), $r['poin_indikator']);
             }
             if ($r['nilai_indikator']) {
                 $r['nilai'] = round(array_sum($r['nilai_indikator']) / count($r['nilai_indikator']), 2);
@@ -509,9 +517,8 @@ class NilaiController extends Controller
                     $rec['nilai'] = round(array_sum($gabungan) / count($gabungan), 2);
                     if ($rec['poin_indikator']) {
                         // Poin IKTP yang tidak diulang tetap memakai poin asalnya (dihitung dari bobot bila dulu dinilai otomatis)
-                        $poinAsal = $asal->mapWithKeys(fn($i) => [$i->id_indikator => $i->poin_S !== null
-                            ? collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => (float) $i->{"poin_{$d}"}])->all()
-                            : $this->poinDimensi($this->hitungStnkm((float) $i->nilai, $mbk, $materi))])->all();
+                        $poinAsal = $asal->mapWithKeys(fn($i) => [$i->id_indikator => $this->poinTercatat($i)
+                            ?: $this->poinDimensi($this->hitungStnkm((float) $i->nilai, $mbk, $materi))])->all();
                         $rec['poin_semua'] = array_replace($poinAsal, $rec['poin_indikator']);
                     }
                 }
@@ -574,13 +581,22 @@ class NilaiController extends Controller
         }
     }
 
-    /** Poin STNKM materi dari poin per IKTP: rata-rata tiap dimensi atas IKTP yang dinilai (2 desimal). */
+    /**
+     * Poin STNKM materi dari poin per IKTP: rata-rata tiap dimensi atas IKTP yang menilai dimensi itu (2 desimal).
+     * Dimensi yang tidak dinilai satu IKTP pun bernilai 0, sama dengan poin kosong pada STNKM manual tanpa IKTP.
+     */
     private function rataPoin(array $poinIndikator): array
     {
-        $jumlah = count($poinIndikator);
-        return collect(self::DIMENSI)->mapWithKeys(fn($d) => [
-            "poin_{$d}" => round(array_sum(array_column($poinIndikator, $d)) / $jumlah, 2),
-        ])->all();
+        return collect(self::DIMENSI)->mapWithKeys(function ($d) use ($poinIndikator) {
+            $isi = array_column($poinIndikator, $d);
+            return ["poin_{$d}" => $isi ? round(array_sum($isi) / count($isi), 2) : 0];
+        })->all();
+    }
+
+    /** Poin per IKTP yang tercatat (hanya aspek yang dinilai): ['S' => x, ...]; kosong bila belum ada poin. */
+    private function poinTercatat(TransNilaiIndikator $i): array
+    {
+        return collect(self::DIMENSI)->filter(fn($d) => $i->{"poin_{$d}"} !== null)->mapWithKeys(fn($d) => [$d => (float) $i->{"poin_{$d}"}])->all();
     }
 
     /** ['poin_S' => x, ...] menjadi ['S' => x, ...]. */
@@ -592,8 +608,9 @@ class NilaiController extends Controller
     /** Poin STNKM per IKTP yang tercatat pada satu nilai: {id_indikator: {S,T,N,K,M}}. */
     private function poinPerIndikator(?TransNilai $n): object|array
     {
-        $hasil = $n ? $n->nilaiIndikator->filter(fn($i) => $i->poin_S !== null)
-            ->mapWithKeys(fn($i) => [$i->id_indikator => collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => (float) $i->{"poin_{$d}"}])->all()])->all() : [];
+        // Aspek yang tidak dinilai pada IKTP itu bernilai null
+        $hasil = $n ? $n->nilaiIndikator->filter(fn($i) => $this->poinTercatat($i))
+            ->mapWithKeys(fn($i) => [$i->id_indikator => collect(self::DIMENSI)->mapWithKeys(fn($d) => [$d => $i->{"poin_{$d}"} === null ? null : (float) $i->{"poin_{$d}"}])->all()])->all() : [];
         return $hasil ?: (object) [];
     }
 

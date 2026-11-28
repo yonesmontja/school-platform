@@ -131,7 +131,7 @@ export const BAGIAN = [
       "Mengisi poin STNKM sendiri? Nyalakan Isi poin STNKM (S, T, N, K, M) secara manual. Pada materi ber-indikator, poin diisi per indikator: klik nomor indikator di judul tabel, lalu isi S, T, N, K, M untuk indikator itu; ulangi untuk indikator berikutnya.",
     ],
     tips: [
-      "STNKM manual per indikator: nilai indikator = rata-rata kelima poinnya (tidak diketik), nilai siswa = rata-rata indikator yang dinilai, dan poin STNKM materi = rata-rata poin indikator per dimensi. Indikator yang tidak dinilai untuk seorang siswa cukup dikosongkan kelima poinnya; indikator yang poinnya baru sebagian terisi ditandai merah.",
+      "STNKM manual per indikator: aspek yang tidak dinilai pada suatu indikator (mis. indikator tanpa aspek Skill) cukup dikosongkan. Nilai indikator = rata-rata aspek yang diisi (tidak diketik), nilai siswa = rata-rata indikator yang dinilai, dan poin STNKM materi per aspek = rata-rata dari indikator yang menilai aspek itu. Indikator yang tidak dinilai untuk seorang siswa cukup dikosongkan semua poinnya; poin di luar 0–100 ditandai merah.",
       "Lembar lama yang dulu diisi tanpa indikator: nilai siswa yang belum dinilai per indikator tampil abu-abu bertanda tanpa IKTP dan tetap tersimpan sampai indikatornya diisi.",
       "Guru hanya bisa menilai mapel yang ia ampu. Guru yang mengampu satu mapel langsung mendapati mapelnya terpilih.",
       "Baris kuning berarti nilai sudah diubah tetapi belum disimpan.",
@@ -468,7 +468,7 @@ export const BAGIAN = [
     ],
     tips: [
       "Cocok untuk nilai yang dikerjakan di kertas lalu diketik sekaligus.",
-      "Sheet per indikator (Apa Adanya): nilai indikator selalu dihitung dari kelima poinnya. Kolom Rata-rata boleh diisi sebagai pemeriksa; bila berbeda lebih dari 1 poin, pratinjau memberi peringatan dan yang disimpan tetap hasil hitung. Jangan ubah nama sheet (kode IND di dalamnya yang dibaca).",
+      "Sheet per indikator (Apa Adanya): aspek yang tidak dinilai pada suatu indikator (mis. tanpa Skill) cukup dikosongkan; nilai indikator selalu dihitung dari aspek yang diisi. Bila seorang siswa mengosongkan aspek yang diisi untuk siswa lain pada indikator yang sama, pratinjau memberi peringatan (bukan error). Kolom Rata-rata boleh diisi sebagai pemeriksa; bila berbeda lebih dari 1 poin, pratinjau memberi peringatan dan yang disimpan tetap hasil hitung. Jangan ubah nama sheet (kode IND di dalamnya yang dibaca).",
       "Memperbarui lembar yang sudah ada: pakai tanggal, materi, dan jenis penilaian yang persis sama, maka nilai lama diganti (bila tanggal berbeda, nilai masuk sebagai penilaian baru dan materi terhitung dua kali). Pratinjau memperingatkan siswa yang sudah punya nilai tetapi tidak ada di file (nilai lamanya tetap) dan siswa yang remedialnya sudah tercatat (rapor tetap memakai nilai remedial).",
       "Template Remedial Apa Adanya pada materi ber-indikator berisi satu sheet per indikator yang belum tuntas, hanya untuk siswa yang perlu mengulangnya; indikator lain tetap memakai poin asalnya.",
       "Terlanjur mengimpor ke materi atau tanggal yang salah? Pilih Pindahkan lembar di pesan Import Berhasil (atau tombol yang sama di lembar Input Nilai). Tidak perlu menghapus lalu import ulang.",

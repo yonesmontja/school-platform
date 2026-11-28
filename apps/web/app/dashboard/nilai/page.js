@@ -79,7 +79,9 @@ const samaPeta = (a = {}, b = {}) => {
 // Poin STNKM per IKTP { id: {S,T,N,K,M} } sama persis?
 const samaPoinIktp = (a = {}, b = {}) => {
   const ka = Object.keys(a), kb = Object.keys(b);
-  return ka.length === kb.length && ka.every((k) => b[k] && DIMENSI_STNKM.every((d) => Number(a[k][d]) === Number(b[k][d])));
+  // Aspek yang tidak dinilai: tidak ada di a, null di data server
+  const v = (x) => (x === undefined || x === null || x === "" ? null : Number(x));
+  return ka.length === kb.length && ka.every((k) => b[k] && DIMENSI_STNKM.every((d) => v(a[k][d]) === v(b[k][d])));
 };
 const bulat2 = (v) => Math.round(v * 100) / 100;
 // Baris reguler yang punya nilai tersimpan tanpa nilai per indikator (diisi sebelum materi dinilai per IKTP)
@@ -267,14 +269,16 @@ function InputNilaiPage() {
         const p = Object.fromEntries(DIMENSI_STNKM.map((d) => [d, parseNilai(s.inputPoinInd?.[id]?.[d])]));
         const isi = Object.values(p);
         if (isi.every((v) => v === "")) return;
-        const salahD = DIMENSI_STNKM.filter((d) => p[d] === null || p[d] === "");
+        // Aspek kosong = tidak dinilai pada indikator ini; yang salah hanya isian di luar 0–100
+        const salahD = DIMENSI_STNKM.filter((d) => p[d] === null);
         if (salahD.length) {
           salahIndikator[id] = true;
           salahPoinInd[id] = Object.fromEntries(salahD.map((d) => [d, true]));
           return;
         }
-        poinPeta[id] = p;
-        peta[id] = bulat2(isi.reduce((a, b) => a + b, 0) / 5);
+        const terisi = DIMENSI_STNKM.filter((d) => typeof p[d] === "number");
+        poinPeta[id] = Object.fromEntries(terisi.map((d) => [d, p[d]]));
+        peta[id] = bulat2(terisi.reduce((a, d) => a + p[d], 0) / terisi.length);
       });
       const salah = Object.keys(salahIndikator).length > 0;
       const angka = Object.values(peta);
@@ -591,7 +595,7 @@ function InputNilaiPage() {
     e?.preventDefault();
     if (!filters.tanggal) return Swal.fire("Perhatian", "Tanggal penilaian wajib diisi.", "warning");
     if (tanggalLibur) return Swal.fire("Bukan hari sekolah", `${tanggalLibur} Nilai tetap ada di lembar; ganti tanggal lalu simpan.`, "warning");
-    if (adaTidakValid) return Swal.fire("Nilai Tidak Valid", `Periksa kembali isian bertanda merah. Nilai harus berupa angka 0 – 100${iktpManual ? "; setiap indikator yang dinilai wajib diisi kelima poin S, T, N, K, M (klik nomor indikator bertanda merah)" : pakaiStnkmManual ? "; dengan STNKM manual, kelima poin S, T, N, K, M wajib diisi untuk siswa yang dinilai" : ""}.`, "warning");
+    if (adaTidakValid) return Swal.fire("Nilai Tidak Valid", `Periksa kembali isian bertanda merah. Nilai harus berupa angka 0 – 100${iktpManual ? "; poin S, T, N, K, M per indikator harus angka 0 – 100 (klik nomor indikator bertanda merah)" : pakaiStnkmManual ? "; dengan STNKM manual, kelima poin S, T, N, K, M wajib diisi untuk siswa yang dinilai" : ""}.`, "warning");
     const indikatorDibuang = !modeRemedial && rows.some((r) => r.id_nilai && Object.keys(r.nilai_indikator || {}).some((id) => !indikatorDipilih.includes(id)));
     if (indikatorDibuang) {
       const res = await Swal.fire({
@@ -1169,7 +1173,7 @@ function InputNilaiPage() {
                 {iktpManual ? (
                   <small className="d-block text-muted mt-1" data-petunjuk-iktp-manual>
                     Poin STNKM diisi <b>per indikator</b>: klik nomor indikator di judul tabel (sekarang <b>indikator {nomorIndikator(iktpAktif)}</b>), lalu isi S, T, N, K, M.
-                    Nilai indikator = rata-rata kelima poinnya; nilai siswa = rata-rata indikator yang dinilai; poin STNKM materi = rata-rata poin indikator.
+                    Aspek yang tidak dinilai pada suatu indikator (mis. tanpa Skill) cukup dikosongkan. Nilai indikator = rata-rata aspek yang diisi; nilai siswa = rata-rata indikator yang dinilai; poin STNKM materi = rata-rata poin indikator yang menilai aspek itu.
                     Kosongkan kelima poin bila indikator itu tidak dinilai untuk siswa tertentu.
                   </small>
                 ) : pakaiIndikator && (
@@ -1250,7 +1254,7 @@ function InputNilaiPage() {
                                 // Nilai IKTP = rata-rata kelima poinnya (tidak diketik); klik untuk mengisi poinnya
                                 <button type="button" onClick={() => setIktpAktif(i.id_indikator)} data-nilai-iktp={`${i.id_indikator}-${r.id_siswa}`}
                                   className={`btn btn-sm w-100 ${i.id_indikator in (r.salahIndikator || {}) ? "btn-outline-danger" : i.id_indikator === iktpAktif ? "btn-primary" : "btn-outline-secondary"}`}
-                                  title={i.id_indikator in (r.salahIndikator || {}) ? "Lengkapi kelima poin S–M indikator ini" : "Rata-rata poin S–M indikator ini"}>
+                                  title={i.id_indikator in (r.salahIndikator || {}) ? "Ada poin di luar 0–100 pada indikator ini" : "Rata-rata poin S–M yang diisi pada indikator ini"}>
                                   {r.petaIndikator?.[i.id_indikator] !== undefined ? formatAngka(r.petaIndikator[i.id_indikator]) : i.id_indikator in (r.salahIndikator || {}) ? "!" : "–"}
                                 </button>
                               ) : r.tipe === "REMEDIAL" && !r.lemah?.includes(i.id_indikator) ? (

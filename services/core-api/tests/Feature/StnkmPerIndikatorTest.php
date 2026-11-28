@@ -61,15 +61,44 @@ class StnkmPerIndikatorTest extends TestCase
         $this->assertEquals(['IND-1' => 80, 'IND-2' => 70], $siswa['nilai_indikator']);
     }
 
-    public function test_manual_dengan_iktp_wajib_poin_per_iktp_lengkap(): void
+    public function test_manual_dengan_iktp_wajib_poin_per_iktp(): void
     {
         // Nilai IKTP tanpa poin per IKTP ditolak pada metode manual
         $this->simpan([['id_siswa' => 'SIS-1', 'nilai_indikator' => ['IND-1' => 80], 'poin_S' => 80]])->assertUnprocessable();
-        // Poin per IKTP harus lengkap kelimanya
-        $this->simpan([['id_siswa' => 'SIS-1', 'poin_indikator' => ['IND-1' => ['S' => 80, 'T' => 70]]]])->assertUnprocessable();
+        // Indikator tanpa satu aspek pun ditolak; poin di luar 0-100 ditolak
+        $this->simpan([['id_siswa' => 'SIS-1', 'poin_indikator' => ['IND-1' => ['S' => null, 'T' => '']]]])->assertUnprocessable();
+        $this->simpan([['id_siswa' => 'SIS-1', 'poin_indikator' => ['IND-1' => ['S' => 120]]]])->assertUnprocessable();
         // Poin per IKTP hanya untuk metode manual
         $this->simpan([['id_siswa' => 'SIS-1', 'poin_indikator' => ['IND-1' => $this->p(80, 80, 80, 80, 80)]]], ['metode_stnkm' => 'OTOMATIS'])->assertUnprocessable();
         $this->assertSame(0, TransNilai::count());
+    }
+
+    public function test_aspek_kosong_berarti_tidak_dinilai_pada_indikator_itu(): void
+    {
+        // IKTP 1 tanpa aspek Skill: nilai IKTP = rata-rata 4 aspek; IKTP 2 lengkap
+        $this->simpan([['id_siswa' => 'SIS-1', 'poin_indikator' => [
+            'IND-1' => ['S' => null, 'T' => 70, 'N' => 90, 'K' => 80, 'M' => 80],
+            'IND-2' => $this->p(60, 80, 70, 60, 70),
+        ]]])->assertOk();
+
+        $n = TransNilai::first();
+        // IKTP 1 = 80, IKTP 2 = 68 → nilai materi 74; S materi hanya dari IKTP 2
+        $this->assertEquals(74, $n->nilai);
+        $this->assertEquals([60, 75, 80, 70, 75], [$n->poin_S, $n->poin_T, $n->poin_N, $n->poin_K, $n->poin_M]);
+        $ind1 = TransNilaiIndikator::where('id_indikator', 'IND-1')->first();
+        $this->assertEquals(80, $ind1->nilai);
+        $this->assertNull($ind1->poin_S);
+
+        $res = $this->getJson('/api/nilai/students?' . http_build_query($this->sekolah->meta + ['tanggal' => '2030-01-05']))->assertOk();
+        $siswa = collect($res->json('students'))->firstWhere('id_siswa', 'SIS-1');
+        $this->assertNull($siswa['poin_indikator']['IND-1']['S']);
+        $this->assertEquals(70, $siswa['poin_indikator']['IND-1']['T']);
+
+        // Aspek yang tidak dinilai satu IKTP pun bernilai 0 pada poin materi
+        $this->simpan([['id_siswa' => 'SIS-2', 'poin_indikator' => ['IND-1' => ['T' => 70, 'N' => 90]]]])->assertOk();
+        $n2 = TransNilai::where('id_siswa', 'SIS-2')->first();
+        $this->assertEquals(80, $n2->nilai);
+        $this->assertEquals([0, 70, 90, 0, 0], [$n2->poin_S, $n2->poin_T, $n2->poin_N, $n2->poin_K, $n2->poin_M]);
     }
 
     public function test_otomatis_menyimpan_poin_iktp_dari_bobot_tanpa_mengubah_poin_materi(): void
