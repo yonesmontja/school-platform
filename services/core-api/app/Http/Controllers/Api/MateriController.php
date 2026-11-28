@@ -8,6 +8,7 @@ use App\Models\MasterKategoriPenilaian;
 use App\Models\MasterMateri;
 use App\Services\MateriAsistenService;
 use App\Services\PerangkatAjarAIService;
+use App\Services\RingkasanPenilaianMateri;
 use App\Services\SoalAIService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,11 +20,13 @@ class MateriController extends Controller
 {
     public function index()
     {
-        return response()->json([
-            'data' => MasterMateri::with(['mapel', 'kelas', 'periode', 'kategori', 'indikator'])
-                ->orderBy('nama_materi')
-                ->get()
-        ]);
+        $materi = MasterMateri::with(['mapel', 'kelas', 'periode', 'kategori', 'indikator'])
+            ->orderBy('nama_materi')
+            ->get();
+        // Ringkasan penilaian (dinilai, terakhir, cakupan siswa & IKTP, remedial) untuk review di tabel Materi
+        RingkasanPenilaianMateri::pasang($materi);
+
+        return response()->json(['data' => $materi]);
     }
 
     public function byContext(Request $request)

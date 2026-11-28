@@ -6,7 +6,8 @@ import { bacaUser } from "@/app/lib/akses";
 const kolomUntukPeran = (columnsDef, pengubah) =>
   pengubah.includes(bacaUser()?.role) ? columnsDef : columnsDef.filter((c) => c.field !== "action");
 
-export const useTableLogic = (fetchDataFunction, columnsDef, searchFields, { pengubah = ["admin"] } = {}) => {
+// saring: penyaring tambahan opsional (baris => boolean), mis. dari pilihan di atas tabel; null = semua baris
+export const useTableLogic = (fetchDataFunction, columnsDef, searchFields, { pengubah = ["admin"], saring = null } = {}) => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -100,11 +101,12 @@ export const useTableLogic = (fetchDataFunction, columnsDef, searchFields, { pen
       }));
       filters.push(orFilters);
     }
+    if (saring) filters.push({ field: (baris) => saring(baris), type: {} });
     tabulatorInstance.current.setFilter(filters);
   };
   useEffect(() => {
     applyFilters();
-  }, [searchQuery]);
+  }, [searchQuery, saring]);
 
   // Toggle Kolom
   const toggleColumn = (field) => {

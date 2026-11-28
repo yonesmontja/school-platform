@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import TableWrapper from "@/components/TableWrapper";
@@ -38,6 +38,80 @@ const getMatrixBadges = (data) => {
     <span class="badge bg-info text-dark" title="Nalar">${toPercent(data.mat_N)}%N</span>
     <span class="badge bg-warning text-dark" title="Karakter">${toPercent(data.mat_K)}%K</span>
     <span class="badge bg-danger" title="Minat">${toPercent(data.mat_M)}%M</span>
+  </div>`;
+};
+
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const tglPendek = (t) => (t ? new Date(`${String(t).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "");
+
+/**
+ * Status penilaian materi dari ringkasan server (row.penilaian):
+ * belum (belum ada lembar), tanpa_iktp (ber-IKTP tetapi belum satu pun siswa dinilai per IKTP),
+ * iktp_kurang (ada IKTP yang belum dinilai, atau sebagian siswa yang dinilai belum punya nilai IKTP),
+ * siswa_kurang (belum semua siswa rombel dinilai), lengkap.
+ */
+const statusPenilaian = (p) => {
+  if (!p?.lembar) return "belum";
+  const iktp = p.iktp || [];
+  if (iktp.length) {
+    if (!p.siswa_iktp) return "tanpa_iktp";
+    if (iktp.some((i) => !i.siswa) || p.siswa_iktp < p.siswa_dinilai) return "iktp_kurang";
+  }
+  if (p.jumlah_siswa && p.siswa_dinilai < p.jumlah_siswa) return "siswa_kurang";
+  return "lengkap";
+};
+const URUTAN_STATUS = { belum: 0, tanpa_iktp: 1, iktp_kurang: 2, siswa_kurang: 3, lengkap: 4 };
+
+const SARINGAN_PENILAIAN = [
+  { v: "", label: "Semua penilaian" },
+  { v: "belum", label: "Belum dinilai", cocok: (r) => statusPenilaian(r.penilaian) === "belum" },
+  { v: "iktp", label: "IKTP belum dinilai lengkap", cocok: (r) => ["tanpa_iktp", "iktp_kurang"].includes(statusPenilaian(r.penilaian)) },
+  { v: "siswa", label: "Cakupan siswa belum penuh", cocok: (r) => { const p = r.penilaian; return !!p?.lembar && p.siswa_dinilai < p.jumlah_siswa; } },
+  { v: "remedial", label: "Ada rencana remedial terbuka", cocok: (r) => r.penilaian?.rencana_terbuka > 0 },
+  { v: "kembar", label: "Nama materi kembar", cocok: (r) => r.kembar > 0 },
+];
+
+/** Teks ringkas penilaian untuk ekspor dan tooltip. */
+const teksPenilaian = (p) => {
+  if (!p?.lembar) return "Belum dinilai";
+  const iktp = p.iktp || [];
+  return [
+    `Terakhir ${tglPendek(p.terakhir?.tanggal)}${p.terakhir?.jenis ? ` (${p.terakhir.jenis})` : ""}`,
+    p.lembar > 1 ? `${p.lembar} lembar` : "",
+    `${p.siswa_dinilai}/${p.jumlah_siswa} siswa`,
+    iktp.length ? `IKTP ${iktp.filter((i) => i.siswa).length}/${iktp.length} dinilai, ${p.siswa_iktp}/${p.siswa_dinilai} siswa ber-IKTP` : "",
+    p.remedial ? `${p.remedial} remedial` : "",
+    p.rencana_terbuka ? `${p.rencana_terbuka} rencana remedial terbuka` : "",
+  ].filter(Boolean).join(" · ");
+};
+
+const formatPenilaian = (row) => {
+  const p = row.penilaian;
+  const kembar = row.kembar ? `<div class="small text-danger-emphasis mt-1" data-materi-kembar title="Ada ${row.kembar} materi lain bernama sama di kelas, mapel, dan semester ini"><i class="bi bi-files me-1"></i>Nama kembar (${row.kembar + 1})</div>` : "";
+  if (!p?.lembar) return `<div data-penilaian="belum"><span class="badge text-bg-secondary">Belum dinilai</span>${kembar}</div>`;
+  const status = statusPenilaian(p);
+  const iktp = p.iktp || [];
+  const dinilaiIktp = iktp.filter((i) => i.siswa).length;
+  const rincianIktp = iktp.map((i) => `IKTP ${i.nomor}: ${i.siswa} siswa`).join(", ");
+  let barisIktp = "";
+  if (iktp.length) {
+    const ok = status !== "tanpa_iktp" && status !== "iktp_kurang";
+    const isi = status === "tanpa_iktp"
+      ? `IKTP 0/${iktp.length} · nilai tanpa IKTP`
+      : `IKTP ${dinilaiIktp}/${iktp.length}${p.siswa_iktp < p.siswa_dinilai ? ` · ${p.siswa_iktp}/${p.siswa_dinilai} siswa` : ""}`;
+    barisIktp = `<div><span class="badge ${ok ? "bg-success-subtle text-success-emphasis" : "bg-warning-subtle text-warning-emphasis"} border" data-penilaian-iktp="${status === "tanpa_iktp" ? "tanpa" : ok ? "lengkap" : "kurang"}" title="${esc(rincianIktp)}">${isi}</span></div>`;
+  }
+  const t = p.terakhir || {};
+  const tautan = `/dashboard/nilai?${new URLSearchParams(Object.fromEntries(Object.entries({ id_kelas: row.id_kelas, id_mapel: row.id_mapel, id_periode: row.id_periode, id_jenis: t.id_jenis, id_materi: row.id_materi, tanggal: String(t.tanggal || "").slice(0, 10) }).filter(([, v]) => v)))}`;
+  const siswaPenuh = p.siswa_dinilai >= p.jumlah_siswa;
+  const remedial = [p.remedial ? `${p.remedial} remedial` : "", p.rencana_terbuka ? `<span class="text-danger-emphasis">${p.rencana_terbuka} rencana terbuka</span>` : ""].filter(Boolean).join(" · ");
+  return `<div class="text-start lh-sm" data-penilaian="${status}" title="${esc(teksPenilaian(p))}">
+    <a href="${tautan}" class="small fw-semibold text-decoration-none" data-penilaian-terakhir><i class="bi bi-check2-circle text-success me-1"></i>${esc(tglPendek(t.tanggal))}</a>
+    <div class="small text-muted">${esc(t.jenis || "")}${p.lembar > 1 ? ` · ${p.lembar} lembar` : ""}</div>
+    <div class="small ${siswaPenuh ? "text-success-emphasis" : "text-warning-emphasis"}" data-penilaian-siswa>${p.siswa_dinilai}/${p.jumlah_siswa} siswa</div>
+    ${barisIktp}
+    ${remedial ? `<div class="small text-muted">${remedial}</div>` : ""}
+    ${kembar}
   </div>`;
 };
 
@@ -118,8 +192,17 @@ export default function MasterMateriPage() {
     setPeriodes(resPeriode.data || []);
     setKategoris(resKategori.data || []);
     setSchoolSettings(resSettings || null);
-    return resMateri.data || [];
+    // Tandai materi bernama sama (abaikan huruf besar/spasi) di kelas, mapel, dan semester yang sama
+    const daftar = resMateri.data || [];
+    const kunci = (m) => [m.nama_materi?.trim().toLowerCase(), m.id_mapel, m.id_kelas, m.id_periode].join("|");
+    const jumlah = {};
+    daftar.forEach((m) => { jumlah[kunci(m)] = (jumlah[kunci(m)] || 0) + 1; });
+    return daftar.map((m) => ({ ...m, kembar: jumlah[kunci(m)] - 1 }));
   }, []);
+
+  // Saring tabel menurut status penilaian (review cepat: belum dinilai, IKTP belum lengkap, dst.)
+  const [saringPenilaian, setSaringPenilaian] = useState("");
+  const saringFn = useMemo(() => SARINGAN_PENILAIAN.find((o) => o.v === saringPenilaian)?.cocok || null, [saringPenilaian]);
 
   const COLUMNS_DEF = [
     {
@@ -190,6 +273,18 @@ export default function MasterMateriPage() {
       },
     },
     {
+      title: "Penilaian",
+      field: "penilaian",
+      width: 190,
+      headerHozAlign: "center",
+      sorter: (a, b, ra, rb) => {
+        const pa = ra.getData().penilaian, pb = rb.getData().penilaian;
+        return (URUTAN_STATUS[statusPenilaian(pa)] - URUTAN_STATUS[statusPenilaian(pb)])
+          || String(pa?.terakhir?.tanggal || "").localeCompare(String(pb?.terakhir?.tanggal || ""));
+      },
+      formatter: (cell) => formatPenilaian(cell.getRow().getData()),
+    },
+    {
       title: "Matriks STNKM",
       field: "matrix_display",
       width: 200,
@@ -215,7 +310,7 @@ export default function MasterMateriPage() {
   } = useTableLogic(fetchMateriData, COLUMNS_DEF, [
     "nama_materi",
     "deskripsi_kompetensi",
-  ], { pengubah: PENGUBAH });
+  ], { pengubah: PENGUBAH, saring: saringFn });
   const { bolehNilaiMapel } = useAkses();
 
   const getBase64ImageFromUrl = async (imageUrl) => {
@@ -241,6 +336,7 @@ export default function MasterMateriPage() {
       Mapel: row.mapel?.nama_mapel || "-",
       Kelas: row.kelas?.nama_kelas || "-",
       Kategori: row.kategori?.nama_kategori || "-",
+      Penilaian: teksPenilaian(row.penilaian),
       S: row.mat_S,
       T: row.mat_T,
       N: row.mat_N,
@@ -269,6 +365,7 @@ export default function MasterMateriPage() {
       Mapel: row.mapel?.nama_mapel || "-",
       Kelas: row.kelas?.nama_kelas || "-",
       Kategori: row.kategori?.nama_kategori || "-",
+      Penilaian: teksPenilaian(row.penilaian),
       S: row.mat_S,
       T: row.mat_T,
       N: row.mat_N,
@@ -301,6 +398,7 @@ export default function MasterMateriPage() {
       Mapel: row.mapel?.nama_mapel || "-",
       Kelas: row.kelas?.nama_kelas || "-",
       Kategori: row.kategori?.nama_kategori || "-",
+      Penilaian: teksPenilaian(row.penilaian),
       S: row.mat_S,
       T: row.mat_T,
       N: row.mat_N,
@@ -458,6 +556,12 @@ export default function MasterMateriPage() {
         onExportExcel={handleExportExcel}
         onExportCSV={handleExportCSV}
         onExportPDF={handleExportPDF}
+        saringan={
+          <select className="form-select form-select-sm border-primary" aria-label="Saring penilaian" data-saring-penilaian
+            value={saringPenilaian} onChange={(e) => setSaringPenilaian(e.target.value)}>
+            {SARINGAN_PENILAIAN.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+          </select>
+        }
       />
 
       {showModal && (

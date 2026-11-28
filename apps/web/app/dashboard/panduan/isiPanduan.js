@@ -133,6 +133,7 @@ export const BAGIAN = [
     tips: [
       "STNKM manual per indikator: aspek yang tidak dinilai pada suatu indikator (mis. indikator tanpa aspek Skill) cukup dikosongkan. Nilai indikator = rata-rata aspek yang diisi (tidak diketik), nilai siswa = rata-rata indikator yang dinilai, dan poin STNKM materi per aspek = rata-rata dari indikator yang menilai aspek itu. Indikator yang tidak dinilai untuk seorang siswa cukup dikosongkan semua poinnya; poin di luar 0–100 ditandai merah.",
       "Lembar lama yang dulu diisi tanpa indikator: nilai siswa yang belum dinilai per indikator tampil abu-abu bertanda tanpa IKTP dan tetap tersimpan sampai indikatornya diisi.",
+      "Review di tabel Materi: kolom Penilaian menunjukkan apakah materi sudah dinilai, tanggal dan jenis penilaian terakhir (klik untuk membuka lembarnya), berapa siswa rombel yang sudah dinilai, dan untuk materi ber-IKTP berapa indikator yang sudah dinilai (kuning \"nilai tanpa IKTP\" bila nilainya belum per indikator, atau bila sebagian siswa belum punya nilai IKTP). Pakai pilihan saring di samping kotak cari: Belum dinilai, IKTP belum dinilai lengkap, Cakupan siswa belum penuh, rencana remedial terbuka, atau Nama materi kembar.",
       "Guru hanya bisa menilai mapel yang ia ampu. Guru yang mengampu satu mapel langsung mendapati mapelnya terpilih.",
       "Baris kuning berarti nilai sudah diubah tetapi belum disimpan.",
       "Predikat (Cukup/Baik/Sangat Baik) mengikuti batas KKTP sekolah; tuntas atau tidak mengikuti KKM mapel.",

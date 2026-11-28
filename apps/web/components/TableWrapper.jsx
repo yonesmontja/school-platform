@@ -19,6 +19,8 @@ export default function TableWrapper({
   pengubah = ["admin"],
   // Peran yang boleh menambah data baru (bawaan: sama dengan pengubah)
   penambah = pengubah,
+  // Kontrol tambahan di samping kotak cari (mis. pilihan saring)
+  saringan = null,
 }) {
   const { role, user } = useAkses();
   const bolehUbah = pengubah.includes(role) || penambah.includes(role);
@@ -106,7 +108,7 @@ export default function TableWrapper({
 
       <div className="card border-0 shadow-sm p-3 p-md-4">
         <div className="row mb-3 g-2">
-          <div className="col-12">
+          <div className={saringan ? "col-md" : "col-12"}>
             <input
               type="text"
               className="form-control border-primary form-control-sm"
@@ -115,6 +117,7 @@ export default function TableWrapper({
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+          {saringan && <div className="col-md-auto">{saringan}</div>}
         </div>
         {loading && (
           <div className="text-center text-muted mb-2">
