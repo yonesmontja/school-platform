@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { MenuAksi, aksiHapus, aksiUbah } from "@/components/dashboard/menuAksi";
+import KalenderKaldik from "@/components/kaldik/KalenderKaldik";
 
-// Kalender Akademik (Tahap A): salinan kerja disusun admin & kepala sekolah, ditetapkan kepala sekolah, lalu
-// disinkronkan ke semester, hari libur, jadwal, presensi, dan Prota/Promes.
+// Kalender Akademik: salinan kerja disusun admin & kepala sekolah (tampilan Tahun/Bulan dengan seret-lepas, atau Daftar),
+// ditetapkan kepala sekolah, lalu disinkronkan ke semester, hari libur, jadwal, presensi, dan Prota/Promes.
 const STATUS = {
   DRAF: ["secondary", "Draf — belum berlaku"],
   DITETAPKAN: ["success", "Ditetapkan — berlaku"],
@@ -25,6 +26,9 @@ export default function KaldikPage() {
   const [isi, setIsi] = useState(null);
   const [memuat, setMemuat] = useState(false);
   const [saring, setSaring] = useState("");
+  const [tampilan, setTampilanAsli] = useState("tahun");
+  useEffect(() => { const t = localStorage.getItem("kaldik_tampilan"); if (["tahun", "bulan", "daftar"].includes(t)) setTampilanAsli(t); }, []);
+  const setTampilan = (t) => { setTampilanAsli(t); localStorage.setItem("kaldik_tampilan", t); };
 
   const muatRef = useCallback(() => minta("GET", "/kaldik").then((r) => { setRef(r); return r; }), []);
   useEffect(() => {
@@ -75,7 +79,7 @@ export default function KaldikPage() {
     const opsiKat = (ref?.kategori || []).map((x) => `<option value="${x.id}"${(g?.kategori || "LAINNYA") === x.id ? " selected" : ""}>${esc(x.label)}</option>`).join("");
     const opsi = (obj, pilih) => Object.entries(obj).map(([id, l]) => `<option value="${id}"${pilih === id ? " selected" : ""}>${esc(l)}</option>`).join("");
     const r = await Swal.fire({
-      title: g ? "Ubah agenda" : "Tambah agenda", width: 640,
+      title: g?.id ? "Ubah agenda" : "Tambah agenda", width: 640,
       html: `<div class="text-start row g-2">
         <div class="col-12"><label class="form-label small mb-1" for="agNama">Nama agenda</label><input id="agNama" class="form-control" maxlength="150" value="${esc(g?.nama || "")}" placeholder="mis. Asesmen sumatif akhir semester"></div>
         <div class="col-md-6"><label class="form-label small mb-1" for="agKat">Kategori</label><select id="agKat" class="form-select">${opsiKat}</select></div>
@@ -104,7 +108,7 @@ export default function KaldikPage() {
       },
     });
     if (!r.isConfirmed) return;
-    try { const x = await minta(g ? "PUT" : "POST", g ? `/kaldik-agenda/${g.id}` : `/kaldik/${k.id_kaldik}/agenda`, r.value); toast(x.message); segarkan(); }
+    try { const x = await minta(g?.id ? "PUT" : "POST", g?.id ? `/kaldik-agenda/${g.id}` : `/kaldik/${k.id_kaldik}/agenda`, r.value); toast(x.message); segarkan(); }
     catch (e) { Swal.fire("Belum bisa", e.message, "warning"); }
   };
   const hapusAgenda = async (g) => {
@@ -197,7 +201,12 @@ export default function KaldikPage() {
 
             <div className="card shadow-sm border-0 mb-3">
               <div className="card-header bg-white d-flex flex-wrap align-items-center gap-2">
-                <h6 className="mb-0 me-auto"><i className="bi bi-list-ul me-1"></i>Agenda ({k.agenda.length})</h6>
+                <h6 className="mb-0"><i className="bi bi-calendar3 me-1"></i>Agenda ({k.agenda.length})</h6>
+                <div className="btn-group btn-group-sm me-auto" role="group" aria-label="Tampilan agenda">
+                  {[["tahun", "bi-grid-3x3", "Tahun"], ["bulan", "bi-calendar-week", "Bulan"], ["daftar", "bi-list-ul", "Daftar"]].map(([id, ikon, l]) => (
+                    <button key={id} type="button" className={`btn btn-outline-primary ${tampilan === id ? "active" : ""}`} aria-pressed={tampilan === id} onClick={() => setTampilan(id)} data-kd-tampilan={id}><i className={`bi ${ikon} me-1`}></i>{l}</button>
+                  ))}
+                </div>
                 <select className="form-select form-select-sm w-auto" aria-label="Saring agenda" value={saring} onChange={(e) => setSaring(e.target.value)}>
                   <option value="">Semua agenda</option>
                   {Object.entries(PENGARUH_PENDEK).map(([id, l]) => <option key={id} value={id}>{l}</option>)}
@@ -205,6 +214,12 @@ export default function KaldikPage() {
                 </select>
                 {boleh.ubah && <button className="btn btn-sm btn-primary" onClick={() => formAgenda(null)} data-tambah-agenda><i className="bi bi-plus-lg me-1"></i>Tambah agenda</button>}
               </div>
+              {tampilan !== "daftar" ? (
+                <div className="card-body">
+                  <KalenderKaldik key={k.id_kaldik} k={k} ringkasan={isi.ringkasan} kategori={kategori} bolehUbah={boleh.ubah} saring={saring} tampilan={tampilan}
+                    onTampilan={setTampilan} onUbahAgenda={formAgenda} onAgendaBaru={formAgenda} onTersimpan={segarkan} />
+                </div>
+              ) : (
               <div className="table-responsive">
                 <table className="table table-sm table-hover align-middle mb-0 small">
                   <thead className="table-light"><tr><th style={{ width: 210 }}>Tanggal</th><th>Agenda</th><th>Kategori</th><th>Pengaruh</th><th>Sumber</th>{boleh.ubah && <th style={{ width: 48 }}></th>}</tr></thead>
@@ -231,6 +246,7 @@ export default function KaldikPage() {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
 
             {isi.riwayat.length > 0 && (

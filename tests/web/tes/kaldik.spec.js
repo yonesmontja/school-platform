@@ -1,4 +1,5 @@
-// Kalender Akademik: admin menyusun draf (agenda baku + agenda baru), kepala sekolah menetapkan,
+// Kalender Akademik: admin menyusun draf (agenda baku + agenda baru, geser agenda dengan seret-lepas di tampilan Bulan
+// beserta pratinjau dampaknya), kepala sekolah menetapkan,
 // lalu hari libur hasil Kaldik berlaku dan menu Hari Libur menolak perubahan di rentangnya.
 // Memakai tahun ajaran jauh (2040/2041) agar tidak memengaruhi tes lain.
 const { test, expect, masukApi, API } = require("../bantu");
@@ -13,6 +14,10 @@ test("Kalender Akademik: draf, agenda, penetapan oleh kepala sekolah", async ({ 
   await page.getByRole("button", { name: "Buat draf" }).click();
   await expect(page.locator('[data-kaldik-status="DRAF"]')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("[data-tetapkan-kaldik]")).toHaveCount(0); // admin tidak menetapkan
+  // Tampilan Tahun: 12 bulan Juli–Juni
+  await page.locator('[data-kd-tampilan="tahun"]').click();
+  await expect(page.locator("[data-kd-bulan-mini]")).toHaveCount(12);
+  await page.locator('[data-kd-tampilan="daftar"]').click();
   await expect(page.locator("tr", { hasText: "Masa Pengenalan Lingkungan Sekolah" }).locator("[data-agenda-cek]")).toBeVisible();
   await expect(page.locator('[data-ringkasan="Ganjil"] [data-minggu-efektif]')).not.toHaveText("");
 
@@ -23,6 +28,25 @@ test("Kalender Akademik: draf, agenda, penetapan oleh kepala sekolah", async ({ 
   await page.locator("#agMulai").fill("2040-08-01");
   await page.getByRole("button", { name: "Simpan" }).click();
   await expect(page.locator("tr", { hasText: "Libur HUT Sekolah E2E" })).toBeVisible();
+
+  // Tampilan Bulan: seret libur dari Rabu 1 Agustus ke Jumat 3 Agustus; dampak tampil sebelum dilepas
+  await page.locator('[data-kd-tampilan="bulan"]').click();
+  await page.locator("[data-kd-bulan]").selectOption("2040-08");
+  const batang = page.locator("[data-kd-batang]", { hasText: "Libur HUT Sekolah E2E" });
+  await expect(batang).toBeVisible();
+  const a = await batang.boundingBox();
+  const b = await page.locator('[data-kd-bulan-besar] [data-tgl="2040-08-03"]').boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, a.y + a.height / 2, { steps: 8 });
+  await expect(page.locator("[data-kd-pratinjau]")).toContainText("3 Agu");
+  await expect(page.locator("[data-kd-pratinjau] [data-kd-dampak]")).toContainText("tanggal jadi libur");
+  await page.mouse.up();
+  await expect(page.locator(".swal2-popup")).toContainText("Pindahkan");
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page.locator('[data-kd-bulan-besar] [data-tgl="2040-08-03"]')).toHaveClass(/kd-libur/);
+  await expect(page.locator('[data-kd-bulan-besar] [data-tgl="2040-08-01"]')).not.toHaveClass(/kd-libur/);
 
   // Kepala sekolah menetapkan
   await masuk("kepsek");
@@ -39,7 +63,8 @@ test("Kalender Akademik: draf, agenda, penetapan oleh kepala sekolah", async ({ 
   // Hari libur hasil Kaldik berlaku; menu Hari Libur menolak perubahan di rentangnya
   const admin = await masukApi("admin");
   const h = await (await fetch(`${API}/api/hari-libur?tahun=2040`, { headers: { Authorization: `Bearer ${admin.access_token}`, Accept: "application/json" } })).json();
-  expect(h.data.find((x) => x.tanggal.startsWith("2040-08-01"))?.id_kaldik).toBeTruthy();
+  expect(h.data.find((x) => x.tanggal.startsWith("2040-08-03"))?.id_kaldik).toBeTruthy();
+  expect(h.data.find((x) => x.tanggal.startsWith("2040-08-01"))).toBeFalsy();
   const tolak = await fetch(`${API}/api/hari-libur`, {
     method: "POST", headers: { Authorization: `Bearer ${admin.access_token}`, Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ tanggal: "2040-09-04", nama: "Coba", jenis: "SEKOLAH" }),

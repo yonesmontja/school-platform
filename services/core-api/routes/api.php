@@ -165,6 +165,8 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::put('/kaldik/{id}', 'update');
         Route::delete('/kaldik/{id}', 'destroy');
         Route::get('/kaldik/{id}/dampak', 'dampak');
+        Route::post('/kaldik/{id}/simulasi', 'simulasi');
+        Route::get('/kaldik/{id}/isi-tanggal', 'isiTanggal');
         Route::post('/kaldik/{id}/agenda', 'simpanAgenda');
         Route::put('/kaldik-agenda/{agenda}', 'ubahAgenda')->whereNumber('agenda');
         Route::delete('/kaldik-agenda/{agenda}', 'hapusAgenda')->whereNumber('agenda');

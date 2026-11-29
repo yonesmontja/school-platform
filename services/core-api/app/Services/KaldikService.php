@@ -302,25 +302,7 @@ class KaldikService
             }
         }
 
-        $tanggal = array_keys($baru);
-        $hitung = function (string $tabel, string $kolom, ?\Closure $saring = null) use ($tanggal) {
-            if (!$tanggal || !Schema::hasTable($tabel)) return collect();
-            $q = DB::table($tabel)->whereIn(DB::raw("({$kolom})::date"), $tanggal);
-            if ($saring) $saring($q);
-            return $q->selectRaw("to_char(({$kolom})::date, 'YYYY-MM-DD') as t, count(*) as n")->groupBy('t')->pluck('n', 't');
-        };
-        $data = [
-            'nilai' => $hitung('trans_nilai', 'tanggal'),
-            'presensi' => $hitung('trans_presensi', 'tanggal'),
-            'jurnal' => $hitung('trans_jurnal', 'tanggal'),
-            'jadwal' => $hitung('trans_jadwal', 'mulai', fn($q) => $q->where('status_sesi', '!=', 'Batal')),
-            'ujian' => $hitung('ujian_sesi', 'mulai'),
-        ];
-        $konflik = [];
-        foreach ($tanggal as $t) {
-            $isi = array_filter(array_map(fn($c) => (int) ($c[$t] ?? 0), $data));
-            if ($isi) $konflik[] = ['tanggal' => $t, 'alasan' => $baru[$t], 'data' => $isi, 'menghalangi' => isset($isi['nilai']) || isset($isi['presensi'])];
-        }
+        $konflik = $this->konflik($baru);
 
         $ringkasan = $this->ringkasan($k);
         $semester = [];
@@ -342,6 +324,108 @@ class KaldikService
             'konflik' => $konflik,
             'menghalangi' => collect($konflik)->where('menghalangi', true)->values()->all(),
             'semester' => $semester,
+        ];
+    }
+
+    /**
+     * Jumlah data sekolah per tanggal (nilai, presensi, jurnal, sesi jadwal yang tidak batal, sesi ujian).
+     * $tanggal = daftar tanggal, atau [mulai, selesai] bila $rentang.
+     */
+    public function dataPada(array $tanggal, bool $rentang = false): array
+    {
+        if (!$tanggal) return [];
+        $hitung = function (string $tabel, string $kolom, ?\Closure $saring = null) use ($tanggal, $rentang) {
+            if (!Schema::hasTable($tabel)) return collect();
+            $q = DB::table($tabel);
+            $rentang ? $q->whereBetween(DB::raw("({$kolom})::date"), $tanggal) : $q->whereIn(DB::raw("({$kolom})::date"), $tanggal);
+            if ($saring) $saring($q);
+            return $q->selectRaw("to_char(({$kolom})::date, 'YYYY-MM-DD') as t, count(*) as n")->groupBy('t')->pluck('n', 't');
+        };
+        $data = [
+            'nilai' => $hitung('trans_nilai', 'tanggal'),
+            'presensi' => $hitung('trans_presensi', 'tanggal'),
+            'jurnal' => $hitung('trans_jurnal', 'tanggal'),
+            'jadwal' => $hitung('trans_jadwal', 'mulai', fn($q) => $q->where('status_sesi', '!=', 'Batal')),
+            'ujian' => $hitung('ujian_sesi', 'mulai'),
+        ];
+        $hasil = [];
+        foreach ($data as $jenis => $per) {
+            foreach ($per as $t => $n) $hasil[$t][$jenis] = (int) $n;
+        }
+        ksort($hasil);
+        return $hasil;
+    }
+
+    /** Tanggal (=> alasan) yang menjadi bukan hari sekolah → data yang sudah ada di sana; nilai/presensi menghalangi. */
+    private function konflik(array $baru): array
+    {
+        $per = $this->dataPada(array_keys($baru));
+        $konflik = [];
+        foreach ($baru as $t => $alasan) {
+            if (empty($per[$t])) continue;
+            $isi = $per[$t];
+            $konflik[] = ['tanggal' => $t, 'alasan' => $alasan, 'data' => $isi, 'menghalangi' => isset($isi['nilai']) || isset($isi['presensi'])];
+        }
+        return $konflik;
+    }
+
+    /**
+     * Pratinjau satu perubahan agenda tanpa menyimpan (geser/ubah ukuran/tambah/hapus di kalender), dibandingkan dengan
+     * salinan kerja saat ini: minggu & hari efektif per semester, minggu yang berubah, tanggal yang menjadi libur
+     * (beserta data yang sudah ada di sana) atau kembali menjadi hari sekolah.
+     * $ubah = ['id' => ?int, 'mulai', 'selesai', 'pengaruh'/'kategori'/'nama' (agenda baru), 'hapus' => bool].
+     */
+    public function simulasi(Kaldik $k, array $ubah): array
+    {
+        $k->loadMissing('agenda');
+        $sebelum = $k->agenda;
+        $id = $ubah['id'] ?? null;
+        if ($id) {
+            $sesudah = $sebelum->map(function ($g) use ($id, $ubah) {
+                if ($g->id !== $id) return $g;
+                if (!empty($ubah['hapus'])) return null;
+                $c = clone $g;
+                $c->mulai = $ubah['mulai'];
+                $c->selesai = $ubah['selesai'];
+                if (!empty($ubah['pengaruh'])) $c->pengaruh = $ubah['pengaruh'];
+                return $c;
+            })->filter()->values();
+        } else {
+            $sesudah = $sebelum->concat([new KaldikAgenda(['nama' => $ubah['nama'] ?? 'Agenda baru', 'kategori' => $ubah['kategori'] ?? 'LAINNYA',
+                'pengaruh' => $ubah['pengaruh'] ?? Kaldik::KATEGORI[$ubah['kategori'] ?? 'LAINNYA'][1], 'mulai' => $ubah['mulai'], 'selesai' => $ubah['selesai']])]);
+        }
+
+        $rA = $this->ringkasan($k, $sebelum);
+        $rB = $this->ringkasan($k, $sesudah);
+        $semester = [];
+        $minggu = [];
+        foreach (['Ganjil', 'Genap'] as $sem) {
+            $semester[$sem] = [
+                'minggu_efektif_sebelum' => $rA[$sem]['minggu_efektif'], 'minggu_efektif_sesudah' => $rB[$sem]['minggu_efektif'],
+                'hari_efektif_sebelum' => $rA[$sem]['hari_efektif'], 'hari_efektif_sesudah' => $rB[$sem]['hari_efektif'],
+                'kurang_target' => $rB[$sem]['kurang_target'],
+            ];
+            $lama = collect($rA[$sem]['minggu'])->keyBy('mulai');
+            foreach ($rB[$sem]['minggu'] as $m) {
+                $a = $lama[$m['mulai']] ?? null;
+                if ($a && ($a['efektif'] !== $m['efektif'] || $a['hari_kbm'] !== $m['hari_kbm'])) {
+                    $minggu[] = ['semester' => $sem, 'mulai' => $m['mulai'], 'efektif_sebelum' => $a['efektif'], 'efektif_sesudah' => $m['efektif'],
+                        'kbm_sebelum' => $a['hari_kbm'], 'kbm_sesudah' => $m['hari_kbm'], 'ditandai' => $m['ditandai']];
+                }
+            }
+        }
+        $lA = $this->tanggalLibur($k, $sebelum);
+        $lB = $this->tanggalLibur($k, $sesudah);
+        $baru = array_map(fn($x) => $x['nama'], array_diff_key($lB, $lA));
+        $kembali = array_map(fn($x) => $x['nama'], array_diff_key($lA, $lB));
+        $konflik = $this->konflik($baru);
+
+        return [
+            'semester' => $semester, 'minggu_berubah' => $minggu,
+            'libur_baru' => collect($baru)->map(fn($n, $t) => ['tanggal' => $t, 'nama' => $n])->values()->all(),
+            'kembali_sekolah' => collect($kembali)->map(fn($n, $t) => ['tanggal' => $t, 'nama' => $n])->values()->all(),
+            'konflik' => $konflik,
+            'menghalangi' => collect($konflik)->where('menghalangi', true)->values()->all(),
         ];
     }
 

@@ -136,6 +136,43 @@ class KaldikTest extends TestCase
         $this->assertSame(0, Kaldik::find($id)->versi);
     }
 
+    public function test_simulasi_geser_agenda_tanpa_menyimpan(): void
+    {
+        DB::table('trans_nilai')->insert(['id_nilai' => 'NIL-K2', 'id_siswa' => 'SIS-1', 'id_mapel' => 'MPL-A', 'id_periode' => 'PER-T', 'id_jenis' => 'JNS-T',
+            'id_materi' => 'MTR-T', 'id_kelas' => 'KLS-A', 'nilai' => 80, 'tanggal' => '2030-01-08', 'created_at' => now(), 'updated_at' => now()]);
+        $id = $this->drafSederhana();
+        $libur = Kaldik::find($id)->agenda()->where('kategori', 'LIBUR_SEKOLAH')->first();
+
+        // Geser libur khusus (21–23 Jan) ke 7–9 Jan: minggu 1 tinggal 2 hari, minggu 3 kembali penuh
+        $r = $this->postJson("/api/kaldik/{$id}/simulasi", ['id' => $libur->id, 'mulai' => '2030-01-07', 'selesai' => '2030-01-09'])->assertOk();
+        $this->assertSame(1, $r->json('semester.Genap.minggu_efektif_sebelum'));
+        $this->assertSame(1, $r->json('semester.Genap.minggu_efektif_sesudah'));
+        $this->assertSame(7, $r->json('semester.Genap.hari_efektif_sebelum'));
+        $this->assertSame(7, $r->json('semester.Genap.hari_efektif_sesudah'));
+        $this->assertSame(['2030-01-07', '2030-01-08', '2030-01-09'], array_column($r->json('libur_baru'), 'tanggal'));
+        $this->assertSame(['2030-01-21', '2030-01-22', '2030-01-23'], array_column($r->json('kembali_sekolah'), 'tanggal'));
+        $this->assertSame(['2030-01-08'], array_column($r->json('menghalangi'), 'tanggal'));
+        $this->assertCount(2, $r->json('minggu_berubah'));
+        // Tidak tersimpan
+        $this->assertSame('2030-01-21', $libur->fresh()->mulai->format('Y-m-d'));
+
+        // Agenda baru (asesmen) di minggu pertama: minggu itu jadi tidak efektif
+        $r = $this->postJson("/api/kaldik/{$id}/simulasi", ['kategori' => 'ASESMEN_AKHIR', 'mulai' => '2030-01-07', 'selesai' => '2030-01-11'])->assertOk();
+        $this->assertSame(0, $r->json('semester.Genap.minggu_efektif_sesudah'));
+        $this->assertSame([], $r->json('libur_baru'));
+
+        // Hapus libur: hari efektif bertambah
+        $r = $this->postJson("/api/kaldik/{$id}/simulasi", ['id' => $libur->id, 'mulai' => '2030-01-21', 'selesai' => '2030-01-23', 'hapus' => true])->assertOk();
+        $this->assertSame(10, $r->json('semester.Genap.hari_efektif_sesudah'));
+        $this->assertSame(2, $r->json('semester.Genap.minggu_efektif_sesudah'));
+
+        // Data per tanggal untuk penanda kalender; guru tidak boleh
+        $this->assertSame(1, $this->getJson("/api/kaldik/{$id}/isi-tanggal")->assertOk()->json('data.2030-01-08.nilai'));
+        $this->postJson("/api/kaldik/{$id}/simulasi", ['id' => 999999, 'mulai' => '2030-01-07', 'selesai' => '2030-01-09'])->assertNotFound();
+        Sanctum::actingAs($this->sekolah->guruA);
+        $this->getJson("/api/kaldik/{$id}/isi-tanggal")->assertForbidden();
+    }
+
     public function test_penyunting_lama_mengikuti_kaldik(): void
     {
         $id = $this->drafSederhana();

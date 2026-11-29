@@ -131,6 +131,33 @@ class KaldikController extends Controller
         return response()->json($this->kaldik->dampak(Kaldik::with('agenda')->findOrFail($id)));
     }
 
+    /** Pratinjau satu perubahan agenda (seret di kalender) tanpa menyimpan. */
+    public function simulasi(Request $request, string $id)
+    {
+        $k = Kaldik::with('agenda')->findOrFail($id);
+        [$a, $b] = $k->tahun();
+        $data = $request->validate([
+            'id' => 'nullable|integer',
+            'mulai' => "required|date_format:Y-m-d|after_or_equal:{$a}-06-01|before_or_equal:{$b}-07-31",
+            'selesai' => "required|date_format:Y-m-d|after_or_equal:mulai|before_or_equal:{$b}-07-31",
+            'pengaruh' => ['nullable', Rule::in(array_keys(Kaldik::PENGARUH))],
+            'kategori' => ['nullable', Rule::in(array_keys(Kaldik::KATEGORI))],
+            'nama' => 'nullable|string|max:150',
+            'hapus' => 'boolean',
+        ]);
+        abort_if(!empty($data['id']) && !$k->agenda->contains('id', (int) $data['id']), 404, 'Agenda tidak ditemukan di Kaldik ini.');
+        if (!empty($data['id'])) $data['id'] = (int) $data['id'];
+        return response()->json($this->kaldik->simulasi($k, $data));
+    }
+
+    /** Jumlah data (nilai, presensi, jurnal, jadwal, ujian) per tanggal di rentang Kaldik, untuk penanda di kalender. */
+    public function isiTanggal(string $id)
+    {
+        $k = Kaldik::findOrFail($id);
+        [$a, $b] = $k->tahun();
+        return response()->json(['data' => (object) $this->kaldik->dataPada(["{$a}-06-01", "{$b}-07-31"], true)]);
+    }
+
     public function tetapkan(Request $request, string $id)
     {
         $data = $request->validate([
