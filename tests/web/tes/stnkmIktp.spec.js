@@ -60,8 +60,11 @@ test("Input Nilai: poin S-T-N-K-M diisi per indikator, nilai dan poin materi dir
   await pilih(selectBerlabel(page, "Mata Pelajaran"), "Matematika");
   await pilih(selectBerlabel(page, "Jenis Penilaian"), "Ulangan");
   await pilih(selectBerlabel(page, "Materi"), "Pecahan Sederhana");
-  await page.locator("input[type=date]").first().fill("2026-10-20");
-  await expect(page.getByLabel("Poin T indikator 1 Abner Kogoya")).toHaveValue("70");
+  // Memilih materi bisa mengatur ulang tanggal setelah diisi: isi ulang sampai lembar 20 Okt yang termuat
+  await expect(async () => {
+    await page.locator("input[type=date]").first().fill("2026-10-20");
+    await expect(page.getByLabel("Poin T indikator 1 Abner Kogoya")).toHaveValue("70", { timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator disimpan, Rata-rata yang beda diperingatkan", async ({ page, masuk }) => {
