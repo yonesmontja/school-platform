@@ -557,10 +557,13 @@ export default function MasterMateriPage() {
         onExportCSV={handleExportCSV}
         onExportPDF={handleExportPDF}
         saringan={
+          <div className="d-flex gap-2">
+          <a href="/dashboard/iktp" className="btn btn-sm btn-outline-primary text-nowrap" data-buka-iktp><i className="bi bi-list-check me-1"></i>IKTP & Ketuntasan</a>
           <select className="form-select form-select-sm border-primary" aria-label="Saring penilaian" data-saring-penilaian
             value={saringPenilaian} onChange={(e) => setSaringPenilaian(e.target.value)}>
             {SARINGAN_PENILAIAN.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
           </select>
+          </div>
         }
       />
 

@@ -109,7 +109,12 @@ class MapelGabungan
         $indAda = DB::table('master_indikator')->where('id_materi', $idSalinan)->whereNotNull('id_indikator_sumber')->pluck('id_indikator', 'id_indikator_sumber');
         $petaInd = $indAda->all();
         foreach (DB::table('master_indikator')->where('id_materi', $idMateri)->orderBy('urutan')->get() as $i) {
-            if (isset($petaInd[$i->id_indikator])) continue;
+            if (isset($petaInd[$i->id_indikator])) {
+                // Deskripsi salinan selalu mengikuti indikator asal
+                DB::table('master_indikator')->where('id_indikator', $petaInd[$i->id_indikator])->where('deskripsi', '!=', $i->deskripsi)
+                    ->update(['deskripsi' => $i->deskripsi, 'deskripsi_diubah_pada' => $kini, 'updated_at' => $kini]);
+                continue;
+            }
             $baru = 'IND-' . Str::upper(Str::random(8));
             DB::table('master_indikator')->insert([
                 'id_indikator' => $baru, 'id_materi' => $idSalinan, 'id_indikator_sumber' => $i->id_indikator,

@@ -96,8 +96,11 @@ export const mapelBerlaku = (namaMapel, agama, tingkat) => {
 // DESKRIPSI CAPAIAN DARI INDIKATOR (IKTP)
 // =========================================================================
 // "Peserta didik dapat membandingkan pecahan" → "membandingkan pecahan", agar enak dibaca di dalam kalimat
-const frasaIndikator = (teks) => {
-  const t = String(teks || "").trim().replace(/[.;]+$/, "").replace(/^(peserta didik|siswa|murid|ananda)\s+(dapat|mampu|bisa)\s+/i, "");
+// Awalan nomor yang ditulis guru ("Indikator 18 - ...") dibuang agar tidak terbaca "dalam indikator 18" di rapor
+export const frasaIndikator = (teks) => {
+  const asli = String(teks || "").trim();
+  const tanpaNomor = asli.replace(/^(indikator|iktp)\s*(ke\s*-?\s*)?\d+\s*[-–—:.)]*\s*/i, "");
+  const t = (tanpaNomor || asli).replace(/[.;]+$/, "").replace(/^(peserta didik|siswa|murid|ananda)\s+(dapat|mampu|bisa)\s+/i, "");
   return t.charAt(0).toLowerCase() + t.slice(1);
 };
 // "serta", bukan "dan": deskripsi indikator sendiri sering memuat kata "dan"

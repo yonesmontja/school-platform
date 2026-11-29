@@ -28,9 +28,11 @@ class RaporTerbit
             ->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))
             ->toBase()->orderBy('id_nilai')->get(['id_nilai', 'id_siswa', 'id_mapel', 'tipe_nilai', 'nilai', 'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M']))
             ->groupBy('id_siswa');
+        // Deskripsi IKTP ikut sidik hanya bila pernah diubah setelah dibuat (deskripsi_diubah_pada), agar sidik lama tetap sama
         $indikator = DB::table('trans_nilai_indikator as ni')->join('trans_nilai as n', 'n.id_nilai', '=', 'ni.id_nilai')
+            ->leftJoin('master_indikator as mi', 'mi.id_indikator', '=', 'ni.id_indikator')
             ->where('n.id_periode', $idPeriode)->whereIn('n.id_siswa', $idSiswa)->orderBy('ni.id')
-            ->get(['n.id_siswa', 'ni.id_nilai', 'ni.id_indikator', 'ni.nilai'])->groupBy('id_siswa');
+            ->get(['n.id_siswa', 'ni.id_nilai', 'ni.id_indikator', 'ni.nilai', 'mi.deskripsi', 'mi.deskripsi_diubah_pada'])->groupBy('id_siswa');
         $presensi = TransPresensi::where('id_periode', $idPeriode)->whereIn('id_siswa', $idSiswa)->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))
             ->selectRaw('id_siswa, status_kehadiran, count(*) as n')->groupBy('id_siswa', 'status_kehadiran')->orderBy('status_kehadiran')->toBase()->get()->groupBy('id_siswa');
         $catatan = TransCatatanWali::where('id_periode', $idPeriode)->whereIn('id_siswa', $idSiswa)->pluck('catatan_final', 'id_siswa');
@@ -50,7 +52,7 @@ class RaporTerbit
         foreach ($idSiswa as $id) {
             $efektif = collect($nilai->get($id, []))->pluck('id_nilai')->flip();
             $hasil[$id] = hash('sha256', json_encode([
-                'i' => collect($indikator->get($id, []))->filter(fn($r) => $efektif->has($r->id_nilai))->map(fn($r) => [$r->id_nilai, $r->id_indikator, (float) $r->nilai])->values(),
+                'i' => collect($indikator->get($id, []))->filter(fn($r) => $efektif->has($r->id_nilai))->map(fn($r) => $r->deskripsi_diubah_pada ? [$r->id_nilai, $r->id_indikator, (float) $r->nilai, $r->deskripsi] : [$r->id_nilai, $r->id_indikator, (float) $r->nilai])->values(),
                 'n' => collect($nilai->get($id, []))->map(fn($r) => [$r->id_nilai, $r->id_mapel, $r->tipe_nilai, (float) $r->nilai, (float) $r->poin_S, (float) $r->poin_T, (float) $r->poin_N, (float) $r->poin_K, (float) $r->poin_M])->values(),
                 'p' => collect($presensi->get($id, []))->map(fn($r) => [$r->status_kehadiran, (int) $r->n])->values(),
                 'c' => $catatan[$id] ?? null,

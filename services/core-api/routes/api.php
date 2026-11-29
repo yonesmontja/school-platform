@@ -447,6 +447,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/materi/by-context', [MateriController::class, 'byContext']);
         Route::get('/materi', [MateriController::class, 'index']);
         Route::get('/indikator', [IndikatorController::class, 'index']);
+        Route::get('/iktp/peta', [\App\Http\Controllers\Api\IktpController::class, 'peta']);
 
         // Nilai: guru dibatasi ke mapel yang diampu (dicek di controller)
         Route::prefix('nilai')->group(function () {
@@ -779,6 +780,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/materi/asisten-ai', [MateriController::class, 'asistenAI'])->middleware('throttle:20,1');
         Route::post('/indikator', [IndikatorController::class, 'store']);
         Route::put('/indikator/{indikator}', [IndikatorController::class, 'update']);
+        Route::post('/iktp/rapikan', [\App\Http\Controllers\Api\IktpController::class, 'rapikan']);
     });
 
     // ===== PENGELOLA AKADEMIK (ADMIN & KEPSEK) =====

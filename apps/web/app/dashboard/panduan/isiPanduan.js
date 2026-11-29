@@ -118,6 +118,24 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "iktp", kelompok: "guru", judul: "IKTP & peta ketuntasan", icon: "bi-list-check",
+    href: "/dashboard/iktp",
+    langkah: [
+      "Buka Perencanaan Ajar → IKTP & Ketuntasan (atau tombol IKTP & Ketuntasan di halaman Materi). Pilih Semester, Kelas, dan bila perlu satu Mapel.",
+      "Tab Daftar IKTP menampilkan semua IKTP per materi, yang sudah maupun belum dinilai: nomor, deskripsi, pratinjau kalimat di rapor (\"… dalam …\"), berapa siswa yang sudah dinilai, rata-rata, dan berapa yang tuntas (nilai ≥ KKM mapel).",
+      "Tekan ikon pensil untuk mengubah deskripsi (admin, kepala sekolah, atau guru pengampu mapel itu). Pratinjau kalimat rapor ikut berubah saat Anda mengetik.",
+      "Deskripsi yang diawali nomor (mis. \"Indikator 18 - …\") bertanda dan bisa dirapikan sekaligus dengan tombol Rapikan nomor: tinjau daftar sebelum–sesudah, lalu tekan Ya, rapikan. IKTP yang hanya berisi nomor (mis. \"Indikator 1\") perlu diisi manual.",
+      "Tab Peta ketuntasan: baris siswa, kolom IKTP per materi. Hijau = tuntas, merah = belum tuntas, · = belum dinilai; baris bawah memuat % tuntas dan rata-rata per IKTP. IKTP yang tuntasnya di bawah 50% berwarna merah sebagai kandidat pembelajaran ulang.",
+      "Tekan PDF atau Excel untuk mengekspor tab yang sedang dibuka, lengkap dengan kop sekolah dan tanda tangan kepala sekolah serta wali kelas.",
+    ],
+    tips: [
+      "Nilai terikat ke IKTP-nya, bukan ke teks: mengubah atau merapikan deskripsi tidak mengubah nilai siswa. Rapor yang sudah terbit dan memakai IKTP itu bertanda berubah dan perlu diterbitkan ulang agar teks deskripsinya sesuai.",
+      "Nilai IKTP siswa di peta sama dengan yang dipakai rapor: nilai remedial terbaru bila ada, selain itu rata-rata nilai reguler; asesmen diagnostik tidak dihitung.",
+      "IKTP terikat ke materi, dan materi ke semester, jadi IKTP semester lama tidak tercampur saat tahun ajaran berganti. Semester yang sudah tetap (terkunci atau lewat batas) hanya bisa diubah admin dengan alasan yang tercatat di Log Aktivitas; rapor semester itu tetap memakai arsip rapor resmi.",
+      "IKTP mapel gabungan (mis. PJOK) adalah salinan dari mapel asal dan selalu mengikuti deskripsi asalnya; ubah di mapel asal.",
+    ],
+  },
+  {
     id: "nilai", kelompok: "guru", judul: "Input nilai per indikator", icon: "bi-pencil-square",
     href: "/dashboard/nilai",
     gambar: "/panduan/nilai.jpg",

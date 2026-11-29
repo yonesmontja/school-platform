@@ -149,6 +149,7 @@ class MateriController extends Controller
     private function simpanIndikator(Request $request, MasterMateri $materi): void
     {
         if (!$request->has('indikator')) return;
+        $tertutup = \App\Services\IktpService::alasanTertutup($materi);
 
         foreach (array_values($request->input('indikator', [])) as $i => $item) {
             $data = ['deskripsi' => trim($item['deskripsi']), 'urutan' => $i + 1, 'aktif' => (bool) ($item['aktif'] ?? true)];
@@ -157,6 +158,12 @@ class MateriController extends Controller
                 : null;
 
             if ($lama) {
+                // Salinan mapel gabungan mengikuti deskripsi asalnya
+                if ($lama->salinan()) unset($data['deskripsi']);
+                // Semester yang sudah tetap: deskripsi hanya diubah lewat halaman IKTP (admin, dengan alasan)
+                if ($tertutup && isset($data['deskripsi']) && $data['deskripsi'] !== $lama->deskripsi) {
+                    abort(423, $tertutup . ' Deskripsi IKTP hanya bisa diubah admin lewat halaman IKTP & Ketuntasan dengan alasan.');
+                }
                 $lama->update($data);
             } else {
                 MasterIndikator::create($data + [
