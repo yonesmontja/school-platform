@@ -15,6 +15,7 @@ import { eksporErapor } from "@/components/rapor/eksporErapor";
 import PenjelasanDeskripsi from "@/components/rapor/PenjelasanDeskripsi";
 import PenerbitanRapor from "@/components/rapor/PenerbitanRapor";
 import LegerKelas from "@/components/rapor/LegerKelas";
+import RekapPenilaian from "@/components/rapor/RekapPenilaian";
 import PengaturanSemester from "@/components/rapor/PengaturanSemester";
 
 // Modal sederhana berbasis state agar tidak bergantung pada JS Bootstrap
@@ -425,12 +426,19 @@ export default function CetakRaporPage() {
         <ul className="nav nav-tabs mb-3" role="tablist">
           <li className="nav-item"><button type="button" role="tab" aria-selected={tampilan === "siswa"} className={`nav-link ${tampilan === "siswa" ? "active" : ""}`} onClick={() => setTampilan("siswa")}><i className="bi bi-person-vcard me-1" aria-hidden="true"></i>Rapor per siswa</button></li>
           <li className="nav-item"><button type="button" role="tab" aria-selected={tampilan === "leger"} data-tab-leger className={`nav-link ${tampilan === "leger" ? "active" : ""}`} onClick={() => setTampilan("leger")}><i className="bi bi-table me-1" aria-hidden="true"></i>Leger kelas</button></li>
+          <li className="nav-item"><button type="button" role="tab" aria-selected={tampilan === "penilaian"} data-tab-penilaian className={`nav-link ${tampilan === "penilaian" ? "active" : ""}`} onClick={() => setTampilan("penilaian")}><i className="bi bi-ui-checks-grid me-1" aria-hidden="true"></i>Penilaian</button></li>
         </ul>
       )}
       {data && tampilan === "leger" && (
         <div className="mb-3">
           <LegerKelas data={data} modeKalkulasi={modeKalkulasi} bobot={bobot} statusTerbit={statusTerbit} ambilRapor={modeArsip ? ambilArsip : null}
             onPilihSiswa={(id) => { setFilters((f) => ({ ...f, id_siswa: id })); setTampilan("siswa"); }} />
+        </div>
+      )}
+
+      {data && tampilan === "penilaian" && (
+        <div className="mb-3">
+          <RekapPenilaian data={data} onPilihSiswa={(id) => { setFilters((f) => ({ ...f, id_siswa: id })); setTampilan("siswa"); }} />
         </div>
       )}
 
@@ -481,7 +489,7 @@ export default function CetakRaporPage() {
       )}
 
       {/* PRATINJAU */}
-      {data && tampilan === "leger" ? null : !filters.id_kelas || !filters.id_periode || !filters.id_siswa ? (
+      {data && tampilan !== "siswa" ? null : !filters.id_kelas || !filters.id_periode || !filters.id_siswa ? (
         <div className="card shadow-sm"><div className="card-body text-center py-5 text-muted">
           <i className="bi bi-book display-5 text-primary opacity-50"></i>
           <h5 className="fw-semibold mt-3">Pilih Periode, Kelas, dan Peserta Didik untuk menampilkan pratinjau rapor</h5>

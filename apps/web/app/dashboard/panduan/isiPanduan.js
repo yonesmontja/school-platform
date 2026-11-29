@@ -593,6 +593,21 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "rekap-penilaian", kelompok: "wali", judul: "Kelengkapan penilaian siswa satu kelas", icon: "bi-ui-checks-grid",
+    href: "/dashboard/rapor",
+    langkah: [
+      "Buka Rapor, pilih periode dan kelas, lalu buka tab Penilaian (di sebelah Leger kelas).",
+      "Kolom dikelompokkan per mapel, lalu per jenis penilaian yang benar-benar dipakai di kelas itu (mis. Proses/Harian, Latihan, UTS/PTS, UAS/PAS), lengkap dengan jumlah lembarnya. Satu lembar = mapel + jenis + materi + tanggal.",
+      "Isi sel n/m berarti siswa sudah dinilai di n dari m lembar yang diadakan di kelas. Kuning = sebagian, merah = belum sama sekali. Arahkan kursor ke sel untuk melihat tanggal dan materi lembar yang belum dinilai. Kolom Total dan % merangkum semua mapel; baris bawah menunjukkan berapa siswa yang lengkap per kolom.",
+      "Saring satu mapel, nyalakan Hanya yang belum lengkap, atau ganti ke Rata-rata untuk melihat rata-rata nilai siswa per jenis penilaian. Tekan PDF atau Excel untuk mengekspor tampilan yang sedang dipilih.",
+    ],
+    tips: [
+      "Yang dihitung hanya nilai reguler; nilai remedial tidak dihitung sebagai lembar, tetapi jumlahnya tampil sebagai tanda remed di samping nama siswa.",
+      "Mapel agama digabung menjadi satu kolom dan hanya dihitung dari mapel agama siswa itu; tanda – berarti mapel tidak berlaku bagi siswa tersebut.",
+      "Siswa yang belum dinilai bisa langsung dinilai di Input Nilai (pilih tanggal dan materi lembarnya), atau lewat Import Excel pada lembar yang sama.",
+    ],
+  },
+  {
     id: "portofolio", kelompok: "wali", judul: "E-portofolio karya siswa", icon: "bi-images",
     href: "/dashboard/portofolio",
     langkah: [

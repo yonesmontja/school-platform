@@ -45,6 +45,47 @@ class RaporController extends Controller
     }
 
     /**
+     * Rekap kelengkapan penilaian satu kelas (tab Penilaian di Pusat Rapor): setiap nilai reguler siswa rombel
+     * beserta mapel, jenis penilaian, materi, dan tanggalnya. Satu lembar = mapel + jenis + materi + tanggal;
+     * frontend membandingkan lembar yang dimiliki siswa dengan lembar yang diadakan di kelas.
+     */
+    public function rekapPenilaian(Request $request)
+    {
+        $request->validate([
+            'id_kelas' => 'required|exists:classes,id_kelas',
+            'id_periode' => 'required|exists:master_periode,id_periode',
+        ]);
+        if (!$request->user()->bolehKelolaKelas($request->id_kelas)) {
+            return response()->json(['message' => 'Rekap penilaian hanya dapat dibuka oleh wali kelas, kepala sekolah, atau admin.'], 403);
+        }
+        $idSiswa = RiwayatRombel::anggota($request->id_kelas, $request->id_periode)->pluck('id_siswa');
+
+        $nilai = DB::table('trans_nilai as n')
+            ->leftJoin('master_materi as m', 'm.id_materi', '=', 'n.id_materi')
+            ->where('n.id_kelas', $request->id_kelas)->where('n.id_periode', $request->id_periode)
+            ->whereIn('n.id_siswa', $idSiswa)->where('n.tipe_nilai', 'NORMAL')
+            ->orderBy('n.tanggal')
+            ->get(['n.id_siswa', 'n.id_mapel', 'n.id_jenis', 'n.id_materi', 'm.nama_materi', 'n.tanggal', 'n.nilai']);
+        $remedial = DB::table('trans_nilai')
+            ->where('id_kelas', $request->id_kelas)->where('id_periode', $request->id_periode)
+            ->whereIn('id_siswa', $idSiswa)->where('tipe_nilai', 'REMEDIAL')
+            ->groupBy('id_siswa', 'id_mapel')->selectRaw('id_siswa, id_mapel, count(*) as jumlah')->get();
+
+        return response()->json([
+            'nilai' => $nilai->map(fn($r) => [
+                'id_siswa' => $r->id_siswa, 'id_mapel' => $r->id_mapel, 'id_jenis' => $r->id_jenis, 'id_materi' => $r->id_materi,
+                'nama_materi' => $r->nama_materi, 'tanggal' => substr((string) $r->tanggal, 0, 10), 'nilai' => (float) $r->nilai,
+            ]),
+            'remedial' => $remedial,
+            // Jenis penilaian yang dipakai, berurutan diagnostik → formatif → sumatif
+            'jenis' => DB::table('master_mbk')->whereIn('id_jenis', $nilai->pluck('id_jenis')->unique())
+                ->orderByRaw("case jenis_asesmen when 'DIAGNOSTIK' then 0 when 'FORMATIF' then 1 when 'SUMATIF' then 2 else 3 end")
+                ->orderBy('kategori_penilaian')
+                ->get(['id_jenis', 'kategori_penilaian', 'jenis_asesmen']),
+        ]);
+    }
+
+    /**
      * Data rapor satu kelas & periode. Bila $hanyaSiswa diisi (portal siswa/ortu), data dibatasi
      * pada siswa tersebut agar data siswa lain tidak ikut terkirim.
      */

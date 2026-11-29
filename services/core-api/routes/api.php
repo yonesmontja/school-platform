@@ -526,6 +526,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         });
         Route::prefix('rapor')->group(function () {
             Route::get('/data', [RaporController::class, 'data']);
+            Route::get('/rekap-penilaian', [RaporController::class, 'rekapPenilaian']);
             // Pengaturan rapor resmi per semester (tanggal, kalkulasi, kokurikuler); ditetapkan kepsek/admin (dicek di controller)
             Route::get('/pengaturan', [\App\Http\Controllers\Api\PengaturanRaporController::class, 'show']);
             Route::put('/pengaturan/{idPeriode}', [\App\Http\Controllers\Api\PengaturanRaporController::class, 'simpan']);
