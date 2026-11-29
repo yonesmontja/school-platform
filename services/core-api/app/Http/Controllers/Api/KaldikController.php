@@ -174,6 +174,37 @@ class KaldikController extends Controller
         ]);
     }
 
+    /**
+     * Data dokumen resmi Kaldik untuk ekspor PDF/XLSX/PNG: salinan kerja, atau versi yang ditetapkan (?versi=n) dengan
+     * kepala sekolah penetap yang dibekukan saat itu. Ringkasan minggu dihitung dengan aturan yang sama dengan Promes.
+     */
+    public function ekspor(Request $request, string $id)
+    {
+        $k = Kaldik::with('agenda')->findOrFail($id);
+        $v = $request->filled('versi') ? KaldikVersi::where('id_kaldik', $id)->where('versi', (int) $request->query('versi'))->firstOrFail() : null;
+        $sumber = $v ? $this->kaldik->dariVersi($v) : $k;
+        $agenda = $sumber->agenda->sortBy(fn($g) => $g->mulai->format('Y-m-d') . $g->selesai->format('Y-m-d'))->values();
+        $f = fn($d) => $d instanceof Carbon ? $d->format('Y-m-d') : ($d ? Carbon::parse($d)->format('Y-m-d') : null);
+        return response()->json([
+            'kaldik' => [
+                'id_kaldik' => $k->id_kaldik, 'tahun_ajaran' => $k->tahun_ajaran,
+                'ganjil_mulai' => $f($sumber->ganjil_mulai), 'ganjil_selesai' => $f($sumber->ganjil_selesai),
+                'genap_mulai' => $f($sumber->genap_mulai), 'genap_selesai' => $f($sumber->genap_selesai),
+                'hari_sekolah' => $sumber->hari_sekolah ?: [1, 2, 3, 4, 5], 'target_minggu' => $sumber->target_minggu,
+                'rujukan' => $sumber->rujukan, 'catatan' => $sumber->catatan,
+            ],
+            'agenda' => $agenda->map(fn($g) => [
+                'nama' => $g->nama, 'kategori' => $g->kategori, 'pengaruh' => $g->pengaruh, 'sumber' => $g->sumber,
+                'mulai' => $f($g->mulai), 'selesai' => $f($g->selesai), 'perlu_cek' => (bool) $g->perlu_cek, 'warna' => $g->warna, 'keterangan' => $g->keterangan,
+            ])->all(),
+            'ringkasan' => $this->kaldik->ringkasan($sumber, $sumber->agenda),
+            'status' => $v ? 'DITETAPKAN' : $k->status,
+            'versi' => $v?->only(['versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan']),
+            'versi_berlaku' => $k->versi,
+            'kategori' => collect(Kaldik::KATEGORI)->map(fn($x, $id) => ['label' => $x[0], 'warna' => $x[2]])->all(),
+        ]);
+    }
+
     public function versi(string $id, int $versi)
     {
         return response()->json(['data' => KaldikVersi::where('id_kaldik', $id)->where('versi', $versi)->firstOrFail()]);

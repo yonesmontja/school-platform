@@ -124,6 +124,45 @@ export default function KaldikPage() {
     try { await minta("DELETE", `/kaldik/${k.id_kaldik}`); setIsi(null); await muatRef(); } catch (e) { Swal.fire("Gagal", e.message, "error"); }
   };
 
+  // Ekspor dokumen resmi: versi yang berlaku (penetap dibekukan) atau salinan kerja (draf, bertanda air)
+  const ekspor = async () => {
+    const adaVersi = k.versi > 0;
+    const pilihSumber = adaVersi && k.status !== "DITETAPKAN";
+    const r = await Swal.fire({
+      title: `Ekspor Kaldik ${k.tahun_ajaran}`, width: 560,
+      html: `<div class="text-start small">
+        <label class="form-label mb-1" for="ekFormat">Format</label>
+        <select id="ekFormat" class="form-select mb-2">
+          <option value="pdf">PDF: dokumen resmi (kalender 12 bulan, rekap, agenda, penetapan)</option>
+          <option value="xlsx">XLSX: lembar Kalender, Rekap Minggu Efektif, Agenda</option>
+          <option value="png">PNG: satu gambar (untuk dibagikan / ditempel)</option>
+        </select>
+        ${pilihSumber ? `<label class="form-label mb-1" for="ekSumber">Isi</label>
+          <select id="ekSumber" class="form-select mb-2"><option value="${k.versi}">Versi ${k.versi} yang berlaku (resmi)</option><option value="">Salinan kerja dengan perubahan terbaru (draf, bertanda air)</option></select>`
+          : `<p class="mb-2 text-muted">${adaVersi ? `Versi ${k.versi} yang berlaku, dengan tanda tangan kepala sekolah penetap.` : "Kaldik belum ditetapkan: berkas diberi tanda air DRAF dan tanpa tanda tangan."}</p>`}
+        <label class="form-label mb-1" for="ekKertas">Kertas (PDF/XLSX, lanskap)</label>
+        <select id="ekKertas" class="form-select"><option value="a4">A4</option><option value="f4">F4 / Folio</option></select>
+      </div>`,
+      showCancelButton: true, confirmButtonText: "Unduh", cancelButtonText: "Batal", focusConfirm: false,
+      preConfirm: () => ({
+        format: document.getElementById("ekFormat").value,
+        versi: pilihSumber ? document.getElementById("ekSumber").value || null : adaVersi ? k.versi : null,
+        kertas: document.getElementById("ekKertas").value,
+      }),
+    });
+    if (!r.isConfirmed) return;
+    Swal.fire({ title: "Menyiapkan berkas…", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    try {
+      const m = await import("@/components/kaldik/eksporKaldik");
+      const e = await m.siapkanEkspor(k.id_kaldik, r.value.versi);
+      if (r.value.format === "pdf") await m.unduhPdfKaldik(e, { kertas: r.value.kertas });
+      else if (r.value.format === "xlsx") await m.unduhXlsxKaldik(e, { kertas: r.value.kertas });
+      else await m.unduhPngKaldik(e);
+      Swal.close();
+      toast("Berkas Kaldik diunduh.");
+    } catch (er) { Swal.fire("Gagal mengekspor", er.message, "error"); }
+  };
+
   const tetapkan = async () => {
     let d;
     try { d = await minta("GET", `/kaldik/${k.id_kaldik}/dampak`); } catch (e) { Swal.fire("Gagal", e.message, "error"); return; }
@@ -169,6 +208,7 @@ export default function KaldikPage() {
           <h3 className="fw-bold text-primary mb-1"><i className="bi bi-calendar2-range me-2"></i>Kalender Akademik</h3>
           <p className="text-muted small mb-0">Ditetapkan kepala sekolah. Setelah ditetapkan, tanggal semester, minggu efektif, hari libur, dan hari sekolah dipakai Jadwal, Presensi, Nilai, Jurnal, Sesi Ujian, dan Prota/Promes.</p>
         </div>
+        {k && kaldikTahun && <button type="button" className="btn btn-outline-primary" onClick={ekspor} data-kaldik-ekspor><i className="bi bi-download me-1"></i>Ekspor</button>}
         <select className="form-select w-auto" aria-label="Tahun ajaran" value={tahun} onChange={(e) => setTahun(e.target.value)} data-kaldik-tahun>
           {daftarTahun.map((t) => <option key={t} value={t}>{t}{ref?.data.find((x) => x.tahun_ajaran === t) ? "" : " (belum ada)"}</option>)}
         </select>

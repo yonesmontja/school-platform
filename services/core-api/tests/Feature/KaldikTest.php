@@ -173,6 +173,44 @@ class KaldikTest extends TestCase
         $this->getJson("/api/kaldik/{$id}/isi-tanggal")->assertForbidden();
     }
 
+    public function test_ekspor_salinan_kerja_dan_versi_dengan_penetap_beku(): void
+    {
+        \App\Models\SchoolSetting::query()->delete();
+        \App\Models\SchoolSetting::create(['nama_sekolah' => 'SD Uji', 'nama_kepsek' => 'Kepsek Lama', 'nip_kepsek' => '197001012000011001', 'tampilkan_nip' => true]);
+        $id = $this->drafSederhana();
+
+        // Salinan kerja (draf): ringkasan, agenda urut tanggal, belum ada versi
+        $d = $this->getJson("/api/kaldik/{$id}/ekspor")->assertOk();
+        $this->assertSame('DRAF', $d->json('status'));
+        $this->assertNull($d->json('versi'));
+        $this->assertSame(['Asesmen sumatif', 'Libur khusus'], array_column($d->json('agenda'), 'nama'));
+        $this->assertSame(1, $d->json('ringkasan.Genap.minggu_efektif'));
+        $this->assertSame('2030-01-07', $d->json('kaldik.genap_mulai'));
+
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", ['nomor_sk' => 'SK-1'])->assertOk();
+
+        // Kepala sekolah berganti dan salinan kerja direvisi: versi 1 tetap memakai penetap & isi saat itu
+        \App\Models\SchoolSetting::first()->update(['nama_kepsek' => 'Kepsek Baru']);
+        $libur = Kaldik::find($id)->agenda()->where('kategori', 'LIBUR_SEKOLAH')->first();
+        $this->deleteJson("/api/kaldik-agenda/{$libur->id}")->assertOk();
+
+        Sanctum::actingAs($this->sekolah->guruA); // semua akun boleh mengunduh Kaldik
+        $v = $this->getJson("/api/kaldik/{$id}/ekspor?versi=1")->assertOk();
+        $this->assertSame('DITETAPKAN', $v->json('status'));
+        $this->assertSame('Kepsek Lama', $v->json('versi.penetap.nama'));
+        $this->assertSame('197001012000011001', $v->json('versi.penetap.nip'));
+        $this->assertSame('SK-1', $v->json('versi.nomor_sk'));
+        $this->assertCount(2, $v->json('agenda'));
+        $this->assertSame(1, $v->json('ringkasan.Genap.minggu_efektif'));
+
+        $w = $this->getJson("/api/kaldik/{$id}/ekspor")->assertOk();
+        $this->assertSame('DIUBAH', $w->json('status'));
+        $this->assertCount(1, $w->json('agenda'));
+        $this->assertSame(1, $w->json('versi_berlaku'));
+        $this->getJson("/api/kaldik/{$id}/ekspor?versi=9")->assertNotFound();
+    }
+
     public function test_penyunting_lama_mengikuti_kaldik(): void
     {
         $id = $this->drafSederhana();

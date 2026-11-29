@@ -124,7 +124,7 @@ function htmlLembar(data, o, sek) {
 }
 
 /** HTML → SVG foreignObject → kanvas → PNG (gambar sudah berupa data URL, jadi kanvas tidak tercemar). */
-async function htmlKePng(html, gaya, skala = 2) {
+export async function htmlKePng(html, gaya, skala = 2) {
   const wadah = document.createElement("div");
   wadah.style.cssText = "position:fixed;left:-10000px;top:0;";
   wadah.innerHTML = `<style>${gaya}</style>${html}`;
@@ -137,7 +137,7 @@ async function htmlKePng(html, gaya, skala = 2) {
   const xhtml = new XMLSerializer().serializeToString(wadah);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
   const img = new Image();
-  await new Promise((ok, gagal) => { img.onload = ok; img.onerror = () => gagal(new Error("Gambar jadwal tidak bisa dibuat.")); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; });
+  await new Promise((ok, gagal) => { img.onload = ok; img.onerror = () => gagal(new Error("Gambar tidak bisa dibuat.")); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; });
   const kanvas = document.createElement("canvas");
   kanvas.width = w * skala; kanvas.height = h * skala;
   const ctx = kanvas.getContext("2d");

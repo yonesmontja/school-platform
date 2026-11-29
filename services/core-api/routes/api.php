@@ -160,6 +160,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
     Route::get('/kaldik', [\App\Http\Controllers\Api\KaldikController::class, 'index']);
     Route::get('/kaldik/{id}', [\App\Http\Controllers\Api\KaldikController::class, 'show']);
     Route::get('/kaldik/{id}/versi/{versi}', [\App\Http\Controllers\Api\KaldikController::class, 'versi'])->whereNumber('versi');
+    Route::get('/kaldik/{id}/ekspor', [\App\Http\Controllers\Api\KaldikController::class, 'ekspor']);
     Route::middleware('role:admin,kepsek')->controller(\App\Http\Controllers\Api\KaldikController::class)->group(function () {
         Route::post('/kaldik', 'store');
         Route::put('/kaldik/{id}', 'update');

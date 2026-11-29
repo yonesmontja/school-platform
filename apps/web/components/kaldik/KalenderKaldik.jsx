@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
+import { HARI_PENDEK, NAMA_BULAN, daftarBulan, geserHari, hariBulan, petaKaldik, rekapBulan, selisih, senin, t10, tglPanjang, tglPendek, rentang } from "./hariKaldik";
 
 // Kalender Akademik Tahap B: tampilan Tahun (12 bulan) dan Bulan (agenda sebagai batang per pekan) dengan seret-lepas.
 // - Seret batang agenda: geser tanggalnya; seret ujung kiri/kanan: ubah tanggal mulai/selesai.
@@ -9,33 +10,9 @@ import { minta } from "@/components/banksoal/api";
 // - Selama menyeret, dampaknya dihitung server (tanpa menyimpan): minggu & hari efektif, tanggal yang menjadi libur
 //   beserta data yang sudah ada di sana. Saat dilepas, perubahan dikonfirmasi lalu disimpan ke salinan kerja (bisa diurungkan).
 
-const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-const HARI_PENDEK = ["Sn", "Sl", "Rb", "Km", "Jm", "Sb", "Mg"];
 const JENIS_DATA = { nilai: "nilai", presensi: "presensi", jurnal: "jurnal", jadwal: "sesi jadwal", ujian: "sesi ujian" };
-
-const keD = (s) => new Date(`${String(s).slice(0, 10)}T00:00:00Z`);
-const iso = (d) => d.toISOString().slice(0, 10);
-const geserHari = (s, n) => { const d = keD(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-const selisih = (a, b) => Math.round((keD(b) - keD(a)) / 864e5);
-const hariIso = (s) => keD(s).getUTCDay() || 7;
-const senin = (s) => geserHari(s, 1 - hariIso(s));
-const t10 = (s) => String(s || "").slice(0, 10);
-const tglPanjang = (s) => keD(s).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const tglPendek = (s) => keD(s).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
-const rentang = (a, b) => (a === b ? tglPendek(a) : `${tglPendek(a)} – ${tglPendek(b)}`);
 const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const ringkasData = (d) => Object.entries(d || {}).map(([j, n]) => `${n} ${JENIS_DATA[j] || j}`).join(", ");
-
-/** Daftar bulan "YYYY-MM" dari Juni tahun pertama sampai Juli tahun kedua (rentang tanggal agenda yang sah). */
-function daftarBulan(tahunAjaran) {
-  const a = Number(String(tahunAjaran).slice(0, 4));
-  const hasil = [];
-  for (let i = 0; i < 14; i++) {
-    const m = 5 + i; // Juni = indeks 5
-    hasil.push(`${a + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`);
-  }
-  return hasil;
-}
 
 export default function KalenderKaldik({ k, ringkasan, kategori, bolehUbah, saring, tampilan, onTampilan, onUbahAgenda, onAgendaBaru, onTersimpan }) {
   const [isiTanggal, setIsiTanggal] = useState({});
@@ -56,10 +33,6 @@ export default function KalenderKaldik({ k, ringkasan, kategori, bolehUbah, sari
   }, [k.id_kaldik, bolehUbah]);
   useEffect(() => { muatIsi(); }, [muatIsi]);
 
-  const hari = useMemo(() => (k.hari_sekolah || [1, 2, 3, 4, 5]).map(Number), [k.hari_sekolah]);
-  const sem = useMemo(() => [["Ganjil", t10(k.ganjil_mulai), t10(k.ganjil_selesai)], ["Genap", t10(k.genap_mulai), t10(k.genap_selesai)]], [k]);
-  const semesterPada = useCallback((t) => sem.find(([, a, b]) => a && t >= a && t <= b)?.[0] || null, [sem]);
-
   // Agenda sebagaimana tampak saat ini (selama menyeret, agenda yang diseret memakai rentang barunya)
   const agendaTampak = useMemo(() => {
     let a = (k.agenda || []).map((g) => ({ ...g, mulai: t10(g.mulai), selesai: t10(g.selesai) }));
@@ -68,42 +41,11 @@ export default function KalenderKaldik({ k, ringkasan, kategori, bolehUbah, sari
   }, [k.agenda, seret]);
   const agendaSaring = useMemo(() => agendaTampak.filter((g) => !saring || g.diseret || (saring === "CEK" ? g.perlu_cek : g.pengaruh === saring)), [agendaTampak, saring]);
 
-  // Peta tanggal → agenda (semua agenda; warna hari mengikuti pengaruh sebenarnya)
-  const perTanggal = useMemo(() => {
-    const m = new Map();
-    for (const g of agendaTampak) {
-      for (let t = g.mulai, i = 0; t <= g.selesai && i < 400; t = geserHari(t, 1), i++) {
-        if (!m.has(t)) m.set(t, []);
-        m.get(t).push(g);
-      }
-    }
-    return m;
-  }, [agendaTampak]);
-
-
-  const mingguPada = useMemo(() => {
-    const m = new Map();
-    for (const s of ["Ganjil", "Genap"]) for (const w of ringkasan?.[s]?.minggu || []) m.set(w.mulai, { ...w, semester: s });
-    return m;
-  }, [ringkasan]);
-
-  /** Keadaan satu tanggal: libur / tidak efektif / bukan hari sekolah / luar semester / sekolah. */
-  const keadaan = useCallback((t) => {
-    const ag = perTanggal.get(t) || [];
-    const h = hariIso(t);
-    const sekolahPekan = h !== 7 && hari.includes(h);
-    const dalamSem = !!semesterPada(t);
-    const libur = ag.find((g) => g.pengaruh === "LIBUR");
-    const te = ag.find((g) => g.pengaruh === "TIDAK_EFEKTIF");
-    const kegiatan = ag.filter((g) => g.pengaruh === "KEGIATAN");
-    let jenis = "sekolah";
-    if (!sekolahPekan) jenis = "pekan";
-    else if (libur) jenis = "libur";
-    else if (!dalamSem) jenis = "luar";
-    // Minggu yang tidak efektif (aturan Promes) diwarnai utuh, bukan hanya tanggal agendanya
-    else if (te || mingguPada.get(senin(t))?.ditandai) jenis = "te";
-    return { ag, jenis, libur, te, kegiatan, data: isiTanggal[t] };
-  }, [perTanggal, hari, semesterPada, isiTanggal, mingguPada]);
+  // Status tiap tanggal (aturan bersama dengan ekspor); warna hari mengikuti semua agenda, bukan hanya yang tersaring
+  const peta = useMemo(() => petaKaldik(k, agendaTampak, ringkasan), [k, agendaTampak, ringkasan]);
+  const { semesterPada } = peta;
+  const mingguPada = useMemo(() => ({ get: peta.mingguPada }), [peta]);
+  const keadaan = useCallback((t) => ({ ...peta.keadaan(t), data: isiTanggal[t] }), [peta, isiTanggal]);
 
   const dalamSeret = (t) => seret?.gerak && t >= seret.mulai && t <= seret.selesai;
 
@@ -305,14 +247,6 @@ function Legenda() {
   );
 }
 
-function hariBulan(b) {
-  const awal = `${b}-01`;
-  const akhirBulan = iso(new Date(Date.UTC(Number(b.slice(0, 4)), Number(b.slice(5)), 0)));
-  const hasil = [];
-  for (let t = senin(awal); t <= geserHari(senin(akhirBulan), 6); t = geserHari(t, 1)) hasil.push(t);
-  return hasil;
-}
-
 function judulHari(t, s) {
   const bagian = [tglPanjang(t)];
   if (s.ag.length) bagian.push(s.ag.map((g) => g.nama).join(", "));
@@ -327,15 +261,13 @@ function BulanMini({ b, keadaan, agenda, kategori, ringkasan, dalamSeret, onMula
   const awal = `${b}-01`;
   const akhir = `${b}-31`;
   const daftar = agenda.filter((g) => g.mulai <= akhir && g.selesai >= awal).sort((x, y) => (x.mulai < y.mulai ? -1 : 1));
-  const rekap = ["Ganjil", "Genap"].flatMap((s) => ringkasan?.[s]?.per_bulan || []).filter((x) => x.bulan === nama);
-  const efektif = rekap.reduce((a, x) => a + x.efektif, 0);
-  const hariEf = rekap.reduce((a, x) => a + x.hari_efektif, 0);
+  const rekap = rekapBulan(ringkasan, b);
   return (
     <div className="card border-0 shadow-sm h-100" data-kd-bulan-mini={b}>
       <div className="card-body p-2">
         <div className="d-flex align-items-baseline mb-1">
           <button type="button" className="btn btn-link p-0 fw-semibold text-decoration-none me-auto" onClick={onBuka} title="Buka tampilan bulan">{nama}</button>
-          {rekap.length > 0 && <span className="small text-muted">{efektif} mg · {hariEf} hr efektif</span>}
+          {rekap && <span className="small text-muted">{rekap.efektif} mg · {rekap.hari_efektif} hr efektif</span>}
         </div>
         <div className="d-grid text-center small" style={{ gridTemplateColumns: "repeat(7, 1fr)", gap: 2 }}>
           {HARI_PENDEK.map((h) => <div key={h} className="text-muted" style={{ fontSize: ".7rem" }}>{h}</div>)}
