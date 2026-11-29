@@ -98,7 +98,7 @@ export const BAGIAN = [
       { label: "Promes & Prota", siapa: "Otomatis", href: "/dashboard/program-ajar", ikon: "bi-bar-chart-steps" },
     ],
     langkah: [
-      "Kalender (admin/kepala sekolah, sekali per semester): buka Prota & Promes → tab Minggu Efektif. Isi tanggal mulai dan selesai semester, tandai minggu tidak efektif (ujian, libur panjang, kegiatan), dan isi Hari Libur. Tanpa ini nomor minggu efektif bergeser dan Promes cepat menandai Terlambat.",
+      "Kalender (admin/kepala sekolah, sekali per tahun ajaran): susun Kalender Akademik dan minta kepala sekolah menetapkannya; tanggal semester, minggu tidak efektif, dan hari libur di Prota & Promes otomatis mengikutinya. Tanpa ini nomor minggu efektif bergeser dan Promes cepat menandai Terlambat.",
       "Tema & High Level (kepala sekolah, lebih dulu): di Perangkat Ajar → Peta Tema, tentukan tema lintas mapel per kelas beserta High Level-nya (pusat spider web, mis. Alam, Budaya Adat Sosial, Hobi). Cabang mapel, kalibrasi, dan peta mingguan boleh dilengkapi sambil jalan; TP ditautkan nanti setelah Materi & TP ada.",
       "CP, Materi & TP (guru): isi Capaian Pembelajaran di Perangkat Ajar, lalu buat Materi beserta TP-nya. Saat memilih mapel dan kelas, High Level terisi otomatis dari Peta Tema kelas itu. Tetapkan kelasnya; materi \"semua kelas\" tidak terhitung di kelas mana pun.",
       "ATP (guru, disetujui kepala sekolah): per mapel–kelas, urutkan TP dan isi alokasi JP serta minggu efektifnya (mis. 16–18). Begitu ATP ada, rencana Prota dan Promes langsung terisi sendiri; keduanya tidak pernah diketik manual.",
@@ -678,6 +678,24 @@ export const BAGIAN = [
   },
 
   // ---------- Admin & kepala sekolah ----------
+  {
+    id: "kaldik", kelompok: "pengelola", judul: "Kalender Akademik (Kaldik)", icon: "bi-calendar2-range",
+    href: "/dashboard/kaldik",
+    langkah: [
+      "Buka Perencanaan Ajar → Kalender Akademik dan pilih tahun ajaran. Bila belum ada, tekan Buat draf: tanggal semester dan hari libur yang sudah ada disalin, dan (bila dicentang) ditambah agenda baku SD — hari pertama, MPLS, asesmen tengah/akhir, class meeting, pembagian rapor, libur semester, peringatan hari besar, dan Hari Pekabaran Injil di Tanah Papua.",
+      "Agenda baku bertanda perlu dicek karena masih perkiraan. Cocokkan dengan SK Kaldik Dinas Pendidikan Kabupaten Nabire bila sudah terbit, ubah tanggalnya, lalu pilih Tandai sudah dicek di menu titik tiga.",
+      "Setiap agenda punya pengaruh: Libur (tanpa KBM; tanggal ditolak untuk jadwal, presensi, nilai, jurnal), Tidak efektif (minggu tidak dihitung efektif bila KBM tersisa kurang dari 3 hari, mis. MPLS, ASAS, class meeting), atau Kegiatan (informasi; hari tetap efektif).",
+      "Di Pengaturan semester & hari sekolah: atur tanggal semester ganjil/genap, hari sekolah (SAP: Senin–Jumat, Sabtu libur), target minggu efektif per semester, dan rujukan SK Dinas.",
+      "Kartu Semester Ganjil/Genap menghitung minggu efektif, minggu tidak efektif, dan hari efektif KBM per bulan secara langsung; angka merah berarti di bawah target.",
+      "Kepala sekolah menekan Tetapkan Kaldik. Sebelum ditetapkan tampil dampaknya: perubahan minggu efektif tiap semester, tanggal yang menjadi libur atau kembali menjadi hari sekolah, dan data yang sudah ada di tanggal itu. Isi nomor SK dan tanggal penetapan, lalu tetapkan.",
+    ],
+    tips: [
+      "Kaldik baru berlaku setelah ditetapkan kepala sekolah. Saat itu tanggal semester dan minggu tidak efektif (Prota & Promes), hari libur, serta aturan hari sekolah (Sabtu) diperbarui otomatis; tab Minggu Efektif dan menu Hari Libur untuk tahun ajaran itu menjadi tampilan saja.",
+      "Tanggal yang sudah berisi nilai atau presensi tidak bisa dijadikan libur. Sesi jadwal dan jurnal di tanggal itu hanya diperingatkan; batalkan atau pindahkan sendiri bila perlu.",
+      "Perubahan sesudah penetapan berstatus Ada perubahan dan belum berlaku sampai kepala sekolah menetapkan revisi dengan alasan. Setiap versi tersimpan di Riwayat penetapan beserta nama kepala sekolah saat itu, jadi pergantian kepala sekolah tidak mengubah Kaldik lama.",
+      "Semester yang sudah tetap (dikunci atau lewat batas) tidak diubah oleh penetapan Kaldik.",
+    ],
+  },
   {
     id: "awal-semester", kelompok: "pengelola", judul: "Persiapan awal semester", icon: "bi-calendar-week",
     href: "/dashboard/master-periode",

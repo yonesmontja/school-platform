@@ -98,7 +98,9 @@ function TabelMingguEfektif({ d }) {
 }
 
 /** Kalender semester: rentang tanggal & minggu tidak efektif (admin/kepala sekolah mengubah, lainnya melihat). */
-function KalenderSemester({ d, periode, bolehUbah, onTersimpan }) {
+function KalenderSemester({ d, periode, bolehUbah: bolehAsli, onTersimpan }) {
+  // Kaldik yang ditetapkan kepala sekolah menjadi sumber tunggal: tab ini hanya menampilkan hasilnya
+  const bolehUbah = bolehAsli && !periode.kaldik;
   const [mulai, setMulai] = useState(periode.tanggal_mulai);
   const [selesai, setSelesai] = useState(periode.tanggal_selesai);
   const [tanda, setTanda] = useState(() => Object.fromEntries((periode.minggu_tidak_efektif || []).map((m) => [m.mulai, m.keterangan])));
@@ -127,12 +129,13 @@ function KalenderSemester({ d, periode, bolehUbah, onTersimpan }) {
         <div className="card h-100">
           <div className="card-header"><h3 className="card-title"><i className="bi bi-calendar-range me-2"></i>Rentang semester {periode.semester} {periode.tahun_ajaran}</h3></div>
           <div className="card-body">
-            {periode.rentang_bawaan && <div className="alert alert-info small py-2"><i className="bi bi-info-circle me-1"></i>Tanggal belum diatur; dipakai kalender pendidikan umum. {bolehUbah ? "Sesuaikan dengan kalender sekolah lalu simpan." : "Admin atau kepala sekolah dapat menyesuaikannya."}</div>}
+            {periode.kaldik && <div className="alert alert-success small py-2" data-dari-kaldik><i className="bi bi-calendar2-range me-1"></i>Tanggal semester dan minggu tidak efektif mengikuti <Link href={`/dashboard/kaldik?tahun=${encodeURIComponent(periode.tahun_ajaran)}`}>Kalender Akademik {periode.tahun_ajaran}</Link> yang ditetapkan kepala sekolah. Ubah di sana.</div>}
+            {!periode.kaldik && periode.rentang_bawaan && <div className="alert alert-info small py-2"><i className="bi bi-info-circle me-1"></i>Tanggal belum diatur; dipakai kalender pendidikan umum. {bolehUbah ? "Sesuaikan dengan kalender sekolah lalu simpan." : "Admin atau kepala sekolah dapat menyesuaikannya."}</div>}
             <div className="row g-2 mb-3">
               <div className="col-6"><label className="form-label small fw-semibold" htmlFor="kalMulai">Hari pertama</label><input id="kalMulai" type="date" className="form-control" value={mulai} disabled={!bolehUbah} onChange={(e) => setMulai(e.target.value)} /></div>
               <div className="col-6"><label className="form-label small fw-semibold" htmlFor="kalSelesai">Hari terakhir</label><input id="kalSelesai" type="date" className="form-control" value={selesai} disabled={!bolehUbah} onChange={(e) => setSelesai(e.target.value)} /></div>
             </div>
-            <p className="small text-body-secondary mb-3">Minggu efektif = minggu dengan sedikitnya 3 hari sekolah (Senin–Sabtu, di luar <Link href="/dashboard/hari-libur">hari libur</Link>) dan tidak ditandai sebagai minggu tidak efektif. Nomor minggu di kolom &quot;Minggu&quot; ATP dihitung dari minggu efektif ini.</p>
+            <p className="small text-body-secondary mb-3">Minggu efektif = minggu dengan sedikitnya 3 hari sekolah (hari sekolah Kaldik, di luar <Link href="/dashboard/hari-libur">hari libur</Link>) dan tidak ditandai sebagai minggu tidak efektif. Nomor minggu di kolom &quot;Minggu&quot; ATP dihitung dari minggu efektif ini.</p>
             <TabelMingguEfektif d={d} />
             {bolehUbah && <button type="button" className="btn btn-primary mt-3" onClick={simpan} disabled={menyimpan}>{menyimpan ? <span className="spinner-border spinner-border-sm me-2"></span> : <i className="bi bi-check2 me-1"></i>}Simpan kalender semester</button>}
           </div>

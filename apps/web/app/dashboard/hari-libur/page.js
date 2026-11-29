@@ -34,6 +34,9 @@ export default function HariLiburPage() {
     return [...g.entries()];
   }, [res]);
   const perluCek = (res?.data || []).filter((h) => h.perlu_cek).length;
+  // Tanggal di tahun ajaran yang sudah punya Kalender Akademik diatur di sana (sumber tunggal)
+  const kaldikPada = (t) => (res?.kaldik || []).find((k) => t >= k.mulai && t <= k.selesai);
+  const kaldikTahun = (res?.kaldik || []).filter((k) => k.mulai.slice(0, 4) === String(tahun) || k.selesai.slice(0, 4) === String(tahun));
   const daftarTahun = [...new Set([...(res?.tahun || []), new Date().getFullYear(), new Date().getFullYear() + 1, tahun])].sort();
 
   const form = async (h) => {
@@ -86,6 +89,13 @@ export default function HariLiburPage() {
         {res && <span className="small text-muted">{res.data.length} tanggal libur</span>}
       </div>
 
+      {kaldikTahun.map((k) => (
+        <div key={k.id_kaldik} className="alert alert-primary d-flex flex-wrap align-items-center gap-2 py-2 small" data-info-kaldik>
+          <i className="bi bi-calendar2-range"></i>
+          <span className="me-auto">Libur tahun ajaran {k.tahun_ajaran} ({fmt(k.mulai, { day: "numeric", month: "short", year: "numeric" })} – {fmt(k.selesai, { day: "numeric", month: "short", year: "numeric" })}) diatur di Kalender Akademik{k.versi > 0 ? ` (berlaku versi ${k.versi})` : " (masih draf)"}.</span>
+          <a className="btn btn-sm btn-outline-primary" href={`/dashboard/kaldik?tahun=${encodeURIComponent(k.tahun_ajaran)}`}>Buka Kalender Akademik</a>
+        </div>
+      ))}
       {perluCek > 0 && (
         <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 small">
           <i className="bi bi-exclamation-triangle"></i>
@@ -111,7 +121,8 @@ export default function HariLiburPage() {
                     <span className={`badge text-bg-${WARNA[h.jenis]} fw-normal`}>{(res.jenis || JENIS)[h.jenis]}</span>
                     {h.perlu_cek && <span className="badge text-bg-light border fw-normal ms-1">perlu dicek</span>}
                   </div>
-                  {akses.isPengelola && <MenuAksi label={`Aksi untuk ${h.nama}`} items={[aksiUbah(() => form(h)), aksiHapus(() => hapus(h))]} />}
+                  {h.id_kaldik && <span className="badge text-bg-primary fw-normal">Kaldik</span>}
+                  {akses.isPengelola && !kaldikPada(h.tanggal) && <MenuAksi label={`Aksi untuk ${h.nama}`} items={[aksiUbah(() => form(h)), aksiHapus(() => hapus(h))]} />}
                 </div>
               ))}
             </div>

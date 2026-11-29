@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\HariLibur;
+use App\Models\Kaldik;
+use App\Models\MasterPeriode;
+use App\Rules\BukanHariMinggu;
+use App\Services\ProgramAjarService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\MembuatDataSekolah;
+use Tests\TestCase;
+
+/**
+ * Kalender Akademik: draf dari data yang ada, hitungan minggu efektif, penetapan oleh kepala sekolah, sinkron ke
+ * semester / hari libur / aturan hari sekolah, revisi dengan alasan, konflik dengan nilai, dan penyunting lama dikunci.
+ * PER-T = Genap 2029/2030 (Januari–Juni 2030).
+ */
+class KaldikTest extends TestCase
+{
+    use RefreshDatabase, MembuatDataSekolah;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->buatSekolah();
+        HariLibur::lupakan();
+    }
+
+    /** Draf tanpa agenda baku, semester genap 7–25 Januari 2030 (3 minggu). */
+    private function drafSederhana(): string
+    {
+        Sanctum::actingAs($this->sekolah->admin);
+        $id = $this->postJson('/api/kaldik', ['tahun_ajaran' => '2029/2030', 'standar' => false])->assertCreated()->json('data.id_kaldik');
+        $this->putJson("/api/kaldik/{$id}", [
+            'ganjil_mulai' => '2029-07-16', 'ganjil_selesai' => '2029-12-14', 'genap_mulai' => '2030-01-07', 'genap_selesai' => '2030-01-25',
+            'hari_sekolah' => [1, 2, 3, 4, 5], 'target_minggu' => 18,
+        ])->assertOk();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Asesmen sumatif', 'kategori' => 'ASESMEN_AKHIR', 'mulai' => '2030-01-14', 'selesai' => '2030-01-18'])->assertCreated();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Libur khusus', 'kategori' => 'LIBUR_SEKOLAH', 'mulai' => '2030-01-21', 'selesai' => '2030-01-23'])->assertCreated();
+        return $id;
+    }
+
+    public function test_draf_dari_data_yang_ada_dan_agenda_baku(): void
+    {
+        HariLibur::create(['tanggal' => '2030-01-01', 'nama' => 'Tahun Baru 2030', 'jenis' => 'NASIONAL']);
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $res = $this->postJson('/api/kaldik', ['tahun_ajaran' => '2029/2030'])->assertCreated();
+        $k = Kaldik::with('agenda')->find($res->json('data.id_kaldik'));
+        $this->assertSame('DRAF', $k->status);
+        $this->assertSame([1, 2, 3, 4, 5], $k->hari_sekolah);
+        $this->assertTrue($k->agenda->contains(fn($g) => $g->nama === 'Tahun Baru 2030' && $g->kategori === 'LIBUR_NASIONAL' && $g->sumber === 'NASIONAL'));
+        $this->assertTrue($k->agenda->contains(fn($g) => $g->kategori === 'MPLS' && $g->perlu_cek));
+        $injil = $k->agenda->firstWhere('kategori', 'LIBUR_DAERAH');
+        $this->assertSame('2030-02-05', $injil->mulai->format('Y-m-d'));
+        $this->assertTrue($injil->perlu_cek);
+        $this->assertTrue($k->agenda->contains(fn($g) => $g->kategori === 'LIBUR_SEMESTER'));
+
+        // Draf belum berlaku: Sabtu masih hari sekolah, semester tidak berubah
+        $this->assertNull(BukanHariMinggu::alasan(Carbon::parse('2030-01-12')));
+        $this->assertNull(MasterPeriode::find('PER-T')->tanggal_mulai);
+        $this->postJson('/api/kaldik', ['tahun_ajaran' => '2029/2030'])->assertStatus(422);
+    }
+
+    public function test_ringkasan_minggu_efektif(): void
+    {
+        $id = $this->drafSederhana();
+        $r = $this->getJson("/api/kaldik/{$id}")->assertOk()->json('ringkasan.Genap');
+        $this->assertSame(3, $r['jumlah_minggu']);
+        $this->assertSame(1, $r['minggu_efektif']); // minggu 2 asesmen, minggu 3 tinggal 2 hari sekolah
+        $this->assertSame(5 + 2, $r['hari_efektif']);
+        $this->assertSame('Asesmen sumatif', $r['minggu'][1]['ditandai']);
+        $this->assertTrue($r['kurang_target']);
+    }
+
+    public function test_hanya_kepsek_menetapkan_lalu_sistem_mengikuti(): void
+    {
+        $id = $this->drafSederhana();
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertForbidden();
+
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $d = $this->getJson("/api/kaldik/{$id}/dampak")->assertOk();
+        $this->assertContains('2030-01-21', array_column($d->json('libur_baru'), 'tanggal'));
+        $this->assertContains('2030-01-12', array_column($d->json('libur_baru'), 'tanggal')); // Sabtu
+        $this->postJson("/api/kaldik/{$id}/tetapkan", ['nomor_sk' => '421/01/SAP/2029'])->assertOk()->assertJsonPath('versi', 1);
+
+        $p = MasterPeriode::find('PER-T');
+        $this->assertSame('2030-01-07', $p->tanggal_mulai->format('Y-m-d'));
+        $this->assertSame('2030-01-25', $p->tanggal_selesai->format('Y-m-d'));
+        $this->assertSame([['mulai' => '2030-01-14', 'keterangan' => 'Asesmen sumatif']], $p->minggu_tidak_efektif);
+        $this->assertSame(3, HariLibur::where('id_kaldik', $id)->whereBetween('tanggal', ['2030-01-21', '2030-01-23'])->count());
+        $this->assertNotNull(BukanHariMinggu::alasan(Carbon::parse('2030-01-22')));
+        $this->assertStringContainsString('Sabtu', BukanHariMinggu::alasan(Carbon::parse('2030-01-12')));
+        $this->assertNull(BukanHariMinggu::alasan(Carbon::parse('2030-01-10')));
+        // Promes membaca hasil sinkron dengan hitungan yang sama
+        $this->assertSame(1, collect(app(ProgramAjarService::class)->kalender($p->fresh()))->where('efektif', true)->count());
+
+        $k = Kaldik::find($id);
+        $this->assertSame('DITETAPKAN', $k->status);
+        $this->assertSame('421/01/SAP/2029', $k->riwayat()->first()->nomor_sk);
+        $this->assertSame($this->sekolah->kepsek->name, $k->riwayat()->first()->penetap['akun']);
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'TETAPKAN_KALDIK']);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertStatus(422); // tidak ada perubahan
+    }
+
+    public function test_revisi_wajib_alasan_dan_sistem_baru_berubah_setelah_ditetapkan(): void
+    {
+        $id = $this->drafSederhana();
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertOk();
+
+        $libur = Kaldik::find($id)->agenda()->where('kategori', 'LIBUR_SEKOLAH')->first();
+        $this->deleteJson("/api/kaldik-agenda/{$libur->id}")->assertOk();
+        $this->assertSame('DIUBAH', Kaldik::find($id)->status);
+        $this->assertNotNull(BukanHariMinggu::alasan(Carbon::parse('2030-01-22'))); // masih versi 1
+
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertStatus(422);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", ['alasan' => 'Libur khusus dibatalkan Dinas'])->assertOk()->assertJsonPath('versi', 2);
+        $this->assertNull(BukanHariMinggu::alasan(Carbon::parse('2030-01-22')));
+        $this->assertSame(0, HariLibur::whereBetween('tanggal', ['2030-01-21', '2030-01-23'])->count());
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'REVISI_KALDIK']);
+    }
+
+    public function test_tanggal_berisi_nilai_tidak_bisa_menjadi_libur(): void
+    {
+        DB::table('trans_nilai')->insert(['id_nilai' => 'NIL-K1', 'id_siswa' => 'SIS-1', 'id_mapel' => 'MPL-A', 'id_periode' => 'PER-T', 'id_jenis' => 'JNS-T',
+            'id_materi' => 'MTR-T', 'id_kelas' => 'KLS-A', 'nilai' => 80, 'tanggal' => '2030-01-22', 'created_at' => now(), 'updated_at' => now()]);
+        $id = $this->drafSederhana();
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $d = $this->getJson("/api/kaldik/{$id}/dampak")->assertOk();
+        $this->assertSame(['2030-01-22'], array_column($d->json('menghalangi'), 'tanggal'));
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertStatus(422);
+        $this->assertSame(0, Kaldik::find($id)->versi);
+    }
+
+    public function test_penyunting_lama_mengikuti_kaldik(): void
+    {
+        $id = $this->drafSederhana();
+        // Tahun ajaran yang punya Kaldik (meski draf): hari libur diatur di Kaldik
+        $this->postJson('/api/hari-libur', ['tanggal' => '2030-03-04', 'nama' => 'Libur', 'jenis' => 'SEKOLAH'])->assertStatus(409);
+        $this->postJson('/api/hari-libur', ['tanggal' => '2031-03-04', 'nama' => 'Libur', 'jenis' => 'SEKOLAH'])->assertCreated();
+
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->putJson('/api/program-ajar/kalender/PER-T', ['tanggal_mulai' => '2030-01-07', 'tanggal_selesai' => '2030-06-20'])->assertOk(); // belum ditetapkan
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertOk();
+        $this->putJson('/api/program-ajar/kalender/PER-T', ['tanggal_mulai' => '2030-01-07', 'tanggal_selesai' => '2030-06-20'])->assertStatus(409);
+        $this->assertTrue(collect($this->getJson('/api/program-ajar/referensi')->json('periode'))->firstWhere('id_periode', 'PER-T')['kaldik']);
+
+        // Menu Semester: tanggal tetap mengikuti Kaldik
+        Sanctum::actingAs($this->sekolah->admin);
+        $this->putJson('/api/periodes/PER-T', ['tahun_ajaran' => '2029/2030', 'semester' => 'Genap', 'status_aktif' => 'AKTIF', 'tanggal_mulai' => '2030-02-01', 'tanggal_selesai' => '2030-06-01'])->assertOk();
+        $this->assertSame('2030-01-07', MasterPeriode::find('PER-T')->tanggal_mulai->format('Y-m-d'));
+    }
+
+    public function test_semester_terkunci_dilewati_sinkron(): void
+    {
+        $id = $this->drafSederhana();
+        MasterPeriode::where('id_periode', 'PER-T')->update(['terkunci' => true, 'tanggal_mulai' => '2030-01-06', 'tanggal_selesai' => '2030-06-20']);
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertOk();
+        $p = MasterPeriode::find('PER-T');
+        $this->assertSame('2030-01-06', $p->tanggal_mulai->format('Y-m-d'));
+        $this->assertSame(0, HariLibur::whereBetween('tanggal', ['2030-01-21', '2030-01-23'])->count());
+    }
+}

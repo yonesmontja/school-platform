@@ -53,6 +53,7 @@ const MENU_GROUPS = [
   {
     id: "perencanaan", label: "Perencanaan Ajar", icon: "bi-diagram-3",
     items: [
+      { href: "/dashboard/kaldik", label: "Kalender Akademik", icon: "bi-calendar2-range" },
       { href: "/dashboard/perangkat-ajar", label: "Perangkat Ajar", icon: "bi-journal-richtext" },
       { href: "/dashboard/program-ajar", label: "Prota & Promes", icon: "bi-bar-chart-steps" },
       { href: "/dashboard/master-materi", label: "Materi", icon: "bi-journal-bookmark" },

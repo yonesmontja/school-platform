@@ -27,7 +27,8 @@ class ProgramAjarController extends Controller
             'classes' => Classes::untukPengguna($request->user())->orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas']),
             'periode' => $periode->map(function ($p) {
                 [$a, $z, $bawaan] = $p->rentang();
-                return $p->only(['id_periode', 'tahun_ajaran', 'semester', 'status_aktif', 'minggu_tidak_efektif']) + ['tanggal_mulai' => $a->format('Y-m-d'), 'tanggal_selesai' => $z->format('Y-m-d'), 'rentang_bawaan' => $bawaan];
+                return $p->only(['id_periode', 'tahun_ajaran', 'semester', 'status_aktif', 'minggu_tidak_efektif']) + ['tanggal_mulai' => $a->format('Y-m-d'), 'tanggal_selesai' => $z->format('Y-m-d'), 'rentang_bawaan' => $bawaan,
+                    'kaldik' => (bool) \App\Services\KaldikService::berlakuUntuk($p->tahun_ajaran)];
             })->values(),
             'tahun_ajaran' => $periode->pluck('tahun_ajaran')->unique()->values(),
             'mapel_diampu' => $user->isGuru() ? $user->mapelDiampu() : [],
@@ -39,6 +40,8 @@ class ProgramAjarController extends Controller
     public function simpanKalender(Request $request, string $id)
     {
         $periode = MasterPeriode::findOrFail($id);
+        abort_if(\App\Services\KaldikService::berlakuUntuk($periode->tahun_ajaran), 409,
+            "Tanggal semester dan minggu tidak efektif {$periode->tahun_ajaran} diatur di Kalender Akademik yang ditetapkan kepala sekolah.");
         $data = $request->validate([
             'tanggal_mulai' => 'required|date_format:Y-m-d',
             'tanggal_selesai' => 'required|date_format:Y-m-d|after:tanggal_mulai',

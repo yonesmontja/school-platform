@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Kaldik;
+use App\Models\KaldikAgenda;
+use App\Models\KaldikVersi;
+use App\Models\MasterPeriode;
+use App\Services\KaldikService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * Kalender Akademik. Semua akun membaca; admin & kepala sekolah menyusun salinan kerja; hanya kepala sekolah menetapkan.
+ * Yang berlaku di sistem adalah versi terakhir yang ditetapkan.
+ */
+class KaldikController extends Controller
+{
+    public function __construct(private KaldikService $kaldik) {}
+
+    public function index(Request $request)
+    {
+        $u = $request->user();
+        $ada = Kaldik::orderByDesc('tahun_ajaran')->get(['id_kaldik', 'tahun_ajaran', 'status', 'versi', 'updated_at']);
+        return response()->json([
+            'data' => $ada,
+            'tahun_ajaran' => MasterPeriode::orderByDesc('tahun_ajaran')->pluck('tahun_ajaran')->unique()->values(),
+            'tahun_aktif' => MasterPeriode::where('status_aktif', 'AKTIF')->value('tahun_ajaran'),
+            'kategori' => collect(Kaldik::KATEGORI)->map(fn($k, $id) => ['id' => $id, 'label' => $k[0], 'pengaruh' => $k[1], 'warna' => $k[2]])->values(),
+            'pengaruh' => Kaldik::PENGARUH, 'sumber' => Kaldik::SUMBER,
+            'boleh' => ['ubah' => $u->isAdmin() || $u->isKepsek(), 'tetapkan' => $u->isKepsek()],
+        ]);
+    }
+
+    public function show(string $id)
+    {
+        $k = Kaldik::with('agenda')->findOrFail($id);
+        $ringkasan = $this->kaldik->ringkasan($k);
+        $riwayat = $k->riwayat()->get(['id', 'id_kaldik', 'versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan', 'ringkasan', 'created_at']);
+        return response()->json([
+            'data' => $k, 'ringkasan' => $ringkasan, 'peringatan' => $this->kaldik->peringatan($k, $ringkasan),
+            'rentang' => $this->kaldik->rentang($k), 'riwayat' => $riwayat, 'berlaku' => $riwayat->first(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'tahun_ajaran' => ['required', 'regex:/^\d{4}\/\d{4}$/', Rule::unique('kaldik', 'tahun_ajaran')],
+            'standar' => 'boolean',
+        ], ['tahun_ajaran.unique' => 'Kalender Akademik tahun ajaran ini sudah ada.', 'tahun_ajaran.regex' => 'Format tahun ajaran: 2026/2027.']);
+        [$a, $b] = array_map('intval', explode('/', $data['tahun_ajaran']));
+        abort_if($b !== $a + 1, 422, 'Tahun ajaran harus dua tahun berurutan, mis. 2026/2027.');
+        $k = $this->kaldik->buat($data['tahun_ajaran'], $request->boolean('standar', true));
+        return response()->json(['message' => 'Draf Kalender Akademik dibuat. Periksa agenda bertanda perlu dicek, lalu kepala sekolah menetapkannya.', 'data' => $k], 201);
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $k = Kaldik::findOrFail($id);
+        [$a, $b] = $k->tahun();
+        $data = $request->validate([
+            'ganjil_mulai' => "required|date_format:Y-m-d|after_or_equal:{$a}-06-01|before_or_equal:{$a}-09-30",
+            'ganjil_selesai' => 'required|date_format:Y-m-d|after:ganjil_mulai',
+            'genap_mulai' => 'required|date_format:Y-m-d|after:ganjil_selesai',
+            'genap_selesai' => "required|date_format:Y-m-d|after:genap_mulai|before_or_equal:{$b}-07-31",
+            'hari_sekolah' => 'required|array|min:5|max:6',
+            'hari_sekolah.*' => 'integer|between:1,6|distinct',
+            'target_minggu' => 'required|integer|between:10,26',
+            'rujukan' => 'nullable|string|max:300',
+            'catatan' => 'nullable|string|max:2000',
+        ], [
+            'genap_mulai.after' => 'Semester genap harus dimulai sesudah semester ganjil selesai.',
+            'hari_sekolah.min' => 'Pilih minimal 5 hari sekolah (Senin–Jumat).',
+            'ganjil_mulai.after_or_equal' => "Semester ganjil dimulai antara Juni dan September {$a}.",
+            'ganjil_mulai.before_or_equal' => "Semester ganjil dimulai antara Juni dan September {$a}.",
+        ]);
+        foreach (['ganjil', 'genap'] as $s) {
+            abort_if(Carbon::parse($data["{$s}_mulai"])->diffInDays($data["{$s}_selesai"]) > 220, 422, 'Satu semester paling lama sekitar 7 bulan.');
+        }
+        $data['hari_sekolah'] = array_values(array_map('intval', $data['hari_sekolah']));
+        sort($data['hari_sekolah']);
+        abort_if(array_slice($data['hari_sekolah'], 0, 5) !== [1, 2, 3, 4, 5], 422, 'Hari sekolah minimal Senin–Jumat; Sabtu boleh ditambahkan.');
+        $k->fill($data);
+        if ($k->isDirty()) {
+            $k->save();
+            $k->tandaiDiubah();
+        }
+        return response()->json(['message' => 'Pengaturan Kaldik disimpan.']);
+    }
+
+    public function destroy(string $id)
+    {
+        $k = Kaldik::findOrFail($id);
+        abort_if($k->versi > 0, 422, 'Kaldik yang sudah pernah ditetapkan tidak bisa dihapus; buat revisi bila perlu.');
+        $k->delete();
+        return response()->json(['message' => 'Draf Kaldik dihapus.']);
+    }
+
+    public function simpanAgenda(Request $request, string $id)
+    {
+        $k = Kaldik::findOrFail($id);
+        $g = $k->agenda()->create($this->validAgenda($request, $k));
+        $k->tandaiDiubah();
+        return response()->json(['message' => 'Agenda ditambahkan.', 'data' => $g], 201);
+    }
+
+    public function ubahAgenda(Request $request, int $agenda)
+    {
+        $g = KaldikAgenda::with('kaldik')->findOrFail($agenda);
+        $g->fill($this->validAgenda($request, $g->kaldik));
+        if ($g->isDirty()) {
+            $g->save();
+            $g->kaldik->tandaiDiubah();
+        }
+        return response()->json(['message' => 'Agenda diperbarui.', 'data' => $g]);
+    }
+
+    public function hapusAgenda(int $agenda)
+    {
+        $g = KaldikAgenda::with('kaldik')->findOrFail($agenda);
+        $g->delete();
+        $g->kaldik->tandaiDiubah();
+        return response()->json(['message' => 'Agenda dihapus.']);
+    }
+
+    public function dampak(string $id)
+    {
+        return response()->json($this->kaldik->dampak(Kaldik::with('agenda')->findOrFail($id)));
+    }
+
+    public function tetapkan(Request $request, string $id)
+    {
+        $data = $request->validate([
+            'nomor_sk' => 'nullable|string|max:120',
+            'tanggal_penetapan' => 'nullable|date_format:Y-m-d',
+            'alasan' => 'nullable|string|max:1000',
+        ]);
+        $k = Kaldik::findOrFail($id);
+        abort_if($k->status === 'DITETAPKAN', 422, 'Tidak ada perubahan sejak penetapan terakhir.');
+        $v = $this->kaldik->tetapkan($k, $request->user(), $data);
+        return response()->json([
+            'message' => "Kalender Akademik {$k->tahun_ajaran} versi {$v->versi} ditetapkan dan diterapkan ke semester, hari libur, jadwal, presensi, dan Prota/Promes.",
+            'versi' => $v->versi, 'sinkron' => $v->getAttribute('sinkron'),
+        ]);
+    }
+
+    public function versi(string $id, int $versi)
+    {
+        return response()->json(['data' => KaldikVersi::where('id_kaldik', $id)->where('versi', $versi)->firstOrFail()]);
+    }
+
+    private function validAgenda(Request $request, Kaldik $k): array
+    {
+        [$a, $b] = $k->tahun();
+        $pesan = "Tanggal agenda harus di tahun ajaran {$k->tahun_ajaran} (Juni {$a} – Juli {$b}).";
+        $data = $request->validate([
+            'nama' => 'required|string|max:150',
+            'kategori' => ['required', Rule::in(array_keys(Kaldik::KATEGORI))],
+            'pengaruh' => ['nullable', Rule::in(array_keys(Kaldik::PENGARUH))],
+            'mulai' => "required|date_format:Y-m-d|after_or_equal:{$a}-06-01|before_or_equal:{$b}-07-31",
+            'selesai' => "nullable|date_format:Y-m-d|after_or_equal:mulai|before_or_equal:{$b}-07-31",
+            'sumber' => ['nullable', Rule::in(array_keys(Kaldik::SUMBER))],
+            'perlu_cek' => 'boolean',
+            'warna' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'keterangan' => 'nullable|string|max:1000',
+        ], ['mulai.after_or_equal' => $pesan, 'mulai.before_or_equal' => $pesan, 'selesai.before_or_equal' => $pesan, 'selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.']);
+        $data['selesai'] ??= $data['mulai'];
+        abort_if(Carbon::parse($data['mulai'])->diffInDays($data['selesai']) > 62, 422, 'Satu agenda paling lama 2 bulan; pecah menjadi beberapa agenda.');
+        $data['pengaruh'] ??= Kaldik::KATEGORI[$data['kategori']][1];
+        $data['sumber'] ??= 'SEKOLAH';
+        $data['perlu_cek'] = $request->boolean('perlu_cek');
+        return $data;
+    }
+}

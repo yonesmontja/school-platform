@@ -156,6 +156,20 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
     Route::get('/panduan/kerja', [PanduanKerjaController::class, 'index']);
     // Kalender hari libur selain Minggu: semua akun membaca; admin & kepala sekolah mengelola
     Route::get('/hari-libur', [HariLiburController::class, 'index']);
+    // Kalender Akademik: semua akun membaca; admin & kepala sekolah menyusun; hanya kepala sekolah menetapkan
+    Route::get('/kaldik', [\App\Http\Controllers\Api\KaldikController::class, 'index']);
+    Route::get('/kaldik/{id}', [\App\Http\Controllers\Api\KaldikController::class, 'show']);
+    Route::get('/kaldik/{id}/versi/{versi}', [\App\Http\Controllers\Api\KaldikController::class, 'versi'])->whereNumber('versi');
+    Route::middleware('role:admin,kepsek')->controller(\App\Http\Controllers\Api\KaldikController::class)->group(function () {
+        Route::post('/kaldik', 'store');
+        Route::put('/kaldik/{id}', 'update');
+        Route::delete('/kaldik/{id}', 'destroy');
+        Route::get('/kaldik/{id}/dampak', 'dampak');
+        Route::post('/kaldik/{id}/agenda', 'simpanAgenda');
+        Route::put('/kaldik-agenda/{agenda}', 'ubahAgenda')->whereNumber('agenda');
+        Route::delete('/kaldik-agenda/{agenda}', 'hapusAgenda')->whereNumber('agenda');
+    });
+    Route::post('/kaldik/{id}/tetapkan', [\App\Http\Controllers\Api\KaldikController::class, 'tetapkan'])->middleware('role:kepsek');
     Route::middleware('role:admin,kepsek')->group(function () {
         Route::post('/hari-libur', [HariLiburController::class, 'store']);
         Route::get('/pengampu', [\App\Http\Controllers\Api\PengampuController::class, 'index']);

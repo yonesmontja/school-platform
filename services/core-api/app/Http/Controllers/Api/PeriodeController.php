@@ -50,9 +50,10 @@ class PeriodeController extends Controller
                 'tanggal_mulai' => $request->tanggal_mulai ?: null,
                 'tanggal_selesai' => $request->tanggal_selesai ?: null,
             ]);
+            $ikutKaldik = app(\App\Services\KaldikService::class)->terapkanPeriode($periode);
 
             DB::commit();
-            return response()->json(['message' => 'Periode berhasil ditambahkan', 'data' => $periode], 201);
+            return response()->json(['message' => 'Periode berhasil ditambahkan' . ($ikutKaldik ? '. Tanggal semester mengikuti Kalender Akademik yang ditetapkan.' : ''), 'data' => $periode->fresh()], 201);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 500);
@@ -98,8 +99,10 @@ class PeriodeController extends Controller
                 'tanggal_selesai' => $request->tanggal_selesai ?: null,
             ]);
 
+            $ikutKaldik = app(\App\Services\KaldikService::class)->terapkanPeriode($periode);
+
             DB::commit();
-            return response()->json(['message' => 'Periode berhasil diperbarui', 'data' => $periode]);
+            return response()->json(['message' => 'Periode berhasil diperbarui' . ($ikutKaldik ? '. Tanggal semester mengikuti Kalender Akademik yang ditetapkan.' : ''), 'data' => $periode->fresh()]);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['message' => $e->getMessage()], 500);

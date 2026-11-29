@@ -12,7 +12,11 @@ function muatTahun(tahun) {
       headers: { Accept: "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
     })
       .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((d) => new Map((d.data || []).map((h) => [String(h.tanggal).slice(0, 10), h.nama])))
+      .then((d) => {
+        const peta = new Map((d.data || []).map((h) => [String(h.tanggal).slice(0, 10), h.nama]));
+        peta.pekan = d.pekan || []; // [{mulai, selesai, hari: [1..6], tahun_ajaran}] dari Kaldik yang berlaku
+        return peta;
+      })
       // Offline / gagal: tanpa peringatan libur (server tetap memeriksa), dan dicoba lagi lain kali
       .catch(() => { delete cache[tahun]; return new Map(); });
   }
@@ -38,7 +42,11 @@ export function useAlasanBukanHariSekolah(tanggal) {
     setAlasan(null);
     let batal = false;
     muatTahun(y).then((peta) => {
-      if (!batal && peta.has(tanggal)) setAlasan(`${formatPanjang(y, bln, d)} adalah hari libur (${peta.get(tanggal)}). Pilih hari sekolah lain.`);
+      if (batal) return;
+      if (peta.has(tanggal)) { setAlasan(`${formatPanjang(y, bln, d)} adalah hari libur (${peta.get(tanggal)}). Pilih hari sekolah lain.`); return; }
+      const iso = new Date(y, bln - 1, d).getDay() || 7;
+      const r = (peta.pekan || []).find((p) => tanggal >= p.mulai && tanggal <= p.selesai);
+      if (r && !r.hari.includes(iso)) setAlasan(`${formatPanjang(y, bln, d)} bukan hari sekolah menurut Kalender Akademik ${r.tahun_ajaran}. Pilih hari sekolah lain.`);
     });
     return () => { batal = true; };
   }, [tanggal]);

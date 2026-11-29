@@ -32,6 +32,7 @@ class ProgramAjarService
             for ($i = 0; $i < 6; $i++) {
                 $d = $senin->copy()->addDays($i);
                 if ($d->lt($awal->copy()->startOfDay()) || $d->gt($akhir)) continue;
+                if (HariLibur::liburPekan($d)) continue; // bukan hari sekolah menurut Kaldik (mis. Sabtu pada sekolah 5 hari)
                 if ($nama = HariLibur::namaPada($d)) { $libur[] = $d->format('j/n') . ' ' . $nama; continue; }
                 $hariSekolah++;
             }
