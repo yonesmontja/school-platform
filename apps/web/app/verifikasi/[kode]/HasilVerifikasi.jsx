@@ -41,6 +41,7 @@ export default function HasilVerifikasi({ kode }) {
           {baris("Perihal", d.perihal)}
           {d.tujuan && baris("Kepada", d.tujuan)}
           {baris("Tanda tangan", d.ditandatangani ? `Ditandatangani elektronik oleh ${d.penandatangan} pada ${tanggal(d.ditandatangani_at)}` : "Tanda tangan basah (di kertas)")}
+          {d.kode_tte && baris("Kode tanda tangan", <a href={`/verifikasi/tte/${d.kode_tte}`} data-kode-tte={d.kode_tte}>{d.kode_tte}{d.tte_dicabut ? " (dicabut)" : " · berstempel sekolah"}</a>)}
         </dl>
       </div>
     </div>

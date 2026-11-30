@@ -49,6 +49,63 @@ class RaporTerbitTest extends TestCase
         ];
     }
 
+    /** Akun punya tanda tangan digital Blok TTE dengan PIN 482915. */
+    private function beriPin(\App\Models\User $u): void
+    {
+        \App\Models\TteProfil::create(['id_user' => $u->id, 'bentuk' => 'BLOK', 'pin_hash' => \Illuminate\Support\Facades\Hash::make('482915'), 'pin_diatur_pada' => now()]);
+    }
+
+    public function test_wali_dan_kepsek_menandatangani_dengan_pin(): void
+    {
+        $s = $this->sekolah;
+        $this->beriPin($s->guruA);
+        $this->beriPin($s->kepsek);
+
+        // Tampilan baru selalu mengirim kolom pin: kosong -> diminta PIN tanpa menerbitkan apa pun; salah -> ditolak
+        $this->sebagai($s->guruA)->postJson('/api/rapor/terbit', $this->kiriman() + ['pin' => ''])->assertUnprocessable()->assertJsonPath('errors.pin.0', 'Masukkan PIN tanda tangan Anda.');
+        $this->postJson('/api/rapor/terbit', $this->kiriman() + ['pin' => '000001'])->assertUnprocessable();
+        $this->assertSame(0, TransRaporTerbit::count());
+        $this->assertSame(1, \App\Models\TteProfil::find($s->guruA->id)->pin_gagal); // PIN kosong tidak dihitung salah
+
+        $this->postJson('/api/rapor/terbit', $this->kiriman() + ['pin' => '482915'])->assertOk()->assertJsonPath('hasil.baru', 2);
+        $rapor = TransRaporTerbit::all();
+        $this->assertCount(1, $rapor->pluck('id_tte_wali')->unique()->filter());
+        $tteWali = \App\Models\TtePengesahan::find($rapor->first()->id_tte_wali);
+        $this->assertSame(['RAPOR_TERBIT', 'Wali Kelas 4A', 'Guru A', false], [$tteWali->jenis, $tteWali->jabatan, $tteWali->nama, $tteWali->stempel]);
+        $status = $this->getJson('/api/rapor/terbit?id_kelas=KLS-A&id_periode=PER-T')->assertOk();
+        $this->assertSame($tteWali->kode, $status->json('data.0.terbit.tte_wali.kode'));
+        $this->assertTrue($status->json('perlu_pin'));
+
+        // Kepala sekolah mengesahkan dengan PIN -> stempel; data rapor memuat keduanya
+        $this->sebagai($s->kepsek)->postJson('/api/rapor/terbit/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'pin' => ''])->assertUnprocessable();
+        $this->postJson('/api/rapor/terbit/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'pin' => '482915'])->assertOk()->assertJsonPath('jumlah', 2);
+        $tteKepsek = \App\Models\TtePengesahan::find(TransRaporTerbit::first()->id_tte_kepsek);
+        $this->assertSame(['RAPOR_SAH', 'Kepala Sekolah', true], [$tteKepsek->jenis, $tteKepsek->jabatan, $tteKepsek->stempel]);
+        $data = collect($this->getJson('/api/rapor/data?id_kelas=KLS-A&id_periode=PER-T')->json('terbit'))->firstWhere('id_siswa', 'SIS-1');
+        $this->assertSame([$tteWali->kode, $tteKepsek->kode, true], [$data['tte_wali']['kode'], $data['tte_kepsek']['kode'], $data['tte_kepsek']['stempel']]);
+
+        // Verifikasi publik rapor memuat kode tanda tangan elektronik tanpa berkas goresan
+        $this->app['auth']->forgetGuards();
+        $tte = $this->getJson('/api/verifikasi-rapor/' . TransRaporTerbit::first()->kode_verifikasi)->json('data.tte');
+        $this->assertSame([$tteWali->kode, $tteKepsek->kode], array_column($tte, 'kode'));
+        $this->assertArrayNotHasKey('goresan_url', $tte[0]);
+
+        // Batal sahkan -> tanda tangan kepala sekolah dicabut
+        $this->sebagai($s->kepsek)->postJson('/api/rapor/terbit/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'batal' => true, 'pin' => ''])->assertOk();
+        $this->assertNotNull($tteKepsek->fresh()->dicabut_pada);
+        $this->assertNull(TransRaporTerbit::first()->id_tte_kepsek);
+    }
+
+    public function test_tampilan_lama_tanpa_kolom_pin_tetap_cara_lama(): void
+    {
+        // Peralihan: halaman sebelum Tahap B tidak bisa meminta PIN, jadi pengesahannya tidak terhalang
+        $s = $this->sekolah;
+        $this->beriPin($s->guruA);
+        $this->sebagai($s->guruA)->postJson('/api/rapor/terbit', $this->kiriman())->assertOk()->assertJsonPath('hasil.baru', 2);
+        $this->assertNull(TransRaporTerbit::first()->id_tte_wali);
+        $this->assertSame(0, \App\Models\TtePengesahan::count());
+    }
+
     public function test_terbit_sahkan_verifikasi_dan_terbit_ulang(): void
     {
         $s = $this->sekolah;

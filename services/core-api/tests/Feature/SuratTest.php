@@ -99,6 +99,33 @@ class SuratTest extends TestCase
         $this->assertTrue(LogPerubahan::where('modul', 'Surat & Arsip')->where('label', 'like', '003/421.2/SDU/VIII/2029%')->exists());
     }
 
+    /** Akun punya tanda tangan digital Blok TTE dengan PIN 482915. */
+    private function beriPin(\App\Models\User $u): void
+    {
+        \App\Models\TteProfil::create(['id_user' => $u->id, 'bentuk' => 'BLOK', 'pin_hash' => \Illuminate\Support\Facades\Hash::make('482915'), 'pin_diatur_pada' => now()]);
+    }
+
+    public function test_kepsek_menandatangani_surat_dengan_pin_dan_stempel(): void
+    {
+        $this->putJson(self::API . '/pengaturan', ['format' => '{urut}/{singkatan}/{tahun}', 'singkatan' => 'SDU', 'digit' => 3])->assertOk();
+        $id = $this->draf(['perihal' => 'Undangan rapat']);
+        $this->postJson(self::API . "/keluar/{$id}/ajukan")->assertOk();
+        $this->beriPin($this->sekolah->kepsek);
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson(self::API . "/keluar/{$id}/tandatangani", ['pin' => ''])->assertUnprocessable();
+        $this->assertSame('DIAJUKAN', SuratKeluar::find($id)->status); // belum terbit, nomor belum dipakai
+        $s = $this->postJson(self::API . "/keluar/{$id}/tandatangani", ['pin' => '482915'])->assertOk()->json('data');
+        $this->assertSame('001/SDU/2029', $s['nomor']);
+        $this->assertSame(['SURAT', true], [\App\Models\TtePengesahan::first()->jenis, $s['tte']['stempel']]);
+        $this->assertStringContainsString('001/SDU/2029', \App\Models\TtePengesahan::first()->judul);
+
+        $this->app['auth']->forgetGuards();
+        $this->assertSame($s['tte']['kode'], $this->getJson('/api/verifikasi-surat/' . $s['kode_verifikasi'])->json('data.kode_tte'));
+        Sanctum::actingAs($this->operator);
+        $this->postJson(self::API . "/keluar/{$id}/batal", ['alasan' => 'Salah tujuan'])->assertOk();
+        $this->assertNotNull(\App\Models\TtePengesahan::first()->dicabut_pada);
+    }
+
     public function test_surat_masuk_disposisi_dan_tindak_lanjut(): void
     {
         $s = $this->post(self::API . '/masuk', [

@@ -106,6 +106,26 @@ class KaldikTest extends TestCase
         $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertStatus(422); // tidak ada perubahan
     }
 
+    /** Akun punya tanda tangan digital Blok TTE dengan PIN 482915. */
+    private function beriPin(\App\Models\User $u): void
+    {
+        \App\Models\TteProfil::create(['id_user' => $u->id, 'bentuk' => 'BLOK', 'pin_hash' => \Illuminate\Support\Facades\Hash::make('482915'), 'pin_diatur_pada' => now()]);
+    }
+
+    public function test_penetapan_dengan_pin_dan_stempel(): void
+    {
+        $id = $this->drafSederhana();
+        $this->beriPin($this->sekolah->kepsek);
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", ['pin' => '000001'])->assertUnprocessable();
+        $this->assertSame(0, \App\Models\KaldikVersi::count());
+        $this->postJson("/api/kaldik/{$id}/tetapkan", ['nomor_sk' => '421/01/SAP/2029', 'pin' => '482915'])->assertOk()->assertJsonPath('versi', 1);
+        $t = \App\Models\TtePengesahan::first();
+        $this->assertSame(['KALDIK', true], [$t->jenis, $t->stempel]);
+        $this->assertStringContainsString('SK 421/01/SAP/2029', $t->judul);
+        $this->assertSame($t->kode, $this->getJson("/api/kaldik/{$id}/ekspor?versi=1")->assertOk()->json('versi.tte.kode'));
+    }
+
     public function test_revisi_wajib_alasan_dan_sistem_baru_berubah_setelah_ditetapkan(): void
     {
         $id = $this->drafSederhana();

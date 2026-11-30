@@ -7,6 +7,13 @@ const tgl = (v) => (v ? new Date(v).toLocaleDateString("id-ID", { day: "numeric"
 const jam = (v) => (v ? `${new Date(v).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jayapura" })} WIT` : "-");
 const KEPUTUSAN = { NAIK: "Naik kelas", TIDAK_NAIK: "Tinggal kelas", LULUS: "Lulus" };
 
+/** Tautan ke halaman verifikasi tanda tangan elektronik ber-PIN (bila rapor ditandatangani dengan PIN). */
+const KodeTte = ({ t }) => (t ? (
+  <a className="vr-kecil" href={`/verifikasi/tte/${t.kode}`} data-kode-tte={t.kode}>
+    Kode tanda tangan {t.kode}{t.stempel ? " · berstempel sekolah" : ""}{t.dicabut ? " (dicabut)" : ""}
+  </a>
+) : null);
+
 /** Status bertingkat: hijau hanya bila sudah disahkan kepala sekolah dan isinya tidak berubah sejak terbit. */
 function statusDari(d) {
   if (d.status === "DIGANTI") return { kunci: "diganti", nada: "oranye", ikon: "bi-arrow-repeat", judul: "Rapor ini sudah diganti versi yang lebih baru", ket: "Minta rapor versi terbaru kepada wali kelas. Rapor yang Anda pegang tidak berlaku lagi." };
@@ -86,7 +93,8 @@ export default function HasilRapor({ kode, sekolah }) {
           <li data-ttd="wali">
             <i className="bi bi-check-circle-fill vr-ok" aria-hidden="true"></i>
             <div><span className="vr-peran">Wali kelas</span><strong>{d.nama_wali || "-"}</strong>
-              <span className="vr-redup vr-kecil">Ditandatangani secara elektronik · {jam(d.diterbitkan_pada)}</span></div>
+              <span className="vr-redup vr-kecil">Ditandatangani secara elektronik · {jam(d.diterbitkan_pada)}</span>
+              <KodeTte t={(d.tte || []).find((x) => !x.stempel)} /></div>
           </li>
           <li data-ttd="kepsek">
             {d.disahkan_pada
@@ -96,7 +104,8 @@ export default function HasilRapor({ kode, sekolah }) {
               {d.disahkan_pada ? (
                 <><strong>{d.nama_kepsek}</strong>
                   {d.nip_kepsek && <span className="vr-redup vr-kecil">NIP {d.nip_kepsek}</span>}
-                  <span className="vr-redup vr-kecil">Disahkan secara elektronik · {jam(d.disahkan_pada)}</span></>
+                  <span className="vr-redup vr-kecil">Disahkan secara elektronik · {jam(d.disahkan_pada)}</span>
+                  <KodeTte t={(d.tte || []).find((x) => x.stempel)} /></>
               ) : <span className="vr-redup">Belum disahkan</span>}
             </div>
           </li>

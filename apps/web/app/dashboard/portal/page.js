@@ -270,6 +270,8 @@ function PortalPage() {
     setLoading(true);
     setGalat("");
     ambil(`/portal/rapor?${new URLSearchParams({ id_siswa: idSiswa, id_periode: idPeriode })}`)
+      // Stempel sekolah pada pengesahan elektronik kepala sekolah (goresan tidak dikirim ke portal)
+      .then(async (d) => ({ ...d, terbit: await import("@/components/tte/gambarTte").then((m) => m.lengkapiTteRapor(d.terbit, d.settings)).catch(() => d.terbit) }))
       .then(setData)
       .catch((e) => { setData(null); setGalat(e.message); })
       .finally(() => setLoading(false));

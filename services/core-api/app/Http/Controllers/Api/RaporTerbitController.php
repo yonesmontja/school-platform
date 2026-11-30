@@ -12,6 +12,7 @@ use App\Services\AuditTrail;
 use App\Services\PengaturanRaporService;
 use App\Services\RaporTerbit;
 use App\Services\RiwayatRombel;
+use App\Services\TteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -42,8 +43,8 @@ class RaporTerbitController extends Controller
         $request->validate(['id_kelas' => 'required|exists:classes,id_kelas', 'id_periode' => 'required|exists:master_periode,id_periode']);
         $this->cekKelas($request);
         $anggota = RiwayatRombel::anggota($request->id_kelas, $request->id_periode)->orderBy('nama_siswa')->get(['id_siswa', 'nama_siswa']);
-        $terbit = TransRaporTerbit::berlaku()->where('id_periode', $request->id_periode)->whereIn('id_siswa', $anggota->pluck('id_siswa'))
-            ->with('penerima:id,name,role')->get()->keyBy('id_siswa');
+        $terbit = TteService::lampirkanRapor(TransRaporTerbit::berlaku()->where('id_periode', $request->id_periode)->whereIn('id_siswa', $anggota->pluck('id_siswa'))
+            ->with('penerima:id,name,role')->get())->keyBy('id_siswa');
         $sidik = RaporTerbit::sidikKelas($request->id_kelas, $request->id_periode, $anggota->pluck('id_siswa')->all());
         $atur = PengaturanRaporService::untuk($request->id_periode);
         // Berubah: data sumber berubah sesudah terbit, atau pengaturan rapor resmi semester berbeda dari saat terbit
@@ -59,6 +60,7 @@ class RaporTerbitController extends Controller
                     'disahkan_pada' => $t->disahkan_pada, 'nama_kepsek' => $t->nama_kepsek,
                     'diterima_pada' => $t->diterima_pada, 'penerima' => $t->penerima ? ['name' => $t->penerima->name, 'role' => $t->penerima->role] : null,
                     'tanggapan_ortu' => $t->tanggapan_ortu,
+                    'tte_wali' => $t->tte_wali, 'tte_kepsek' => $t->tte_kepsek,
                     'berubah' => $berubah($t),
                 ] : null,
             ])->values(),
@@ -70,6 +72,8 @@ class RaporTerbitController extends Controller
                 'berubah' => $terbit->filter($berubah)->count(),
             ],
             'boleh_sahkan' => $request->user()->isAdmin() || $request->user()->isKepsek(),
+            // Penanda tangan wajib memasukkan PIN (sudah membuat PIN di menu Tanda Tangan Digital)
+            'perlu_pin' => TteService::punyaPin($request->user()),
             'pengaturan' => $atur,
         ]);
     }
@@ -98,6 +102,7 @@ class RaporTerbitController extends Controller
             // Arsip rapor final: isi rapor seperti tercetak (lihat arsipRapor di raporDokumen.jsx)
             'siswa.*.arsip' => 'nullable|array',
             'alasan' => 'nullable|string|max:500',
+            'pin' => 'nullable|string|max:10',
         ]);
         $this->cekKelas($request);
         $this->cekKunci($request);
@@ -122,13 +127,19 @@ class RaporTerbitController extends Controller
 
         $kelas = Classes::find($request->id_kelas);
         $periode = MasterPeriode::find($request->id_periode);
-        $wali = RiwayatRombel::wali($request->id_kelas, $request->id_periode, ['id_guru', 'nama_guru'])?->nama_guru;
+        $guruWali = RiwayatRombel::wali($request->id_kelas, $request->id_periode, ['id_guru', 'nama_guru']);
+        $wali = $guruWali?->nama_guru;
+        // Wali kelas yang menerbitkan sendiri menandatangani dengan PIN (bila sudah membuat PIN); diperiksa sebelum data diubah
+        $u = $request->user();
+        $pemilikTtd = $u->isGuru() && $guruWali && $u->id_guru === $guruWali->id_guru && TteService::siap($u);
+        $profilTtd = $pemilikTtd ? TteService::verifikasiPin($u, $request->input('pin')) : null;
         $sidik = RaporTerbit::sidikKelas($request->id_kelas, $request->id_periode, $kiriman->keys()->all());
         $tambahan = RaporTerbit::ringkasanServer($request->id_kelas, $request->id_periode, $kiriman->keys()->all());
         $bobot = $request->mode_kalkulasi === '3' ? collect($request->bobot ?? [])->only(['S', 'T', 'N', 'K', 'M'])->map(fn($v) => (float) $v)->all() : null;
         $hitung = ['baru' => 0, 'ulang' => 0, 'tetap' => 0];
 
-        DB::transaction(function () use ($kiriman, $anggota, $kelas, $periode, $wali, $sidik, $tambahan, $bobot, $request, $terkunci, &$hitung) {
+        $dibuat = [];
+        DB::transaction(function () use ($kiriman, $anggota, $kelas, $periode, $wali, $sidik, $tambahan, $bobot, $request, $terkunci, $u, $profilTtd, &$hitung, &$dibuat) {
             foreach ($kiriman as $id => $k) {
                 $s = $anggota[$id];
                 $ringkasan = [
@@ -149,7 +160,7 @@ class RaporTerbitController extends Controller
                     continue;
                 }
                 $lama?->update(['status' => 'DIGANTI']);
-                TransRaporTerbit::create([
+                $dibuat[] = TransRaporTerbit::create([
                     'id_siswa' => $id, 'id_kelas' => $kelas->id_kelas, 'id_periode' => $periode->id_periode,
                     'versi' => ($lama?->versi ?? 0) + 1, 'kode_verifikasi' => TransRaporTerbit::kodeBaru(), 'status' => 'BERLAKU',
                     'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tanggal_rapor' => $request->tanggal_rapor,
@@ -158,6 +169,14 @@ class RaporTerbitController extends Controller
                     'diterbitkan_oleh' => $request->user()->id, 'nama_wali' => $wali, 'diterbitkan_pada' => now(),
                 ]);
                 $hitung[$lama ? 'ulang' : 'baru']++;
+            }
+            // Satu tanda tangan elektronik wali kelas untuk rapor yang diterbitkan pada kesempatan ini
+            if ($profilTtd && $dibuat) {
+                $t = TteService::catat($u, $profilTtd, 'RAPOR_TERBIT', "{$kelas->id_kelas}|{$periode->id_periode}|" . now()->format('YmdHis'),
+                    "Rapor {$kelas->nama_kelas} {$periode->tahun_ajaran} {$periode->semester} (" . count($dibuat) . ' siswa)',
+                    hash('sha256', collect($dibuat)->map(fn($r) => $r->kode_verifikasi . ':' . $r->sidik)->sort()->implode('|')),
+                    ['jabatan' => "Wali Kelas {$kelas->nama_kelas}", 'meta' => ['rapor' => collect($dibuat)->pluck('kode_verifikasi')->all()]]);
+                TransRaporTerbit::whereIn('id', collect($dibuat)->pluck('id'))->update(['id_tte_wali' => $t->id]);
             }
         });
 
@@ -172,7 +191,7 @@ class RaporTerbitController extends Controller
     /** Kepala sekolah/admin mengesahkan (atau membatalkan pengesahan) rapor berlaku satu kelas. */
     public function sahkan(Request $request)
     {
-        $request->validate(['id_kelas' => 'required|exists:classes,id_kelas', 'id_periode' => 'required|exists:master_periode,id_periode', 'batal' => 'boolean']);
+        $request->validate(['id_kelas' => 'required|exists:classes,id_kelas', 'id_periode' => 'required|exists:master_periode,id_periode', 'batal' => 'boolean', 'pin' => 'nullable|string|max:10']);
         $u = $request->user();
         abort_unless($u->isAdmin() || $u->isKepsek(), 403, 'Pengesahan rapor hanya oleh kepala sekolah atau admin.');
         $this->cekKunci($request);
@@ -186,9 +205,26 @@ class RaporTerbitController extends Controller
             $basi = (clone $q)->whereNull('disahkan_pada')->get()->filter(fn($t) => !hash_equals($t->sidik, $sidik[$t->id_siswa] ?? '') || !PengaturanRaporService::sesuai($t, $atur));
             abort_if($basi->isNotEmpty(), 422, "{$basi->count()} rapor berubah setelah terbit (nilai, kehadiran, catatan, atau pengaturan rapor semester). Wali kelas perlu menerbitkan ulang dulu sebelum disahkan.");
         }
-        $n = $request->boolean('batal')
-            ? $q->update(['disahkan_oleh' => null, 'nama_kepsek' => null, 'disahkan_pada' => null])
-            : $q->whereNull('disahkan_pada')->update(['disahkan_oleh' => $u->id, 'nama_kepsek' => SchoolSetting::first()?->nama_kepsek ?: $u->name, 'disahkan_pada' => now()]);
+        // Kepala sekolah yang sudah membuat PIN mengesahkan dengan PIN: tanda tangan elektronik + stempel sekolah
+        $profilTtd = !$request->boolean('batal') && $u->isKepsek() && TteService::siap($u) ? TteService::verifikasiPin($u, $request->input('pin')) : null;
+        if ($request->boolean('batal')) {
+            TteService::cabutBanyak((clone $q)->pluck('id_tte_kepsek'), 'Pengesahan rapor dibatalkan');
+            $n = $q->update(['disahkan_oleh' => null, 'nama_kepsek' => null, 'disahkan_pada' => null, 'id_tte_kepsek' => null]);
+        } else {
+            $n = DB::transaction(function () use ($q, $u, $profilTtd, $request) {
+                $sasaran = (clone $q)->whereNull('disahkan_pada')->get(['id', 'kode_verifikasi', 'sidik']);
+                $ubah = ['disahkan_oleh' => $u->id, 'nama_kepsek' => SchoolSetting::first()?->nama_kepsek ?: $u->name, 'disahkan_pada' => now()];
+                if ($profilTtd && $sasaran->isNotEmpty()) {
+                    $kelas = Classes::find($request->id_kelas);
+                    $periode = MasterPeriode::find($request->id_periode);
+                    $ubah['id_tte_kepsek'] = TteService::catat($u, $profilTtd, 'RAPOR_SAH', "{$kelas->id_kelas}|{$periode->id_periode}|" . now()->format('YmdHis'),
+                        "Pengesahan rapor {$kelas->nama_kelas} {$periode->tahun_ajaran} {$periode->semester} ({$sasaran->count()} siswa)",
+                        hash('sha256', $sasaran->map(fn($r) => $r->kode_verifikasi . ':' . $r->sidik)->sort()->implode('|')),
+                        ['meta' => ['rapor' => $sasaran->pluck('kode_verifikasi')->all()]])->id;
+                }
+                return TransRaporTerbit::whereIn('id', $sasaran->pluck('id'))->update($ubah);
+            });
+        }
         AuditTrail::catat([
             'aksi' => $request->boolean('batal') ? 'BATAL_SAH_RAPOR' : 'SAHKAN_RAPOR', 'kategori' => 'UBAH', 'modul' => 'Rapor',
             'deskripsi' => ($request->boolean('batal') ? 'Membatalkan pengesahan' : 'Mengesahkan') . " {$n} rapor kelas " . Classes::whereKey($request->id_kelas)->value('nama_kelas'),
@@ -272,6 +308,9 @@ class RaporTerbitController extends Controller
             'tanggal_rapor' => $t->tanggal_rapor?->toDateString(),
             'nama_wali' => $t->nama_wali, 'diterbitkan_pada' => $t->diterbitkan_pada?->toIso8601String(),
             'nama_kepsek' => $t->nama_kepsek, 'disahkan_pada' => $t->disahkan_pada?->toIso8601String(),
+            // Kode tanda tangan elektronik (tanpa berkas goresan) untuk dicek di /verifikasi/tte/{kode}
+            'tte' => collect([$t->id_tte_wali, $t->id_tte_kepsek])->filter()->map(fn($id) => TteService::ringkas([$id])[$id] ?? null)->filter()
+                ->map(fn($x) => array_intersect_key($x, array_flip(['kode', 'nama', 'jabatan', 'stempel', 'waktu', 'dicabut'])))->values(),
             // NIP hanya bila sekolah memakai NIP dan kepala sekolah yang mengesahkan masih tercatat di pengaturan
             'nip_kepsek' => $t->disahkan_pada && $s?->tampilkan_nip && $s?->nip_kepsek && $s->nama_kepsek === $t->nama_kepsek ? $s->nip_kepsek : null,
             'sekolah' => $s?->nama_sekolah,

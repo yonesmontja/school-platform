@@ -8,6 +8,8 @@ import autoTable from "jspdf-autotable";
 import { minta } from "@/components/banksoal/api";
 import { NAMA_SISTEM, GAYA_RESMI, esc, judulHtml, kopHtml, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
+import QRCode from "qrcode";
+import { htmlRuangTte, lengkapiTte } from "@/components/tte/gambarTte";
 import { ATAS_ISI, BAWAH_ISI, gayaTabelResmi, kopPdf, selesaikanPdf, teksPdf } from "@/utils/pdfResmi";
 import { UKURAN_KERTAS } from "@/components/rapor/eksporLeger";
 import { htmlKePng } from "@/components/jadwal/eksporJadwal";
@@ -45,6 +47,12 @@ export async function siapkanEkspor(idKaldik, versi = null) {
   const sek = resmi
     ? await muatSekolah({ ...dasar, nama_kepsek: p.nama || dasar.nama_kepsek, nip_kepsek: p.nip || null, ttd_kepsek_url: p.ttd_url || null, ttdDataUrl: undefined })
     : { ...dasar, ttdDataUrl: null };
+  // Tanda tangan elektronik ber-PIN kepala sekolah (goresan/blok TTE + stempel) dan QR ke halaman verifikasinya
+  const tte = resmi && d.versi.tte && !d.versi.tte.dicabut ? await lengkapiTte(d.versi.tte, dasar) : null;
+  if (tte) {
+    tte.tautan = `${window.location.origin}/verifikasi/tte/${tte.kode}`;
+    tte.qr = await QRCode.toDataURL(tte.tautan, { margin: 0, width: 160, errorCorrectionLevel: "M" }).catch(() => null);
+  }
 
   const k = d.kaldik;
   // Warna agenda: warna sendiri, bila kosong warna kategorinya
@@ -89,7 +97,7 @@ export async function siapkanEkspor(idKaldik, versi = null) {
   const judul = "Kalender Akademik";
   const sub = [`Tahun Ajaran ${k.tahun_ajaran}`, resmi ? `Ditetapkan versi ${d.versi.versi}` : "DRAF, belum ditetapkan kepala sekolah", resmi && d.versi.nomor_sk ? `SK ${d.versi.nomor_sk}` : null].filter(Boolean).join(" · ");
   const berkas = `Kalender_Akademik_${k.tahun_ajaran.replace("/", "-")}_${resmi ? `v${d.versi.versi}` : "draf"}`;
-  return { d, k, sek, resmi, bulan, rekap, agenda, catatan, judul, sub, berkas, penetapan: resmi ? { tanggal: t10(d.versi.tanggal_penetapan), nomor_sk: d.versi.nomor_sk } : null };
+  return { d, k, sek: tte ? { ...sek, nama_kepsek: tte.nama, nip_kepsek: tte.nip, tampilkan_nip: tte.nip ? true : sek.tampilkan_nip } : sek, tte, resmi, bulan, rekap, agenda, catatan, judul, sub, berkas, penetapan: resmi ? { tanggal: t10(d.versi.tanggal_penetapan), nomor_sk: d.versi.nomor_sk } : null };
 }
 
 const LEGENDA = [...["sekolah", "te", "libur", "pekan", "luar"].map((j) => ({ ...WARNA_HARI[j], kotak: true })),
@@ -161,7 +169,20 @@ function penetapanPdf(doc, e, y) {
   doc.text(teksPdf(`Ditetapkan di ${sek?.kota || "........................"}`), x, y, { align: "center" });
   doc.text(teksPdf(`pada tanggal ${e.penetapan ? tglResmi(e.penetapan.tanggal) : "........................"}`), x, y + 5, { align: "center" });
   doc.text("Kepala Sekolah,", x, y + 10, { align: "center" });
-  if (sek?.ttdDataUrl) { try { doc.addImage(sek.ttdDataUrl, "PNG", x - 17, y + 12, 34, 17); } catch { /* gambar rusak: lewati */ } }
+  const t = e.tte;
+  if (t) {
+    if (t.bentuk === "GORESAN" && t.gambar) {
+      try { doc.addImage(t.gambar, "PNG", x - 17, y + 12, 34, 17); } catch { /* gambar rusak: lewati */ }
+    } else {
+      // Blok TTE: kotak berisi QR, "Ditandatangani secara elektronik", tanggal, dan kode
+      doc.setDrawColor(30, 58, 138).setLineWidth(0.4).setFillColor(248, 250, 252).roundedRect(x - 28, y + 12, 56, 19, 1.5, 1.5, "FD");
+      if (t.qr) { try { doc.addImage(t.qr, "PNG", x - 26.5, y + 13.5, 16, 16); } catch { /* lewati */ } }
+      doc.setFont("helvetica", "bold").setFontSize(7).setTextColor(30, 58, 138).text("Ditandatangani secara elektronik", x - 9, y + 18);
+      doc.setFont("helvetica", "normal").setFontSize(7).setTextColor(17, 24, 39).text(teksPdf(new Date(t.waktu).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })), x - 9, y + 22.5).text(`Kode ${t.kode}`, x - 9, y + 27);
+      doc.setFontSize(10);
+    }
+    if (t.stempelGambar) { try { doc.addImage(t.stempelGambar, "PNG", x - 34, y + 7, 27, 27); } catch { /* lewati */ } }
+  } else if (sek?.ttdDataUrl) { try { doc.addImage(sek.ttdDataUrl, "PNG", x - 17, y + 12, 34, 17); } catch { /* gambar rusak: lewati */ } }
   const nama = teksPdf(sek?.nama_kepsek || "....................................");
   doc.setFont("helvetica", "bold").text(nama, x, y + 35, { align: "center" });
   const l = doc.getTextWidth(nama);
@@ -169,6 +190,7 @@ function penetapanPdf(doc, e, y) {
   doc.setFont("helvetica", "normal");
   if (sek?.nip_kepsek && nipAktif(sek)) doc.text(teksPdf(`NIP. ${sek.nip_kepsek}`), x, y + 40, { align: "center" });
   if (!e.resmi) doc.setFontSize(8).setTextColor(...rgb(ABU)).text("Belum ditetapkan: dokumen ini konsep.", x, y + 45, { align: "center" });
+  if (t) doc.setFontSize(7).setTextColor(...rgb(ABU)).text(teksPdf(`Ditandatangani secara elektronik · Kode ${t.kode} · ${t.tautan}`), x, y + 45, { align: "center", maxWidth: 90 });
 }
 
 function tandaAirPdf(doc) {
@@ -284,8 +306,9 @@ function htmlKaldik(e) {
     ${e.agenda.length ? e.agenda.map((a) => `<tr>${a.sel.map((v, i) => `<td class="${i === 0 || i === 2 ? "c" : ""}">${i === 4 ? `<span class="warna" style="background:${a.warna}"></span>` : ""}${esc(v)}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="7" class="c">Belum ada agenda.</td></tr>`}</table>`;
   const s = e.sek;
   const penetapan = `<div class="penetapan">Ditetapkan di ${esc(s?.kota || "........................")}<br>pada tanggal ${esc(e.penetapan ? tglResmi(e.penetapan.tanggal) : "........................")}<br>Kepala Sekolah,
-    <div class="ruang">${s?.ttdDataUrl ? `<img src="${s.ttdDataUrl}" alt="">` : ""}</div>
+    ${e.tte ? `<div style="display:flex;justify-content:center">${htmlRuangTte(e.tte, { qrDataUrl: e.tte.qr })}</div>` : `<div class="ruang">${s?.ttdDataUrl ? `<img src="${s.ttdDataUrl}" alt="">` : ""}</div>`}
     <div class="nama">${esc(s?.nama_kepsek || "..............................")}</div>${s?.nip_kepsek && nipAktif(s) ? `<div>NIP. ${esc(s.nip_kepsek)}</div>` : ""}
+    ${e.tte ? `<div style="font-size:10px;color:${ABU};margin-top:4px">Ditandatangani secara elektronik · Kode ${esc(e.tte.kode)}<br>${esc(e.tte.tautan)}</div>` : ""}
     ${e.resmi ? "" : `<div style="color:${ABU};font-size:12px;margin-top:4px">Belum ditetapkan: dokumen ini konsep.</div>`}</div>`;
   return `<div class="lembar">${e.resmi ? "" : `<div class="air">DRAF</div>`}${kopHtml(s)}${judulHtml(e.judul, e.sub)}
     <div class="kisi">${kisi}</div><div class="legenda">${legenda}</div>
@@ -338,6 +361,7 @@ function penetapanXlsx(ws, e, baris, kol) {
   tulis(7, s?.nama_kepsek || "...................................", { size: 10, bold: true, underline: !!s?.nama_kepsek });
   if (s?.nip_kepsek && nipAktif(s)) tulis(8, `NIP. ${s.nip_kepsek}`);
   if (!e.resmi) tulis(9, "Belum ditetapkan: dokumen ini konsep.", { size: 9, italic: true, color: { argb: argb(ABU) } });
+  if (e.tte) tulis(9, `Ditandatangani secara elektronik · Kode ${e.tte.kode} · ${e.tte.tautan}`, { size: 8, italic: true, color: { argb: argb(ABU) } });
 }
 
 export async function unduhXlsxKaldik(e, { kertas = "a4" } = {}) {

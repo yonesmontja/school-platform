@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import QRCode from "qrcode";
 import { minta } from "@/components/banksoal/api";
 import { esc, kopHtml, muatSekolah, siapkanJendela, tulisJendela, tanggalPanjang } from "@/app/lib/dokumenResmi";
+import { htmlRuangTte, lengkapiTte } from "@/components/tte/gambarTte";
 
 const GAYA = `
   @page { size: A4; margin: 15mm 18mm 18mm; }
@@ -40,6 +41,8 @@ export async function cetakSurat(id) {
     const tautan = s.kode_verifikasi ? `${window.location.origin}/verifikasi/${s.kode_verifikasi}` : null;
     // QR berisi tautan verifikasi; SVG sebaris supaya langsung tercetak tanpa menunggu gambar dimuat.
     const qr = tautan ? await QRCode.toString(tautan, { type: "svg", margin: 0, errorCorrectionLevel: "M" }) : "";
+    // Tanda tangan elektronik ber-PIN: goresan/blok TTE kepala sekolah + stempel sekolah (dibekukan saat menandatangani)
+    const tte = s.tte && !s.tte.dicabut ? await lengkapiTte(s.tte, sek) : null;
     const cap = s.status === "BATAL" ? "DIBATALKAN" : s.status !== "TERBIT" ? "DRAF" : null;
     const badan = `<div class="surat">${cap ? `<div class="cap">${cap}</div>` : ""}${kopHtml(sek)}
       <div class="kepala">
@@ -54,11 +57,11 @@ export async function cetakSurat(id) {
       <div class="tujuan">Kepada Yth.<br>${esc(s.tujuan)}</div>
       <div class="isi">${isiCetak(s)}</div>
       <div class="ttd">Kepala Sekolah,
-        <div class="ruang">${digital && sek?.ttdDataUrl ? `<img src="${sek.ttdDataUrl}" alt="Tanda tangan">` : ""}</div>
-        <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek && nipAktif(sek) ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}
-        ${digital ? `<div class="digital">Ditandatangani secara elektronik ${esc(tanggalPanjang(s.ditandatangani_at))}</div>` : ""}
+        ${tte ? htmlRuangTte(tte) : `<div class="ruang">${digital && sek?.ttdDataUrl ? `<img src="${sek.ttdDataUrl}" alt="Tanda tangan">` : ""}</div>`}
+        <div class="nama">${esc(tte?.nama || sek?.nama_kepsek || "..............................")}</div>${(tte ? tte.nip : sek?.nip_kepsek && nipAktif(sek) && sek.nip_kepsek) ? `<div>NIP. ${esc(tte ? tte.nip : sek.nip_kepsek)}</div>` : ""}
+        ${digital ? `<div class="digital">Ditandatangani secara elektronik ${esc(tanggalPanjang(s.ditandatangani_at))}${tte ? ` · Kode TTE <b>${esc(tte.kode)}</b>` : ""}</div>` : ""}
       </div>
-      ${tautan ? `<div class="verifikasi"><div class="qr" data-qr-verifikasi>${qr}</div><div>Pindai kode QR atau buka <b>${esc(tautan)}</b> untuk memeriksa keaslian surat ini.<br>Kode verifikasi: <b>${esc(s.kode_verifikasi)}</b></div></div>` : ""}
+      ${tautan ? `<div class="verifikasi"><div class="qr" data-qr-verifikasi>${qr}</div><div>Pindai kode QR atau buka <b>${esc(tautan)}</b> untuk memeriksa keaslian surat ini.<br>Kode verifikasi: <b>${esc(s.kode_verifikasi)}</b>${tte ? ` · Tanda tangan elektronik: <b>${esc(`${window.location.origin}/verifikasi/tte/${tte.kode}`)}</b>` : ""}</div></div>` : ""}
     </div>`;
     if (!tulisJendela(w, `Surat ${s.nomor || "draf"} - ${s.perihal}`, GAYA, badan)) Swal.fire("Jendela cetak diblokir", "Izinkan pop-up untuk situs ini.", "info");
   } catch (e) {

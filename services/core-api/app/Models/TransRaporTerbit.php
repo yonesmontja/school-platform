@@ -10,7 +10,7 @@ class TransRaporTerbit extends Model
 {
     protected $table = 'trans_rapor_terbit';
     protected $fillable = [
-        'id_siswa', 'id_kelas', 'id_periode', 'versi', 'kode_verifikasi', 'status', 'mode_kalkulasi', 'bobot', 'tanggal_rapor',
+        'id_siswa', 'id_kelas', 'id_periode', 'versi', 'kode_verifikasi', 'id_tte_wali', 'id_tte_kepsek', 'status', 'mode_kalkulasi', 'bobot', 'tanggal_rapor',
         'ringkasan', 'sidik', 'diterbitkan_oleh', 'nama_wali', 'diterbitkan_pada', 'disahkan_oleh', 'nama_kepsek', 'disahkan_pada',
         'diterima_oleh', 'diterima_pada', 'tanggapan_ortu', 'arsip', 'alasan_ganti',
     ];

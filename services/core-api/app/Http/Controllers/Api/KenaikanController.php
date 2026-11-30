@@ -80,6 +80,7 @@ class KenaikanController extends Controller
             'id_kelas' => 'required|exists:classes,id_kelas',
             'id_periode' => 'required|exists:master_periode,id_periode',
             'sahkan' => 'required|boolean',
+            'pin' => 'nullable|string|max:10',
         ]);
         $user = $request->user();
         abort_unless($user->isAdmin() || $user->isKepsek(), 403, 'Pengesahan kenaikan kelas dilakukan kepala sekolah.');
@@ -88,11 +89,25 @@ class KenaikanController extends Controller
 
         if ($request->boolean('sahkan')) {
             abort_if((clone $q)->count() < $ids->count(), 422, 'Masih ada siswa yang belum diberi keputusan.');
-            $q->get()->each(fn($k) => $k->forceFill(['disahkan' => true, 'disahkan_oleh' => $user->id, 'disahkan_pada' => now()])->save());
+            // Kepala sekolah yang sudah membuat PIN mengesahkan dengan PIN (tanda tangan elektronik + stempel)
+            $profilTtd = $user->isKepsek() && \App\Services\TteService::siap($user) ? \App\Services\TteService::verifikasiPin($user, $request->input('pin')) : null;
+            DB::transaction(function () use ($q, $user, $profilTtd, $data) {
+                $baris = $q->get();
+                $idTte = null;
+                if ($profilTtd) {
+                    $kelas = Classes::find($data['id_kelas']);
+                    $periode = \App\Models\MasterPeriode::find($data['id_periode']);
+                    $idTte = \App\Services\TteService::catat($user, $profilTtd, 'KENAIKAN', "{$kelas->id_kelas}|{$periode->id_periode}|" . now()->format('YmdHis'),
+                        "Keputusan kenaikan kelas {$kelas->nama_kelas} {$periode->tahun_ajaran} ({$baris->count()} siswa)",
+                        hash('sha256', $baris->sortBy('id_siswa')->map(fn($k) => "{$k->id_siswa}:{$k->keputusan}:{$k->ke_tingkat}")->implode('|')))->id;
+                }
+                $baris->each(fn($k) => $k->forceFill(['disahkan' => true, 'disahkan_oleh' => $user->id, 'disahkan_pada' => now(), 'id_tte' => $idTte])->save());
+            });
             $pesan = 'Keputusan kenaikan disahkan.';
         } else {
             abort_if((clone $q)->whereNotNull('diterapkan_pada')->exists(), 423, 'Keputusan sudah diterapkan ke tahun ajaran baru dan tidak bisa dibatalkan.');
-            $q->get()->each(fn($k) => $k->forceFill(['disahkan' => false, 'disahkan_oleh' => null, 'disahkan_pada' => null])->save());
+            \App\Services\TteService::cabutBanyak((clone $q)->pluck('id_tte'), 'Pengesahan kenaikan kelas dibatalkan');
+            $q->get()->each(fn($k) => $k->forceFill(['disahkan' => false, 'disahkan_oleh' => null, 'disahkan_pada' => null, 'id_tte' => null])->save());
             $pesan = 'Pengesahan dibatalkan. Wali kelas bisa mengubah keputusan lagi.';
         }
         $periode = \App\Models\MasterPeriode::find($data['id_periode']);

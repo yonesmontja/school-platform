@@ -1,4 +1,5 @@
 "use client";
+import { mintaDenganPin } from "@/components/tte/denganPin";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
@@ -205,7 +206,9 @@ export default function KaldikPage() {
     });
     if (!r.isConfirmed) return;
     try {
-      const x = await minta("POST", `/kaldik/${k.id_kaldik}/tetapkan`, r.value);
+      const x = await mintaDenganPin("POST", `/kaldik/${k.id_kaldik}/tetapkan`, r.value,
+        { judul: "Tetapkan Kaldik", keterangan: "Masukkan PIN tanda tangan Anda. Kalender Akademik ditandatangani secara elektronik dan dibubuhi stempel sekolah." });
+      if (!x) return;
       await Swal.fire({ icon: "success", title: "Kaldik ditetapkan", html: `<p class="small">${esc(x.message)}</p><ul class="small text-start">${(x.sinkron?.periode || []).map((p) => `<li>${esc(p)}</li>`).join("")}<li>${x.sinkron?.libur ?? 0} tanggal libur diterapkan</li></ul>` });
       segarkan();
     } catch (e) { Swal.fire("Belum bisa", e.message, "warning"); }

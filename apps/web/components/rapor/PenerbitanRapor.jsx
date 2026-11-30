@@ -1,6 +1,7 @@
 "use client";
 // Panel penerbitan rapor resmi satu kelas: terbitkan (cuplikan nilai seperti tercetak + kode QR), pengesahan kepala
 // sekolah, status per siswa (berubah setelah terbit, disahkan, diterima orang tua beserta tanggapannya).
+import { mintaDenganPin } from "@/components/tte/denganPin";
 import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
@@ -51,7 +52,9 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
     }
     setSibuk(true);
     try {
-      const r = await minta("POST", "/rapor/terbit", { id_kelas: idKelas, id_periode: idPeriode, ...pengaturan, siswa: kiriman, alasan });
+      const r = await mintaDenganPin("POST", "/rapor/terbit", { id_kelas: idKelas, id_periode: idPeriode, ...pengaturan, siswa: kiriman, alasan },
+        { judul: "Tandatangani rapor", keterangan: "Masukkan PIN tanda tangan Anda untuk menandatangani rapor resmi kelas ini sebagai wali kelas." });
+      if (!r) return;
       const h = r.hasil;
       Swal.fire({ icon: "success", title: "Rapor resmi diterbitkan", text: `${h.baru} baru, ${h.ulang} terbit ulang, ${h.tetap} tidak berubah.` });
       await muat();
@@ -71,7 +74,9 @@ export default function PenerbitanRapor({ idKelas, idPeriode, pengaturan, susunK
     if (!ok.isConfirmed) return;
     setSibuk(true);
     try {
-      const r = await minta("POST", "/rapor/terbit/sahkan", { id_kelas: idKelas, id_periode: idPeriode, batal });
+      const r = await mintaDenganPin("POST", "/rapor/terbit/sahkan", { id_kelas: idKelas, id_periode: idPeriode, batal },
+        { judul: "Sahkan rapor", keterangan: "Masukkan PIN tanda tangan Anda. Rapor kelas ini ditandatangani secara elektronik dan dibubuhi stempel sekolah." });
+      if (!r) return;
       Swal.fire({ icon: "success", title: r.message, timer: 1800, showConfirmButton: false });
       await muat();
     } catch (e) {

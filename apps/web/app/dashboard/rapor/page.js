@@ -11,6 +11,8 @@ import {
 } from "@/components/rapor/raporDokumen";
 import { API_URL } from "@/app/lib/config";
 import { ttdDataUrl } from "@/app/lib/ttd";
+import { lengkapiTteRapor } from "@/components/tte/gambarTte";
+import { muatSekolah } from "@/app/lib/dokumenResmi";
 import { eksporErapor } from "@/components/rapor/eksporErapor";
 import PenjelasanDeskripsi from "@/components/rapor/PenjelasanDeskripsi";
 import PenerbitanRapor from "@/components/rapor/PenerbitanRapor";
@@ -155,9 +157,10 @@ export default function CetakRaporPage() {
       try {
         const res = await safeFetch(`${API_URL}/rapor/data?${new URLSearchParams({ id_kelas, id_periode })}`);
         // Tanda tangan kepala sekolah dimuat dengan akun staf (berkasnya tidak publik) lalu disisipkan sebagai data URL
-        const ttd = await ttdDataUrl(res.settings?.ttd_kepsek_url);
+        // Tanda tangan elektronik ber-PIN: goresan penanda tangan + stempel sekolah (pengesahan kepala sekolah)
+        const [ttd, terbit] = await Promise.all([ttdDataUrl(res.settings?.ttd_kepsek_url), lengkapiTteRapor(res.terbit, res.settings)]);
         if (batal) return;
-        setData({ ...res, settings: { ...(res.settings || {}), ttdDataUrl: ttd } });
+        setData({ ...res, terbit, settings: { ...(res.settings || {}), ttdDataUrl: ttd } });
         setFilters((f) => (res.students.some((s) => s.id_siswa === f.id_siswa) ? f : { ...f, id_siswa: "" }));
       } catch (err) { if (!batal) Swal.fire("Gagal Memuat Data", err.message, "error"); }
       finally { if (!batal) setLoading(false); }
@@ -168,7 +171,17 @@ export default function CetakRaporPage() {
   // Status rapor resmi per siswa (dari panel Rapor resmi); QR & tanda tangan elektronik hanya dicetak bila
   // pengaturan cetak sama dengan saat rapor itu diterbitkan, agar isi cetakan sama dengan yang diverifikasi
   const [statusTerbit, setStatusTerbit] = useState({});
-  const terimaStatus = useCallback((m) => setStatusTerbit(m), []);
+  // Tanda tangan elektronik ber-PIN di status panel dilengkapi gambarnya (goresan penanda tangan + stempel sekolah)
+  const urutanStatus = useRef(0);
+  const terimaStatus = useCallback((m) => {
+    const ke = ++urutanStatus.current;
+    setStatusTerbit(m);
+    const ids = Object.keys(m);
+    if (!ids.some((id) => m[id]?.tte_wali || m[id]?.tte_kepsek)) return;
+    muatSekolah().then((sek) => lengkapiTteRapor(ids.map((id) => m[id]), sek)).then((lengkap) => {
+      if (ke === urutanStatus.current) setStatusTerbit(Object.fromEntries(ids.map((id, i) => [id, lengkap[i]])));
+    }).catch(() => {});
+  }, []);
   const terbitSiswa = filters.id_siswa ? statusTerbit[filters.id_siswa] || null : null;
   const sesuaiTerbit = (t) => !!t && t.mode_kalkulasi === modeKalkulasi && t.tanggal_rapor === tanggalRapor
     && (modeKalkulasi !== "3" || DIMENSI.every((d) => Number(t.bobot?.[d.key]) === Number(bobot[d.key])));

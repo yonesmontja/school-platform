@@ -16,6 +16,7 @@ use App\Support\BerkasPrivat;
 use App\Support\HtmlAman;
 use App\Support\Surat;
 use Illuminate\Database\QueryException;
+use App\Services\TteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -197,12 +198,14 @@ class SuratController extends Controller
         if (!in_array($s->status, ['DRAF', 'DIAJUKAN'], true)) self::tolak('status', 'Surat ini sudah terbit atau dibatalkan.');
         $user = $request->user();
         $tandatangan = $user->isKepsek();
+        // Kepala sekolah yang sudah membuat PIN menandatangani dengan PIN (tanda tangan elektronik + stempel)
+        $profilTtd = $tandatangan && TteService::siap($user) ? TteService::verifikasiPin($user, $request->input('pin')) : null;
         $atur = Surat::pengaturan();
         $tahun = (int) substr($s->tanggal->toDateString(), 0, 4);
 
         for ($coba = 0; ; $coba++) {
             try {
-                DB::transaction(function () use ($s, $user, $tandatangan, $atur, $tahun) {
+                DB::transaction(function () use ($s, $user, $tandatangan, $atur, $tahun, $profilTtd) {
                     $urut = (int) SuratKeluar::where('tahun', $tahun)->max('urut') + 1;
                     $s->update([
                         'urut' => $urut, 'tahun' => $tahun, 'nomor' => Surat::susunNomor($urut, $s->kode_klasifikasi, $s->tanggal->toDateString(), $atur),
@@ -210,6 +213,7 @@ class SuratController extends Controller
                         'diterbitkan_oleh' => $user->id, 'diterbitkan_at' => now(),
                         'ditandatangani_oleh' => $tandatangan ? $user->id : null, 'ditandatangani_at' => $tandatangan ? now() : null,
                     ]);
+                    if ($profilTtd) $s->update(['id_tte' => self::catatTte($user, $profilTtd, $s)->id]);
                 });
                 break;
             } catch (QueryException $e) {
@@ -227,8 +231,21 @@ class SuratController extends Controller
         $s = SuratKeluar::findOrFail($id);
         if (in_array($s->status, ['DRAF', 'DIAJUKAN'], true)) return $this->terbitkan($request, $id);
         if ($s->status !== 'TERBIT' || $s->ditandatangani_at) self::tolak('status', 'Surat ini sudah ditandatangani atau dibatalkan.');
-        $s->update(['ditandatangani_oleh' => $request->user()->id, 'ditandatangani_at' => now()]);
+        $user = $request->user();
+        $profilTtd = TteService::siap($user) ? TteService::verifikasiPin($user, $request->input('pin')) : null;
+        DB::transaction(function () use ($s, $user, $profilTtd) {
+            $s->update(['ditandatangani_oleh' => $user->id, 'ditandatangani_at' => now()]);
+            if ($profilTtd) $s->update(['id_tte' => self::catatTte($user, $profilTtd, $s)->id]);
+        });
         return response()->json(['message' => 'Surat ditandatangani secara digital.', 'data' => $s->fresh()]);
+    }
+
+    /** Tanda tangan elektronik surat: sidik dari nomor, tanggal, perihal, tujuan, dan isi surat. */
+    private static function catatTte($user, $profil, SuratKeluar $s)
+    {
+        return TteService::catat($user, $profil, 'SURAT', (string) $s->id, "Surat {$s->nomor}: " . Str::limit($s->perihal, 150),
+            hash('sha256', implode('|', [$s->nomor, $s->tanggal->toDateString(), $s->perihal, $s->tujuan, $s->isi])),
+            ['meta' => ['nomor' => $s->nomor, 'kode_surat' => $s->kode_verifikasi]]);
     }
 
     public function batalKeluar(Request $request, int $id)
@@ -237,6 +254,7 @@ class SuratController extends Controller
         $s = SuratKeluar::findOrFail($id);
         if ($s->status !== 'TERBIT') self::tolak('status', 'Hanya surat terbit yang bisa dibatalkan; draf cukup dihapus.');
         $s->update(['status' => 'BATAL', 'alasan_batal' => $request->alasan]);
+        TteService::cabutBanyak([$s->id_tte], 'Surat dibatalkan: ' . $request->alasan);
         return response()->json(['message' => "Surat {$s->nomor} dibatalkan. Nomornya tetap tercatat dan tidak dipakai ulang."]);
     }
 
@@ -469,6 +487,8 @@ class SuratController extends Controller
             'ditandatangani' => (bool) $s->ditandatangani_at,
             'penandatangan' => $s->ditandatangani_at ? ($sek?->nama_kepsek ?: $s->penandatangan?->name) : null,
             'ditandatangani_at' => $s->ditandatangani_at?->toIso8601String(),
+            // Kode tanda tangan elektronik kepala sekolah (dicek di /verifikasi/tte/{kode})
+            'kode_tte' => $s->tte['kode'] ?? null, 'tte_dicabut' => (bool) ($s->tte['dicabut'] ?? false),
             'sekolah' => $sek?->nama_sekolah,
         ]]);
     }

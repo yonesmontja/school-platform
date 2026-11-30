@@ -14,7 +14,7 @@ class TransKenaikan extends Model
     public const KEPUTUSAN = ['NAIK', 'TIDAK_NAIK', 'LULUS'];
 
     protected $table = 'trans_kenaikan';
-    protected $fillable = ['id_siswa', 'id_periode', 'id_kelas', 'keputusan', 'ke_tingkat', 'alasan', 'diisi_oleh', 'disahkan', 'disahkan_oleh', 'disahkan_pada', 'diterapkan_pada'];
+    protected $fillable = ['id_siswa', 'id_periode', 'id_kelas', 'keputusan', 'ke_tingkat', 'alasan', 'diisi_oleh', 'disahkan', 'disahkan_oleh', 'disahkan_pada', 'diterapkan_pada', 'id_tte'];
     protected $casts = ['disahkan' => 'boolean', 'disahkan_pada' => 'datetime', 'diterapkan_pada' => 'datetime', 'ke_tingkat' => 'integer'];
 
     public function siswa(): BelongsTo

@@ -94,6 +94,27 @@ class KenaikanTest extends TestCase
         $this->assertSame(0, TransKenaikan::where('disahkan', true)->count());
     }
 
+    /** Akun punya tanda tangan digital Blok TTE dengan PIN 482915. */
+    private function beriPin(\App\Models\User $u): void
+    {
+        \App\Models\TteProfil::create(['id_user' => $u->id, 'bentuk' => 'BLOK', 'pin_hash' => \Illuminate\Support\Facades\Hash::make('482915'), 'pin_diatur_pada' => now()]);
+    }
+
+    public function test_pengesahan_kenaikan_dengan_pin(): void
+    {
+        $s = $this->sekolah;
+        $baris = [['id_siswa' => 'SIS-1', 'keputusan' => 'NAIK'], ['id_siswa' => 'SIS-2', 'keputusan' => 'NAIK'], ['id_siswa' => 'SIS-3', 'keputusan' => 'NAIK']];
+        $this->sebagai($s->guruA)->putJson('/api/kenaikan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'baris' => $baris])->assertOk();
+        $this->beriPin($s->kepsek);
+        $this->sebagai($s->kepsek)->postJson('/api/kenaikan/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'sahkan' => true, 'pin' => ''])->assertUnprocessable();
+        $this->assertSame(0, TransKenaikan::where('disahkan', true)->count());
+        $this->postJson('/api/kenaikan/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'sahkan' => true, 'pin' => '482915'])->assertOk();
+        $this->assertCount(1, TransKenaikan::pluck('id_tte')->unique()->filter());
+        $this->assertSame('KENAIKAN', \App\Models\TtePengesahan::first()->jenis);
+        $this->postJson('/api/kenaikan/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T', 'sahkan' => false, 'pin' => ''])->assertOk();
+        $this->assertNotNull(\App\Models\TtePengesahan::first()->dicabut_pada);
+    }
+
     public function test_tutup_semester_menerapkan_kenaikan_lalu_pemetaan_rombel(): void
     {
         $s = $this->sekolah;

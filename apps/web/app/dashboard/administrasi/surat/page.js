@@ -1,4 +1,5 @@
 "use client";
+import { mintaDenganPin } from "@/components/tte/denganPin";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Swal from "sweetalert2";
@@ -94,7 +95,13 @@ function SuratKeluar({ pilihan, bolehUbah, isKepsek, saringAwal }) {
       const k = await Swal.fire({ title: pesanKonfirmasi.judul, text: pesanKonfirmasi.teks, icon: "question", showCancelButton: true, confirmButtonText: pesanKonfirmasi.tombol, cancelButtonText: "Batal" });
       if (!k.isConfirmed) return;
     }
-    try { const r = await minta("POST", `/administrasi/surat/keluar/${s.id}/${jalur}`); toast(r.message); muat(); } catch (e) { gagal(e); }
+    try {
+      // Kepala sekolah menandatangani dengan PIN (bila sudah membuat PIN); operator menerbitkan tanpa PIN
+      const r = await mintaDenganPin("POST", `/administrasi/surat/keluar/${s.id}/${jalur}`, {},
+        { judul: "Tandatangani surat", keterangan: "Masukkan PIN tanda tangan Anda. Surat ditandatangani secara elektronik dan dibubuhi stempel sekolah." });
+      if (!r) return;
+      toast(r.message); muat();
+    } catch (e) { gagal(e); }
   };
   const batal = async (s) => {
     const alasan = await mintaAlasan(`Batalkan surat ${s.nomor}?`, { text: "Nomor surat tetap tercatat dan tidak dipakai ulang.", tombol: "Batalkan surat" });

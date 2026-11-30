@@ -86,3 +86,102 @@ test("Tanda Tangan Digital: goresan, PIN, stempel, reset PIN, verifikasi", async
     await kirim(kepsek, "DELETE", "/tte/saya/goresan");
   }
 });
+
+test("Tanda Tangan Digital: kepala sekolah menandatangani surat dengan PIN, tercetak berstempel dan berkode", async ({ page, masuk }) => {
+  test.setTimeout(180_000);
+  const kepsek = await masukApi("kepsek");
+  const admin = await masukApi("admin");
+  try {
+    // Kepala sekolah memakai Blok TTE dengan PIN; surat diajukan admin
+    await kirim(kepsek, "PUT", "/tte/saya", { bentuk: "BLOK" });
+    const pin = await kirim(kepsek, "POST", "/tte/saya/pin", { pin: "582047", pin_confirmation: "582047", sandi: SANDI });
+    expect(pin.status).toBe(200);
+    const draf = await kirim(admin, "POST", "/administrasi/surat/keluar", {
+      tanggal: new Date().toLocaleDateString("en-CA"), kode_klasifikasi: "421.2", perihal: "Undangan Rapat TTE", tujuan: "Yth. Orang Tua Siswa", sifat: "Biasa", isi: "<p>Undangan rapat orang tua.</p>",
+    });
+    expect(draf.status).toBe(201);
+    await kirim(admin, "POST", `/administrasi/surat/keluar/${draf.data.data.id}/ajukan`, {});
+
+    await masuk("kepsek");
+    await page.goto("/dashboard/administrasi/surat?tab=keluar&status=DIAJUKAN");
+    const baris = page.locator('[data-surat-keluar="Undangan Rapat TTE"]');
+    await baris.getByRole("button", { name: "Aksi untuk Undangan Rapat TTE" }).click({ timeout: 30_000 });
+    await page.getByRole("menuitem", { name: "Tandatangani & terbitkan" }).click();
+    await page.getByRole("button", { name: "Tandatangani", exact: true }).click();
+    // Dialog PIN: salah dulu, lalu benar
+    await page.locator(".swal2-input").fill("111222");
+    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("[data-pin-galat]")).toContainText("PIN salah");
+    await page.locator(".swal2-input").fill("582047");
+    await page.locator(".swal2-confirm").click();
+    await expect(page.locator(".swal2-toast")).toContainText("Ditandatangani secara digital");
+
+    const surat = (await kirim(kepsek, "GET", `/administrasi/surat/keluar/${draf.data.data.id}`)).data.data;
+    expect(surat.tte.stempel).toBe(true);
+    await page.locator("select[aria-label='Saring status surat']").selectOption("");
+    const popup = page.waitForEvent("popup");
+    await baris.getByTitle("Lihat / cetak").click();
+    const cetak = await popup;
+    await expect(cetak.locator(`[data-tte-ruang="${surat.tte.kode}"] img[alt='Stempel sekolah']`)).toBeVisible({ timeout: 30_000 });
+    await expect(cetak.locator("body")).toContainText(`Kode TTE ${surat.tte.kode}`);
+    await cetak.close();
+
+    // Verifikasi surat menautkan ke verifikasi tanda tangan elektronik
+    await page.goto(`/verifikasi/${surat.kode_verifikasi}`, { waitUntil: "domcontentloaded" });
+    await page.locator(`[data-kode-tte="${surat.tte.kode}"]`).click();
+    await expect(page.locator('[data-verifikasi-tte="sah"]')).toContainText("Undangan Rapat TTE");
+    await expect(page.locator('[data-verifikasi-tte="sah"]')).toContainText("Dibubuhkan");
+  } finally {
+    // PIN kepala sekolah direset agar tes lain berjalan tanpa dialog PIN
+    const saya = (await kirim(kepsek, "GET", "/tte/saya")).data.data;
+    const akun = (await kirim(admin, "GET", "/tte/kelola")).data.data.find((b) => b.role === "kepsek" && b.pin_diatur);
+    if (akun) await kirim(admin, "POST", `/tte/kelola/${akun.id}/reset-pin`, {});
+    if (saya?.bentuk === "BLOK") await kirim(kepsek, "PUT", "/tte/saya", { bentuk: "GORESAN" });
+  }
+});
+
+test("Tanda Tangan Digital: rapor ditandatangani wali kelas dan disahkan kepala sekolah dengan PIN", async ({ page, masuk }) => {
+  test.setTimeout(180_000);
+  const guru = await masukApi("guru");
+  const kepsek = await masukApi("kepsek");
+  const admin = await masukApi("admin");
+  try {
+    for (const [sesi, p] of [[guru, "730518"], [kepsek, "582047"]]) {
+      await kirim(sesi, "PUT", "/tte/saya", { bentuk: "BLOK" });
+      expect((await kirim(sesi, "POST", "/tte/saya/pin", { pin: p, pin_confirmation: p, sandi: SANDI })).status).toBe(200);
+    }
+    // Nilai berbeda dari tes lain agar terbit sebagai versi baru (bertanda tangan PIN)
+    const isi = {
+      id_kelas: "KLS-E4A", id_periode: "PER-E2E", mode_kalkulasi: "2", tanggal_rapor: "2026-12-02",
+      siswa: [{ id_siswa: "SIS-E3", rata_umum: 83, mapel: [{ nama: "Matematika", kkm: 75, nilai: 83 }] }],
+    };
+    expect((await kirim(guru, "POST", "/rapor/terbit", { ...isi, pin: "" })).status).toBe(422);
+    expect((await kirim(guru, "POST", "/rapor/terbit", { ...isi, pin: "730518" })).status).toBe(200);
+    expect((await kirim(kepsek, "POST", "/rapor/terbit/sahkan", { id_kelas: "KLS-E4A", id_periode: "PER-E2E", pin: "582047" })).status).toBe(200);
+
+    // Cetak staf: blok TTE wali kelas dan kepala sekolah, stempel pada kepala sekolah
+    await masuk("admin");
+    await page.goto("/dashboard/rapor");
+    await page.locator('xpath=//label[contains(normalize-space(.), "Kelas")]/following::select[1]').first().selectOption("KLS-E4A");
+    await page.locator('xpath=//label[contains(normalize-space(.), "Peserta Didik")]/following::select[1]').first().selectOption("SIS-E3");
+    // Wali kelas di kaki setiap halaman, kepala sekolah (berstempel) di halaman biodata
+    await expect(page.locator(".rapor-preview [data-tte-rapor]").first()).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => page.locator(".rapor-preview [data-tte-rapor]").evaluateAll((el) => new Set(el.map((e) => e.dataset.tteRapor)).size)).toBe(2);
+    await expect(page.locator(".rapor-preview .rp-tte-cap").first()).toBeVisible({ timeout: 15_000 });
+
+    // Portal siswa: blok berkode (tanpa goresan), stempel tetap tampil
+    await masuk("siswa");
+    await page.goto("/dashboard/portal");
+    await page.locator("ul.nav-pills .nav-link").filter({ hasText: "Rapor" }).click();
+    await expect(page.locator(".rapor-preview [data-tte-rapor]").first()).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => page.locator(".rapor-preview [data-tte-rapor]").evaluateAll((el) => new Set(el.map((e) => e.dataset.tteRapor)).size)).toBe(2);
+    await expect(page.locator(".rapor-preview .rp-tte-cap").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".rapor-preview .rp-tte-gores")).toHaveCount(0);
+    await page.locator(".rapor-preview .rp-tte-cap").first().locator("xpath=ancestor::div[contains(@class,'rp-page')]").screenshot({ path: require("path").join(__dirname, "../hasil/tte-rapor-portal.png") });
+  } finally {
+    // PIN direset dan bentuk dikembalikan agar tes lain berjalan tanpa dialog PIN
+    const daftar = (await kirim(admin, "GET", "/tte/kelola")).data.data || [];
+    for (const b of daftar.filter((x) => x.pin_diatur)) await kirim(admin, "POST", `/tte/kelola/${b.id}/reset-pin`, {});
+    for (const sesi of [guru, kepsek]) await kirim(sesi, "PUT", "/tte/saya", { bentuk: "GORESAN" });
+  }
+});

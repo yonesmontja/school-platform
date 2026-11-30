@@ -430,9 +430,9 @@ class KaldikService
     }
 
     /** Tetapkan salinan kerja sebagai versi baru (kepala sekolah) dan sinkronkan ke sistem. */
-    public function tetapkan(Kaldik $k, User $oleh, array $data): KaldikVersi
+    public function tetapkan(Kaldik $k, User $oleh, array $data, ?\App\Models\TteProfil $profilTtd = null): KaldikVersi
     {
-        return DB::transaction(function () use ($k, $oleh, $data) {
+        return DB::transaction(function () use ($k, $oleh, $data, $profilTtd) {
             $k = Kaldik::whereKey($k->id_kaldik)->lockForUpdate()->firstOrFail()->load('agenda');
             $dampak = $this->dampak($k);
             abort_if($dampak['menghalangi'], 422, 'Ada tanggal yang akan menjadi libur padahal sudah berisi nilai atau presensi: '
@@ -459,6 +459,12 @@ class KaldikService
                 'dampak' => collect($dampak)->only(['jumlah_libur_baru', 'jumlah_kembali_sekolah', 'konflik', 'semester'])->all(),
                 'ditetapkan_oleh' => $oleh->id,
             ]);
+            // Tanda tangan elektronik kepala sekolah (PIN) + stempel; sidik dari isi versi yang ditetapkan
+            if ($profilTtd) {
+                $v->update(['id_tte' => TteService::catat($oleh, $profilTtd, 'KALDIK', "{$k->id_kaldik}|{$versi}",
+                    "Kalender Akademik {$k->tahun_ajaran} versi {$versi}" . ($v->nomor_sk ? " (SK {$v->nomor_sk})" : ''),
+                    hash('sha256', json_encode($isi)), ['meta' => ['versi' => $versi, 'nomor_sk' => $v->nomor_sk]])->id]);
+            }
             $k->update(['versi' => $versi, 'status' => 'DITETAPKAN']);
             $sinkron = $this->sinkron($k, $ringkasan);
 

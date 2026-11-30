@@ -1,4 +1,5 @@
 "use client";
+import { mintaDenganPin } from "@/components/tte/denganPin";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -87,7 +88,9 @@ function KenaikanIsi() {
     if (!ok.isConfirmed) return;
     setProses(true);
     try {
-      const res = await panggil(`${API_URL}/kenaikan/sahkan`, { method: "POST", body: JSON.stringify({ id_kelas: idKelas, id_periode: data.periode.id_periode, sahkan: nilai }) });
+      const res = await mintaDenganPin("POST", "/kenaikan/sahkan", { id_kelas: idKelas, id_periode: data.periode.id_periode, sahkan: nilai },
+        { judul: "Sahkan kenaikan kelas", keterangan: "Masukkan PIN tanda tangan Anda untuk mengesahkan keputusan kenaikan kelas ini." });
+      if (!res) return;
       setData((d) => ({ ...d, data: res.data }));
       Swal.fire({ toast: true, position: "top-end", icon: "success", title: res.message, showConfirmButton: false, timer: 2500 });
     } catch (e) {

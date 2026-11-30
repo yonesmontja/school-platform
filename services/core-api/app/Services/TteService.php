@@ -105,6 +105,7 @@ class TteService
     {
         if (!$url) return;
         $dipakai = TteProfil::where('goresan_url', $url)->exists()
+            || TtePengesahan::where('goresan_url', $url)->exists() // goresan pada dokumen yang sudah ditandatangani
             || SchoolSetting::where('ttd_kepsek_url', $url)->exists()
             || Teacher::where('ttd_guru_url', $url)->exists();
         if (!$dipakai) BerkasTtd::hapus($url);
@@ -158,29 +159,90 @@ class TteService
     }
 
     /**
-     * Tandatangani dokumen secara elektronik (dipakai alur pengesahan): PIN diperiksa, identitas dibekukan, stempel sekolah
-     * hanya untuk kepala sekolah. Mengembalikan catatan pengesahan beserta kode verifikasinya.
+     * Akun ini wajib memakai PIN saat menandatangani: punya tanda tangan digital dan sudah membuat PIN. Akun yang belum
+     * membuat PIN masih bisa mengesahkan dengan cara lama (tanpa kode tanda tangan elektronik dan stempel) selama peralihan.
      */
-    public static function tandatangani(User $u, ?string $pin, string $jenis, string $idDokumen, string $judul, string $sidik, array $opsi = []): TtePengesahan
+    public static function siap(User $u): bool
+    {
+        // Peralihan: tampilan lama (sebelum Tahap B terbit) tidak mengirim kolom pin dan tidak bisa meminta PIN, jadi
+        // pengesahannya tetap berjalan cara lama. Tampilan baru selalu mengirim kolom pin (boleh kosong).
+        if (app()->bound('request') && !app('request')->exists('pin')) return false;
+        return self::bolehMenandatangani($u) && TteProfil::whereKey($u->id)->whereNotNull('pin_hash')->exists();
+    }
+
+    /** Status PIN tanpa melihat isi permintaan (untuk layar: apakah akun ini akan dimintai PIN). */
+    public static function punyaPin(User $u): bool
+    {
+        return self::bolehMenandatangani($u) && TteProfil::whereKey($u->id)->whereNotNull('pin_hash')->exists();
+    }
+
+    /** Periksa PIN sebelum dokumen diubah. PIN kosong hanya meminta PIN (tidak dihitung sebagai salah). */
+    public static function verifikasiPin(User $u, ?string $pin): TteProfil
     {
         if (!self::bolehMenandatangani($u)) throw ValidationException::withMessages(['pin' => 'Akun ini tidak punya tanda tangan digital.']);
+        if ($pin === null || $pin === '') throw ValidationException::withMessages(['pin' => 'Masukkan PIN tanda tangan Anda.']);
         $p = self::periksaPin($u, $pin);
         if ($p->bentuk === 'GORESAN' && !$p->goresan_url) {
             throw ValidationException::withMessages(['pin' => 'Goresan tanda tangan belum dibuat. Buat di menu Tanda Tangan Digital, atau pilih bentuk Blok TTE.']);
         }
+        return $p;
+    }
+
+    /** Catat penandatanganan setelah PIN diperiksa: identitas & goresan dibekukan, stempel hanya untuk kepala sekolah. */
+    public static function catat(User $u, TteProfil $p, string $jenis, string $idDokumen, string $judul, string $sidik, array $opsi = []): TtePengesahan
+    {
         $id = self::identitas($u);
-        return DB::transaction(function () use ($u, $p, $id, $jenis, $idDokumen, $judul, $sidik, $opsi) {
-            $t = TtePengesahan::create([
-                'kode' => self::kodeBaru(), 'id_user' => $u->id,
-                'nama' => $id['nama'], 'jabatan' => $opsi['jabatan'] ?? $id['jabatan'], 'nip' => $id['nip'],
-                'bentuk' => $p->bentuk, 'stempel' => $u->isKepsek() && ($opsi['stempel'] ?? true),
-                'jenis' => $jenis, 'id_dokumen' => $idDokumen, 'judul' => mb_substr($judul, 0, 250), 'sidik' => $sidik,
-                'meta' => $opsi['meta'] ?? null,
-            ]);
-            AuditTrail::catat(['aksi' => 'TTE_TANDATANGANI', 'kategori' => 'UBAH', 'modul' => 'Tanda Tangan Digital',
-                'deskripsi' => "Menandatangani secara elektronik: {$t->judul} (kode {$t->kode})", 'meta' => ['jenis' => $jenis, 'id_dokumen' => $idDokumen, 'kode' => $t->kode]]);
-            return $t;
-        });
+        $t = TtePengesahan::create([
+            'kode' => self::kodeBaru(), 'id_user' => $u->id,
+            'nama' => $opsi['nama'] ?? $id['nama'], 'jabatan' => $opsi['jabatan'] ?? $id['jabatan'], 'nip' => $id['nip'],
+            'bentuk' => $p->bentuk, 'goresan_url' => $p->bentuk === 'GORESAN' ? $p->goresan_url : null,
+            'stempel' => $u->isKepsek() && ($opsi['stempel'] ?? true),
+            'jenis' => $jenis, 'id_dokumen' => $idDokumen, 'judul' => mb_substr($judul, 0, 250), 'sidik' => $sidik,
+            'meta' => $opsi['meta'] ?? null,
+        ]);
+        AuditTrail::catat(['aksi' => 'TTE_TANDATANGANI', 'kategori' => 'UBAH', 'modul' => 'Tanda Tangan Digital',
+            'deskripsi' => "Menandatangani secara elektronik: {$t->judul} (kode {$t->kode})", 'meta' => ['jenis' => $jenis, 'id_dokumen' => $idDokumen, 'kode' => $t->kode]]);
+        return $t;
+    }
+
+    /** Periksa PIN lalu catat penandatanganan (satu langkah, untuk dokumen yang tidak perlu menulis data lain dulu). */
+    public static function tandatangani(User $u, ?string $pin, string $jenis, string $idDokumen, string $judul, string $sidik, array $opsi = []): TtePengesahan
+    {
+        $p = self::verifikasiPin($u, $pin);
+        return DB::transaction(fn() => self::catat($u, $p, $jenis, $idDokumen, $judul, $sidik, $opsi));
+    }
+
+    /** Ringkasan tanda tangan untuk tampilan dokumen: id => {kode, nama, jabatan, nip, bentuk, goresan_url, stempel, waktu, dicabut}. */
+    public static function ringkas(iterable $ids): array
+    {
+        $ids = collect($ids)->filter()->unique()->values();
+        if ($ids->isEmpty()) return [];
+        return TtePengesahan::whereIn('id', $ids)->get()->mapWithKeys(fn($t) => [$t->id => [
+            'kode' => $t->kode, 'nama' => $t->nama, 'jabatan' => $t->jabatan, 'nip' => $t->nip, 'bentuk' => $t->bentuk,
+            'goresan_url' => $t->goresan_url, 'stempel' => $t->stempel, 'waktu' => $t->created_at->toIso8601String(), 'dicabut' => (bool) $t->dicabut_pada,
+        ]])->all();
+    }
+
+    /**
+     * Lampirkan tanda tangan elektronik wali kelas & kepala sekolah ke rapor resmi (tte_wali, tte_kepsek).
+     * Akun portal dan halaman publik tidak menerima alamat berkas goresan.
+     */
+    public static function lampirkanRapor($rapor, bool $tanpaGoresan = false)
+    {
+        $tte = self::ringkas(collect($rapor)->pluck('id_tte_wali')->merge(collect($rapor)->pluck('id_tte_kepsek')));
+        $saring = fn($id) => $id && isset($tte[$id]) ? ($tanpaGoresan ? array_diff_key($tte[$id], ['goresan_url' => 1]) : $tte[$id]) : null;
+        foreach ($rapor as $r) {
+            $r->setAttribute('tte_wali', $saring($r->id_tte_wali));
+            $r->setAttribute('tte_kepsek', $saring($r->id_tte_kepsek));
+        }
+        return $rapor;
+    }
+
+    /** Cabut beberapa tanda tangan sekaligus (mis. pengesahan dibatalkan). */
+    public static function cabutBanyak(iterable $ids, string $alasan): void
+    {
+        $ids = collect($ids)->filter()->unique();
+        if ($ids->isNotEmpty()) TtePengesahan::whereIn('id', $ids)->whereNull('dicabut_pada')->update(['dicabut_pada' => now(), 'alasan_cabut' => mb_substr($alasan, 0, 300)]);
     }
 
     public static function cabut(TtePengesahan $t, string $alasan): TtePengesahan

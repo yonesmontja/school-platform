@@ -161,16 +161,27 @@ class KaldikController extends Controller
         return response()->json(['data' => (object) $this->kaldik->dataPada(["{$a}-06-01", "{$b}-07-31"], true)]);
     }
 
+    /** Akun portal tidak menerima alamat berkas goresan (gambar tanda tangan hanya untuk staf). */
+    private static function tanpaGoresanPortal(?array $tte): ?array
+    {
+        return $tte && request()->user()?->isPortal() ? array_diff_key($tte, ['goresan_url' => 1]) : $tte;
+    }
+
     public function tetapkan(Request $request, string $id)
     {
         $data = $request->validate([
             'nomor_sk' => 'nullable|string|max:120',
             'tanggal_penetapan' => 'nullable|date_format:Y-m-d',
             'alasan' => 'nullable|string|max:1000',
+            'pin' => 'nullable|string|max:10',
         ]);
         $k = Kaldik::findOrFail($id);
         abort_if($k->status === 'DITETAPKAN', 422, 'Tidak ada perubahan sejak penetapan terakhir.');
-        $v = $this->kaldik->tetapkan($k, $request->user(), $data);
+        // Kepala sekolah yang sudah membuat PIN menetapkan dengan PIN (tanda tangan elektronik + stempel)
+        $u = $request->user();
+        $profilTtd = \App\Services\TteService::siap($u) ? \App\Services\TteService::verifikasiPin($u, $request->input('pin')) : null;
+        unset($data['pin']);
+        $v = $this->kaldik->tetapkan($k, $u, $data, $profilTtd);
         return response()->json([
             'message' => "Kalender Akademik {$k->tahun_ajaran} versi {$v->versi} ditetapkan dan diterapkan ke semester, hari libur, jadwal, presensi, dan Prota/Promes.",
             'versi' => $v->versi, 'sinkron' => $v->getAttribute('sinkron'),
@@ -244,7 +255,7 @@ class KaldikController extends Controller
             ])->all(),
             'ringkasan' => $this->kaldik->ringkasan($sumber, $sumber->agenda),
             'status' => $v ? 'DITETAPKAN' : $k->status,
-            'versi' => $v?->only(['versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan']),
+            'versi' => $v ? $v->only(['versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan']) + ['tte' => $v->id_tte ? self::tanpaGoresanPortal(\App\Services\TteService::ringkas([$v->id_tte])[$v->id_tte] ?? null) : null] : null,
             'versi_berlaku' => $k->versi,
             'kategori' => collect(Kaldik::KATEGORI)->map(fn($x, $id) => ['label' => $x[0], 'warna' => $x[2]])->all(),
         ];
