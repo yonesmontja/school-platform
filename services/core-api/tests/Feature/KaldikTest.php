@@ -211,6 +211,115 @@ class KaldikTest extends TestCase
         $this->getJson("/api/kaldik/{$id}/ekspor?versi=9")->assertNotFound();
     }
 
+    public function test_salin_ke_tahun_berikutnya_dari_versi_berlaku(): void
+    {
+        $id = $this->drafSederhana();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Hari Kemerdekaan RI', 'kategori' => 'LIBUR_NASIONAL', 'mulai' => '2029-08-17'])->assertCreated();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Idul Fitri', 'kategori' => 'LIBUR_NASIONAL', 'mulai' => '2030-03-05', 'selesai' => '2030-03-06'])->assertCreated();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Nyepi', 'kategori' => 'LIBUR_NASIONAL', 'mulai' => '2030-03-12'])->assertCreated();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Hari Guru Nasional', 'kategori' => 'PERINGATAN', 'mulai' => '2029-11-26'])->assertCreated();
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertOk();
+        // Perubahan sesudah penetapan tidak ikut disalin (sumber = versi yang berlaku)
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Rapat belum tetap', 'kategori' => 'RAPAT', 'mulai' => '2030-02-04'])->assertCreated();
+        // Hari libur tahun tujuan yang sudah ada di menu Hari Libur diutamakan
+        HariLibur::create(['tanggal' => '2031-03-24', 'nama' => 'Idul Fitri', 'jenis' => 'NASIONAL']);
+
+        Sanctum::actingAs($this->sekolah->guruA);
+        $this->postJson("/api/kaldik/{$id}/salin", ['tahun_ajaran' => '2030/2031'])->assertForbidden();
+        Sanctum::actingAs($this->sekolah->admin);
+        $this->postJson("/api/kaldik/{$id}/salin", ['tahun_ajaran' => '2028/2029'])->assertStatus(422);
+        $this->postJson("/api/kaldik/{$id}/salin", ['tahun_ajaran' => '2030/2031'])->assertCreated()->assertJsonPath('data.id_kaldik', 'KDK-2030-2031');
+
+        $k = Kaldik::with('agenda')->find('KDK-2030-2031');
+        $this->assertSame('DRAF', $k->status);
+        $this->assertSame(0, $k->versi);
+        // 52 minggu: Senin tetap Senin
+        $this->assertSame('2030-07-15', $k->ganjil_mulai->format('Y-m-d'));
+        $this->assertSame('2031-01-06', $k->genap_mulai->format('Y-m-d'));
+        $g = fn($nama) => $k->agenda->firstWhere('nama', $nama);
+        $this->assertSame('2031-01-13', $g('Asesmen sumatif')->mulai->format('Y-m-d'));
+        $this->assertTrue($g('Asesmen sumatif')->perlu_cek);
+        $this->assertSame('2030-08-17', $g('Hari Kemerdekaan RI')->mulai->format('Y-m-d')); // tanggal tetap
+        $this->assertFalse($g('Hari Kemerdekaan RI')->perlu_cek);
+        $this->assertSame('2030-11-26', $g('Hari Guru Nasional')->mulai->format('Y-m-d'));
+        $this->assertSame('2031-03-12', $g('Nyepi')->mulai->format('Y-m-d')); // libur bergerak: ditandai
+        $this->assertTrue($g('Nyepi')->perlu_cek);
+        $this->assertStringContainsString('SKB 3 Menteri', $g('Nyepi')->keterangan);
+        $this->assertSame(1, $k->agenda->where('nama', 'Idul Fitri')->count());
+        $this->assertSame('2031-03-24', $g('Idul Fitri')->mulai->format('Y-m-d')); // dari Hari Libur, bukan salinan
+        $this->assertNull($g('Rapat belum tetap'));
+        $this->assertStringContainsString('versi 1', $k->catatan);
+        $this->assertDatabaseHas('log_aktivitas', ['aksi' => 'SALIN_KALDIK']);
+        $this->postJson("/api/kaldik/{$id}/salin", ['tahun_ajaran' => '2030/2031'])->assertStatus(422);
+    }
+
+    public function test_portal_hanya_melihat_versi_berlaku(): void
+    {
+        $id = $this->drafSederhana();
+        Sanctum::actingAs($this->sekolah->siswa);
+        $this->assertSame([], $this->getJson('/api/kaldik')->assertOk()->json('data'));
+        $this->assertNull($this->getJson('/api/kaldik/berlaku?tahun=2029/2030')->assertOk()->json('data'));
+        $this->getJson("/api/kaldik/{$id}")->assertForbidden();
+
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->postJson("/api/kaldik/{$id}/tetapkan", ['nomor_sk' => 'SK-9'])->assertOk();
+        $this->postJson("/api/kaldik/{$id}/agenda", ['nama' => 'Draf baru', 'kategori' => 'RAPAT', 'mulai' => '2030-01-09'])->assertCreated();
+
+        Sanctum::actingAs($this->sekolah->siswa);
+        $this->assertCount(1, $this->getJson('/api/kaldik')->json('data'));
+        $b = $this->getJson('/api/kaldik/berlaku')->assertOk(); // tahun ajaran aktif = 2029/2030
+        $this->assertSame(1, $b->json('data.versi.versi'));
+        $this->assertSame('SK-9', $b->json('data.versi.nomor_sk'));
+        $this->assertNotContains('Draf baru', array_column($b->json('data.agenda'), 'nama'));
+        $this->assertSame(1, $b->json('data.ringkasan.Genap.minggu_efektif'));
+        $this->getJson("/api/kaldik/{$id}/ekspor")->assertForbidden();
+        $this->getJson("/api/kaldik/{$id}/ekspor?versi=1")->assertOk();
+        $this->getJson("/api/kaldik/{$id}")->assertForbidden();
+    }
+
+    public function test_notifikasi_kaldik(): void
+    {
+        $id = $this->drafSederhana();
+        $jenis = fn() => array_column($this->getJson('/api/notifikasi')->assertOk()->json('data'), 'jenis');
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->assertContains('kaldik-belum-tetap', $jenis());
+
+        Carbon::setTestNow(Carbon::parse('2030-01-16 08:00', config('app.zona_sekolah')));
+        try {
+            $this->postJson("/api/kaldik/{$id}/tetapkan", [])->assertOk();
+            $this->assertNotContains('kaldik-belum-tetap', $jenis());
+
+            // Orang tua/siswa: Kaldik ditetapkan + libur khusus 21–23 Januari dalam 7 hari ke depan
+            Sanctum::actingAs($this->sekolah->siswa);
+            $n = collect($this->getJson('/api/notifikasi')->json('data'))->keyBy('jenis');
+            $this->assertSame('Kalender Akademik 2029/2030 sudah ditetapkan', $n['kaldik-tetap']['judul']);
+            $this->assertStringStartsWith('/dashboard/portal?tab=kalender', $n['kaldik-tetap']['tautan']);
+            $this->assertStringContainsString('Libur khusus', $n['kaldik-agenda']['judul']);
+            $this->assertStringContainsString('Sekolah libur', $n['kaldik-agenda']['pesan']);
+
+            // Revisi: notifikasi baru (kunci berbeda) untuk semua akun, staf ditautkan ke halaman Kaldik
+            Sanctum::actingAs($this->sekolah->kepsek);
+            $libur = Kaldik::find($id)->agenda()->where('kategori', 'LIBUR_SEKOLAH')->first();
+            $this->deleteJson("/api/kaldik-agenda/{$libur->id}")->assertOk();
+            $this->assertContains('kaldik-belum-tetap', $jenis());
+            $this->postJson("/api/kaldik/{$id}/tetapkan", ['alasan' => 'Libur khusus dibatalkan'])->assertOk();
+            Sanctum::actingAs($this->sekolah->guruA);
+            $n = collect($this->getJson('/api/notifikasi')->json('data'))->keyBy('jenis');
+            $this->assertSame('Kalender Akademik 2029/2030 direvisi (versi 2)', $n['kaldik-tetap']['judul']);
+            $this->assertStringContainsString('Libur khusus dibatalkan', $n['kaldik-tetap']['pesan']);
+            $this->assertSame('/dashboard/kaldik?tahun=2029%2F2030', $n['kaldik-tetap']['tautan']);
+            $this->assertFalse(isset($n['kaldik-agenda'])); // libur sudah dihapus
+
+            // Admin, mulai April: Kaldik tahun ajaran berikutnya belum ada
+            Carbon::setTestNow(Carbon::parse('2030-04-02 08:00', config('app.zona_sekolah')));
+            Sanctum::actingAs($this->sekolah->admin);
+            $this->assertContains('kaldik-tahun-depan', $jenis());
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_penyunting_lama_mengikuti_kaldik(): void
     {
         $id = $this->drafSederhana();

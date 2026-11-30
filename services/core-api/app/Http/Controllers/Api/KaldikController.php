@@ -23,7 +23,9 @@ class KaldikController extends Controller
     public function index(Request $request)
     {
         $u = $request->user();
-        $ada = Kaldik::orderByDesc('tahun_ajaran')->get(['id_kaldik', 'tahun_ajaran', 'status', 'versi', 'updated_at']);
+        // Akun portal (orang tua/siswa) hanya melihat Kaldik yang sudah ditetapkan
+        $ada = Kaldik::orderByDesc('tahun_ajaran')->when($u->isPortal(), fn($q) => $q->where('versi', '>', 0))
+            ->get(['id_kaldik', 'tahun_ajaran', 'status', 'versi', 'updated_at']);
         return response()->json([
             'data' => $ada,
             'tahun_ajaran' => MasterPeriode::orderByDesc('tahun_ajaran')->pluck('tahun_ajaran')->unique()->values(),
@@ -34,8 +36,9 @@ class KaldikController extends Controller
         ]);
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
+        abort_if($request->user()->isPortal(), 403, 'Salinan kerja Kaldik hanya untuk staf sekolah; lihat versi yang berlaku.');
         $k = Kaldik::with('agenda')->findOrFail($id);
         $ringkasan = $this->kaldik->ringkasan($k);
         $riwayat = $k->riwayat()->get(['id', 'id_kaldik', 'versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan', 'ringkasan', 'created_at']);
@@ -182,10 +185,52 @@ class KaldikController extends Controller
     {
         $k = Kaldik::with('agenda')->findOrFail($id);
         $v = $request->filled('versi') ? KaldikVersi::where('id_kaldik', $id)->where('versi', (int) $request->query('versi'))->firstOrFail() : null;
+        abort_if(!$v && $request->user()->isPortal(), 403, 'Salinan kerja Kaldik hanya untuk staf sekolah; unduh versi yang berlaku.');
+        return response()->json($this->isiEkspor($k, $v));
+    }
+
+    /**
+     * Kaldik yang berlaku untuk dilihat semua akun (portal orang tua/siswa, dasbor): versi terakhir yang ditetapkan untuk
+     * ?tahun= (bawaan: tahun ajaran aktif, bila belum ada: Kaldik terakhir yang ditetapkan), beserta agenda mendatang.
+     */
+    public function berlaku(Request $request)
+    {
+        $ta = $request->query('tahun') ?: MasterPeriode::where('status_aktif', 'AKTIF')->value('tahun_ajaran');
+        $k = Kaldik::with('agenda')->where('versi', '>', 0)->where('tahun_ajaran', $ta)->first()
+            ?? ($request->filled('tahun') ? null : Kaldik::with('agenda')->where('versi', '>', 0)->orderByDesc('tahun_ajaran')->first());
+        if (!$k) return response()->json(['data' => null, 'tahun_ajaran' => $ta]);
+        $v = KaldikVersi::where('id_kaldik', $k->id_kaldik)->orderByDesc('versi')->first();
+        $isi = $this->isiEkspor($k, $v);
+        $hariIni = now(config('app.zona_sekolah'))->toDateString();
+        $isi['agenda_mendatang'] = collect($isi['agenda'])->filter(fn($g) => $g['selesai'] >= $hariIni)->take(10)->values()->all();
+        $isi['hari_ini'] = $hariIni;
+        return response()->json(['data' => $isi, 'tahun_ajaran' => $k->tahun_ajaran]);
+    }
+
+    /** Salin Kaldik ke tahun ajaran sesudahnya sebagai draf baru (tanggal digeser ke hari yang sama). */
+    public function salin(Request $request, string $id)
+    {
+        $src = Kaldik::with('agenda')->findOrFail($id);
+        $data = $request->validate([
+            'tahun_ajaran' => ['required', 'regex:/^\d{4}\/\d{4}$/', Rule::unique('kaldik', 'tahun_ajaran')],
+        ], ['tahun_ajaran.unique' => 'Kalender Akademik tahun ajaran tujuan sudah ada.', 'tahun_ajaran.regex' => 'Format tahun ajaran: 2027/2028.']);
+        [$a, $b] = array_map('intval', explode('/', $data['tahun_ajaran']));
+        abort_if($b !== $a + 1, 422, 'Tahun ajaran harus dua tahun berurutan, mis. 2027/2028.');
+        abort_if(!$src->ganjil_mulai, 422, 'Kaldik sumber belum punya tanggal semester.');
+        $k = $this->kaldik->salin($src, $data['tahun_ajaran']);
+        return response()->json([
+            'message' => "Kaldik {$src->tahun_ajaran} disalin ke {$k->tahun_ajaran} sebagai draf. Periksa agenda bertanda perlu dicek (terutama libur bergerak), lalu kepala sekolah menetapkannya.",
+            'data' => ['id_kaldik' => $k->id_kaldik, 'tahun_ajaran' => $k->tahun_ajaran, 'jumlah_agenda' => $k->agenda->count(), 'dilewati' => $k->getAttribute('dilewati')],
+        ], 201);
+    }
+
+    /** Isi dokumen Kaldik (salinan kerja atau satu versi) untuk ekspor dan tampilan baca. */
+    private function isiEkspor(Kaldik $k, ?KaldikVersi $v): array
+    {
         $sumber = $v ? $this->kaldik->dariVersi($v) : $k;
         $agenda = $sumber->agenda->sortBy(fn($g) => $g->mulai->format('Y-m-d') . $g->selesai->format('Y-m-d'))->values();
         $f = fn($d) => $d instanceof Carbon ? $d->format('Y-m-d') : ($d ? Carbon::parse($d)->format('Y-m-d') : null);
-        return response()->json([
+        return [
             'kaldik' => [
                 'id_kaldik' => $k->id_kaldik, 'tahun_ajaran' => $k->tahun_ajaran,
                 'ganjil_mulai' => $f($sumber->ganjil_mulai), 'ganjil_selesai' => $f($sumber->ganjil_selesai),
@@ -202,7 +247,7 @@ class KaldikController extends Controller
             'versi' => $v?->only(['versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan']),
             'versi_berlaku' => $k->versi,
             'kategori' => collect(Kaldik::KATEGORI)->map(fn($x, $id) => ['label' => $x[0], 'warna' => $x[2]])->all(),
-        ]);
+        ];
     }
 
     public function versi(string $id, int $versi)

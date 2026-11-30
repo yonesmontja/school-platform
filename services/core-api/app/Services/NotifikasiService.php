@@ -52,6 +52,7 @@ class NotifikasiService
         if ($u->isPortal()) {
             $item = $item->merge($this->untukPortal());
             $item = $item->merge($this->pesanBaru());
+            $item = $item->merge($this->kaldik());
         } else {
             $mapel = $u->isPengelola() ? null : $u->mapelDiampu(); // null = semua mapel
             if ($u->isPengelola() || $mapel) {
@@ -73,6 +74,7 @@ class NotifikasiService
             if (!$u->isPeninjau() && $u->bolehAdministrasi('SURAT')) $item = $item->merge($this->surat($u));
             if (!$u->isPeninjau() && $u->bolehAdministrasi('INVENTARIS')) $item = $item->merge($this->inventaris($u));
             if (!$u->isPeninjau()) $item = $item->merge($this->disposisiSaya($u));
+            $item = $item->merge($this->kaldik());
         }
 
         $urutan = ['danger' => 0, 'warning' => 1, 'info' => 2, 'success' => 3];
@@ -641,6 +643,111 @@ class NotifikasiService
                 'pesan' => "{$grup->count()} kali dalam 7 hari terakhir (" . self::daftarNama($grup->map(fn($p) => $this->tanggal($p->tanggal->toDateString())), 3) . '). Hubungi wali kelas bila ada keterangan.',
                 'jumlah' => $grup->count(), 'tautan' => self::tautanPortal('presensi', $grup->first()->id_siswa), 'waktu' => $grup->last()->tanggal->toDateString() . 'T00:00:00',
             ]);
+        }
+        return $hasil;
+    }
+
+    // ===== KALENDER AKADEMIK (semua akun) =====
+
+    /** Tahun ajaran yang memuat tanggal itu (Juli–Juni). */
+    private static function tahunAjaranPada(Carbon $d): string
+    {
+        $a = $d->month >= 7 ? $d->year : $d->year - 1;
+        return $a . '/' . ($a + 1);
+    }
+
+    /**
+     * Kalender Akademik: (1) Kaldik baru ditetapkan/direvisi (14 hari, semua akun); (2) libur & agenda penting yang mulai
+     * dalam 7 hari ke depan menurut versi yang berlaku (semua akun); (3) kepala sekolah: Kaldik tahun ini/berikutnya yang
+     * belum ditetapkan atau punya perubahan; (4) admin & kepala sekolah: Kaldik tahun ini belum disusun, atau mulai April
+     * Kaldik tahun ajaran berikutnya belum ada (bisa disalin).
+     */
+    private function kaldik(): array
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('kaldik')) return [];
+        $u = $this->user;
+        $hasil = [];
+        $anak = $u->isPortal() ? ($u->siswaTerjangkau()[0] ?? null) : null;
+        $tautan = fn(string $ta) => $u->isPortal()
+            ? ($anak ? self::tautanPortal('kalender', $anak) : '/dashboard/portal?tab=kalender')
+            : '/dashboard/kaldik?tahun=' . urlencode($ta);
+
+        // (1) Penetapan / revisi terbaru
+        $baru = \App\Models\KaldikVersi::with('kaldik:id_kaldik,tahun_ajaran,versi')
+            ->where('created_at', '>=', $this->sekarang->copy()->subDays(14))->get()
+            ->filter(fn($v) => $v->kaldik && $v->versi === (int) $v->kaldik->versi);
+        foreach ($baru as $v) {
+            $ta = $v->kaldik->tahun_ajaran;
+            $revisi = $v->versi > 1;
+            $hasil[] = $this->buat('kaldik-tetap', [$v->id_kaldik, $v->versi], [
+                'tingkat' => 'info', 'kategori' => 'Kalender Akademik', 'ikon' => 'bi-calendar2-check',
+                'judul' => $revisi ? "Kalender Akademik {$ta} direvisi (versi {$v->versi})" : "Kalender Akademik {$ta} sudah ditetapkan",
+                'pesan' => ($revisi && $v->alasan ? 'Alasan: ' . \Illuminate\Support\Str::limit($v->alasan, 120) . '. ' : '')
+                    . 'Ditetapkan ' . ($v->penetap['nama'] ?? 'kepala sekolah') . ' pada ' . $this->tanggal($v->tanggal_penetapan->toDateString())
+                    . '. Lihat hari libur dan agenda sekolah setahun' . ($u->isPortal() ? '.' : '; tanggal semester, minggu efektif, dan hari libur di aplikasi sudah mengikutinya.'),
+                'tautan' => $tautan($ta), 'waktu' => $v->created_at->toIso8601String(),
+            ]);
+        }
+
+        // (2) Libur & agenda penting 7 hari ke depan (hanya versi yang berlaku)
+        $sampai = $this->sekarang->copy()->addDays(7)->toDateString();
+        $penting = ['HARI_PERTAMA', 'MPLS', 'ASESMEN_TENGAH', 'ASESMEN_AKHIR', 'ASESMEN_NASIONAL', 'CLASS_MEETING', 'PEMBAGIAN_RAPOR'];
+        $agenda = collect();
+        foreach (array_unique([self::tahunAjaranPada($this->sekarang), self::tahunAjaranPada(Carbon::parse($sampai))]) as $ta) {
+            $v = KaldikService::berlakuUntuk($ta);
+            foreach ($v?->isi['agenda'] ?? [] as $g) {
+                if ($g['mulai'] >= $this->hariIni && $g['mulai'] <= $sampai && ($g['pengaruh'] === 'LIBUR' || in_array($g['kategori'], $penting, true))) $agenda->push($g + ['ta' => $ta]);
+            }
+        }
+        if ($agenda->isNotEmpty()) {
+            $agenda = $agenda->sortBy('mulai')->values();
+            $teks = fn($g) => $g['nama'] . ' (' . $this->tanggal($g['mulai']) . ($g['selesai'] !== $g['mulai'] ? ' – ' . $this->tanggal($g['selesai']) : '') . ')';
+            $adaLibur = $agenda->contains(fn($g) => $g['pengaruh'] === 'LIBUR');
+            $hasil[] = $this->buat('kaldik-agenda', $agenda->map(fn($g) => $g['nama'] . $g['mulai'] . $g['selesai'])->all(), [
+                'tingkat' => 'info', 'kategori' => 'Kalender Akademik', 'ikon' => $adaLibur ? 'bi-moon-stars' : 'bi-calendar-event',
+                'judul' => $agenda->count() === 1 ? $agenda[0]['nama'] . ' mulai ' . $this->tanggal($agenda[0]['mulai']) : 'Agenda sekolah 7 hari ke depan',
+                'pesan' => $agenda->count() === 1
+                    ? ($agenda[0]['pengaruh'] === 'LIBUR' ? 'Sekolah libur' . ($agenda[0]['selesai'] !== $agenda[0]['mulai'] ? ' sampai ' . $this->tanggal($agenda[0]['selesai']) : '') . ', tidak ada kegiatan belajar.' : 'Sesuai Kalender Akademik yang ditetapkan kepala sekolah.')
+                    : self::daftarNama($agenda->map($teks), 4) . '.',
+                'jumlah' => $agenda->count() > 1 ? $agenda->count() : null,
+                'tautan' => $tautan($agenda[0]['ta']), 'waktu' => $this->hariIni . 'T00:00:02',
+            ]);
+        }
+
+        // (3)–(4) Pengelola
+        if ($u->isAdmin() || $u->isKepsek()) {
+            $aktif = MasterPeriode::where('status_aktif', 'AKTIF')->value('tahun_ajaran') ?: self::tahunAjaranPada($this->sekarang);
+            [$a] = array_map('intval', explode('/', $aktif));
+            $berikut = ($a + 1) . '/' . ($a + 2);
+            $ada = \App\Models\Kaldik::whereIn('tahun_ajaran', [$aktif, $berikut])->get()->keyBy('tahun_ajaran');
+            if ($u->isKepsek()) {
+                foreach ($ada as $k) {
+                    if ($k->status === 'DITETAPKAN') continue;
+                    $hasil[] = $this->buat('kaldik-belum-tetap', [$k->id_kaldik, $k->status, $k->versi], [
+                        'tingkat' => 'warning', 'kategori' => 'Kalender Akademik', 'ikon' => 'bi-calendar2-range',
+                        'judul' => $k->status === 'DRAF' ? "Kalender Akademik {$k->tahun_ajaran} menunggu penetapan" : "Kalender Akademik {$k->tahun_ajaran} punya perubahan yang belum ditetapkan",
+                        'pesan' => $k->status === 'DRAF'
+                            ? 'Periksa agenda bertanda perlu dicek, lalu tekan Tetapkan Kaldik. Sebelum ditetapkan, aplikasi masih memakai tanggal semester dan hari libur lama.'
+                            : "Versi {$k->versi} masih berlaku. Tinjau perubahannya lalu tetapkan revisi dengan alasan.",
+                        'tautan' => '/dashboard/kaldik?tahun=' . urlencode($k->tahun_ajaran), 'waktu' => $k->updated_at->toIso8601String(),
+                    ]);
+                }
+            }
+            if (!isset($ada[$aktif])) {
+                $hasil[] = $this->buat('kaldik-belum-ada', [$aktif], [
+                    'tingkat' => 'warning', 'kategori' => 'Kalender Akademik', 'ikon' => 'bi-calendar2-plus',
+                    'judul' => "Kalender Akademik {$aktif} belum disusun",
+                    'pesan' => 'Buat draf dari tanggal semester dan hari libur yang ada, lalu kepala sekolah menetapkannya.',
+                    'tautan' => '/dashboard/kaldik?tahun=' . urlencode($aktif), 'waktu' => $this->hariIni . 'T00:00:03',
+                ]);
+            } elseif (!isset($ada[$berikut]) && $this->hariIni >= ($a + 1) . '-04-01') {
+                $hasil[] = $this->buat('kaldik-tahun-depan', [$berikut], [
+                    'tingkat' => 'info', 'kategori' => 'Kalender Akademik', 'ikon' => 'bi-copy',
+                    'judul' => "Siapkan Kalender Akademik {$berikut}",
+                    'pesan' => "Salin dari Kaldik {$aktif}: tanggal sekolah digeser ke hari yang sama, libur bertanggal tetap ikut, libur bergerak ditandai perlu dicek.",
+                    'tautan' => '/dashboard/kaldik?tahun=' . urlencode($berikut), 'waktu' => $this->hariIni . 'T00:00:03',
+                ]);
+            }
         }
         return $hasil;
     }

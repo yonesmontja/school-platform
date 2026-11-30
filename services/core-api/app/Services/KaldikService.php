@@ -471,6 +471,81 @@ class KaldikService
         });
     }
 
+    /** Libur nasional/daerah bertanggal tetap setiap tahun (bulan-hari). Selain ini dianggap libur bergerak. */
+    private const TANGGAL_TETAP = ['01-01', '05-01', '06-01', '08-17', '12-25', '02-05'];
+
+    /**
+     * Salin Kaldik ke tahun ajaran lain sebagai draf baru (sumber: versi yang berlaku, bila belum ada salinan kerjanya).
+     * Semester & agenda sekolah digeser satu jumlah minggu yang sama (hari tetap sama, mis. Senin tetap Senin);
+     * libur bertanggal tetap dan peringatan hari besar memakai tanggal yang sama; libur bergerak (Idulfitri, Paskah, dst.)
+     * disalin ke tanggal yang sama dan ditandai perlu dicek terhadap SKB 3 Menteri, kecuali hari libur tahun itu sudah
+     * ada di menu Hari Libur (dipakai yang itu). Semua agenda sekolah ditandai perlu dicek.
+     */
+    public function salin(Kaldik $src, string $tahunAjaran): Kaldik
+    {
+        return DB::transaction(function () use ($src, $tahunAjaran) {
+            $v = self::berlakuUntuk($src->tahun_ajaran);
+            $asal = $v ? $this->dariVersi($v) : $src->loadMissing('agenda');
+            $k = new Kaldik(['tahun_ajaran' => $tahunAjaran]);
+            [$a, $b] = $k->tahun();
+            $n = $a - $src->tahun()[0];
+            abort_if($n < 1, 422, 'Kaldik hanya bisa disalin ke tahun ajaran sesudahnya.');
+
+            // Satu pergeseran untuk semua tanggal sekolah: kelipatan 7 hari yang paling dekat dengan n tahun
+            $acuan = $asal->ganjil_mulai->copy();
+            $minggu = (int) round($acuan->diffInDays($acuan->copy()->addYears($n)) / 7);
+            $geser = fn($d) => Carbon::parse($d)->addWeeks($minggu);
+            $tahunDepan = fn($d) => Carbon::parse($d)->addYears($n);
+
+            $k->fill([
+                'id_kaldik' => 'KDK-' . $a . '-' . $b,
+                'ganjil_mulai' => $geser($asal->ganjil_mulai)->format('Y-m-d'), 'ganjil_selesai' => $geser($asal->ganjil_selesai)->format('Y-m-d'),
+                'genap_mulai' => $geser($asal->genap_mulai)->format('Y-m-d'), 'genap_selesai' => $geser($asal->genap_selesai)->format('Y-m-d'),
+                'hari_sekolah' => $asal->hari_sekolah ?: [1, 2, 3, 4, 5], 'target_minggu' => $asal->target_minggu ?: 18,
+                'catatan' => "Disalin dari Kaldik {$src->tahun_ajaran}" . ($v ? " versi {$v->versi}" : ' (salinan kerja)')
+                    . ' pada ' . now(config('app.zona_sekolah'))->format('d-m-Y') . "; tanggal sekolah digeser {$minggu} minggu (hari tetap sama). Periksa agenda bertanda perlu dicek.",
+                'status' => 'DRAF', 'versi' => 0,
+            ])->save();
+
+            // Hari libur tahun tujuan yang sudah ada di menu Hari Libur diutamakan
+            $hl = $this->dariHariLibur($k);
+            $namaHl = collect($hl)->map(fn($x) => mb_strtolower(trim($x['nama'])))->flip();
+            foreach ($hl as $x) $k->agenda()->create($x);
+
+            $batasA = "{$a}-06-01";
+            $batasZ = "{$b}-07-31";
+            $dilewati = 0;
+            foreach ($asal->agenda as $g) {
+                $md = $g->mulai->format('m-d');
+                $nasional = in_array($g->kategori, ['LIBUR_NASIONAL', 'CUTI_BERSAMA', 'LIBUR_DAERAH'], true);
+                $tetap = $g->kategori === 'PERINGATAN' || ($nasional && $g->kategori !== 'CUTI_BERSAMA' && in_array($md, self::TANGGAL_TETAP, true));
+                if ($nasional && isset($namaHl[mb_strtolower(trim($g->nama))])) continue; // sudah ada dari Hari Libur
+                $data = ['nama' => $g->nama, 'kategori' => $g->kategori, 'pengaruh' => $g->pengaruh, 'sumber' => $g->sumber ?: 'SEKOLAH', 'warna' => $g->warna, 'keterangan' => $g->keterangan];
+                if ($tetap) {
+                    [$m, $z] = [$tahunDepan($g->mulai), $tahunDepan($g->selesai)];
+                    if ($g->kategori === 'PERINGATAN' && $m->isSunday()) continue;
+                    $data['perlu_cek'] = false;
+                } elseif ($nasional) {
+                    [$m, $z] = [$tahunDepan($g->mulai), $tahunDepan($g->selesai)];
+                    $data['perlu_cek'] = true;
+                    $data['keterangan'] = mb_substr("Libur bergerak: tanggal tahun lalu {$g->mulai->format('d-m-Y')}. Sesuaikan dengan SKB 3 Menteri tentang hari libur nasional dan cuti bersama {$m->year}.", 0, 1000);
+                } else {
+                    [$m, $z] = [$geser($g->mulai), $geser($g->selesai)];
+                    $data['perlu_cek'] = true;
+                }
+                if ($m->format('Y-m-d') < $batasA || $z->format('Y-m-d') > $batasZ) { $dilewati++; continue; }
+                $k->agenda()->create($data + ['mulai' => $m->format('Y-m-d'), 'selesai' => $z->format('Y-m-d')]);
+            }
+
+            AuditTrail::catat([
+                'aksi' => 'SALIN_KALDIK', 'kategori' => 'TAMBAH', 'modul' => 'Kalender Akademik',
+                'deskripsi' => "Menyalin Kalender Akademik {$src->tahun_ajaran} ke {$tahunAjaran} (draf)",
+                'meta' => ['dari' => $src->id_kaldik, 'versi_sumber' => $v?->versi, 'ke' => $k->id_kaldik, 'geser_minggu' => $minggu, 'dilewati' => $dilewati],
+            ]);
+            return $k->fresh('agenda')->setAttribute('dilewati', $dilewati);
+        });
+    }
+
     /** Versi yang berlaku (terakhir ditetapkan) untuk tahun ajaran itu. */
     public static function berlakuUntuk(?string $tahunAjaran): ?KaldikVersi
     {

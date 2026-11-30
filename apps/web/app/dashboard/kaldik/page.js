@@ -61,18 +61,31 @@ export default function KaldikPage() {
   const boleh = ref?.boleh || {};
   const k = isi?.data;
 
+  // Kaldik sebelumnya yang bisa disalin: tahun ajaran terdekat sebelum tahun yang dipilih
+  const sumberSalin = (ref?.data || []).filter((x) => x.tahun_ajaran < tahun).sort((a, b) => (a.tahun_ajaran < b.tahun_ajaran ? 1 : -1))[0];
   const buat = async () => {
+    const s = sumberSalin;
     const r = await Swal.fire({
-      title: `Buat Kaldik ${tahun}`,
-      html: `<p class="small text-start mb-2">Draf disusun dari tanggal semester dan hari libur yang sudah ada.</p>
-        <div class="form-check text-start"><input class="form-check-input" type="checkbox" id="kdStandar" checked>
-        <label class="form-check-label small" for="kdStandar">Tambahkan agenda baku SD (hari pertama, MPLS, asesmen, class meeting, pembagian rapor, libur semester, peringatan hari besar). Bertanda <b>perlu dicek</b>.</label></div>`,
-      showCancelButton: true, confirmButtonText: "Buat draf", cancelButtonText: "Batal",
-      preConfirm: () => ({ standar: document.getElementById("kdStandar").checked }),
+      title: `Buat Kaldik ${tahun}`, width: 620,
+      html: `<div class="text-start small">
+        ${s ? `<div class="form-check mb-2"><input class="form-check-input" type="radio" name="kdCara" id="kdSalin" value="salin" checked>
+          <label class="form-check-label" for="kdSalin"><b>Salin dari Kaldik ${s.tahun_ajaran}</b>${s.versi > 0 ? ` (versi ${s.versi} yang berlaku)` : " (draf)"}: tanggal semester dan agenda sekolah digeser ke hari yang sama (Senin tetap Senin), libur bertanggal tetap (17 Agustus, 25 Desember, 5 Februari, …) ikut, libur bergerak (Idulfitri, Paskah, Nyepi, …) ditandai <b>perlu dicek</b> terhadap SKB 3 Menteri.</label></div>` : ""}
+        <div class="form-check"><input class="form-check-input" type="radio" name="kdCara" id="kdBaru" value="baru"${s ? "" : " checked"}>
+          <label class="form-check-label" for="kdBaru"><b>Susun dari data yang ada</b>: tanggal semester dan hari libur di aplikasi.</label></div>
+        <div class="form-check ms-4 mt-1"><input class="form-check-input" type="checkbox" id="kdStandar" checked>
+          <label class="form-check-label" for="kdStandar">Tambahkan agenda baku SD (hari pertama, MPLS, asesmen, class meeting, pembagian rapor, libur semester, peringatan hari besar). Bertanda <b>perlu dicek</b>.</label></div>
+      </div>`,
+      showCancelButton: true, confirmButtonText: "Buat draf", cancelButtonText: "Batal", focusConfirm: false,
+      preConfirm: () => ({ cara: document.querySelector('input[name="kdCara"]:checked')?.value || "baru", standar: document.getElementById("kdStandar").checked }),
     });
     if (!r.isConfirmed) return;
-    try { const x = await minta("POST", "/kaldik", { tahun_ajaran: tahun, ...r.value }); toast(x.message); await muatRef(); }
-    catch (e) { Swal.fire("Belum bisa", e.message, "warning"); }
+    try {
+      const x = r.value.cara === "salin"
+        ? await minta("POST", `/kaldik/${s.id_kaldik}/salin`, { tahun_ajaran: tahun })
+        : await minta("POST", "/kaldik", { tahun_ajaran: tahun, standar: r.value.standar });
+      toast(x.message);
+      await muatRef();
+    } catch (e) { Swal.fire("Belum bisa", e.message, "warning"); }
   };
 
   const formAgenda = async (g) => {
@@ -219,7 +232,8 @@ export default function KaldikPage() {
           <div className="text-center text-muted py-5 border rounded-3 bg-light">
             <i className="bi bi-calendar2-plus fs-1 d-block mb-2"></i>
             Belum ada Kalender Akademik {tahun}.
-            {boleh.ubah ? <div className="mt-3"><button className="btn btn-primary" onClick={buat} data-kaldik-buat><i className="bi bi-plus-lg me-1"></i>Buat draf Kaldik {tahun}</button></div>
+            {boleh.ubah ? <div className="mt-3"><button className="btn btn-primary" onClick={buat} data-kaldik-buat><i className="bi bi-plus-lg me-1"></i>Buat draf Kaldik {tahun}</button>
+                {sumberSalin && <div className="small mt-2">Bisa disalin dari Kaldik {sumberSalin.tahun_ajaran}.</div>}</div>
               : <div className="small mt-1">Admin atau kepala sekolah menyusunnya.</div>}
           </div>
         ) : !k || memuat && !isi ? <div className="text-muted small"><span className="spinner-border spinner-border-sm me-2"></span>Memuat…</div>

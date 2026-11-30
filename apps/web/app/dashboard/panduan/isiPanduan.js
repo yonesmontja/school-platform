@@ -683,6 +683,7 @@ export const BAGIAN = [
     href: "/dashboard/kaldik",
     langkah: [
       "Buka Perencanaan Ajar → Kalender Akademik dan pilih tahun ajaran. Bila belum ada, tekan Buat draf: tanggal semester dan hari libur yang sudah ada disalin, dan (bila dicentang) ditambah agenda baku SD — hari pertama, MPLS, asesmen tengah/akhir, class meeting, pembagian rapor, libur semester, peringatan hari besar, dan Hari Pekabaran Injil di Tanah Papua.",
+      "Tahun ajaran berikutnya: pilih tahunnya, tekan Buat draf, lalu Salin dari Kaldik tahun lalu. Tanggal semester dan agenda sekolah digeser ke hari yang sama (Senin tetap Senin), libur bertanggal tetap (17 Agustus, 25 Desember, 5 Februari, dst.) dan peringatan hari besar ikut di tanggalnya, sedangkan libur bergerak (Idulfitri, Paskah, Nyepi, dst.) ditandai perlu dicek terhadap SKB 3 Menteri. Yang disalin adalah versi yang berlaku. Mulai April, admin dan kepala sekolah diingatkan di Perlu Tindakan bila Kaldik tahun depan belum ada.",
       "Agenda baku bertanda perlu dicek karena masih perkiraan. Cocokkan dengan SK Kaldik Dinas Pendidikan Kabupaten Nabire bila sudah terbit, ubah tanggalnya, lalu pilih Tandai sudah dicek di menu titik tiga.",
       "Setiap agenda punya pengaruh: Libur (tanpa KBM; tanggal ditolak untuk jadwal, presensi, nilai, jurnal), Tidak efektif (minggu tidak dihitung efektif bila KBM tersisa kurang dari 3 hari, mis. MPLS, ASAS, class meeting), atau Kegiatan (informasi; hari tetap efektif).",
       "Di Pengaturan semester & hari sekolah: atur tanggal semester ganjil/genap, hari sekolah (SAP: Senin–Jumat, Sabtu libur), target minggu efektif per semester, dan rujukan SK Dinas.",
@@ -699,6 +700,8 @@ export const BAGIAN = [
       "Ekspor versi yang berlaku memakai nama, NIP, dan tanda tangan kepala sekolah yang menetapkannya, jadi dokumen lama tetap sah walau kepala sekolah sudah berganti. Bila ada perubahan yang belum ditetapkan, Anda bisa memilih versi berlaku atau salinan kerja; salinan kerja dan Kaldik yang belum ditetapkan diberi tanda air DRAF tanpa tanda tangan.",
       "Perubahan sesudah penetapan berstatus Ada perubahan dan belum berlaku sampai kepala sekolah menetapkan revisi dengan alasan. Setiap versi tersimpan di Riwayat penetapan beserta nama kepala sekolah saat itu, jadi pergantian kepala sekolah tidak mengubah Kaldik lama.",
       "Semester yang sudah tetap (dikunci atau lewat batas) tidak diubah oleh penetapan Kaldik.",
+      "Setelah Kaldik ditetapkan atau direvisi, semua guru, staf, orang tua, dan siswa mendapat pemberitahuan di Perlu Tindakan. Libur dan agenda penting (asesmen, MPLS, class meeting, pembagian rapor) yang mulai dalam 7 hari ke depan juga diberitahukan. Kepala sekolah diingatkan selama ada draf atau perubahan yang belum ditetapkan.",
+      "Orang tua dan siswa melihat Kaldik yang berlaku di portal, tab Kalender: agenda mendatang, kalender tahun/bulan, dan unduhan PDF atau gambar. Draf dan perubahan yang belum ditetapkan tidak tampil di portal.",
     ],
   },
   {

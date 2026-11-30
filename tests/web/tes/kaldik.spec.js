@@ -1,5 +1,6 @@
 // Kalender Akademik: admin menyusun draf (agenda baku + agenda baru, geser agenda dengan seret-lepas di tampilan Bulan
-// beserta pratinjau dampaknya), kepala sekolah menetapkan dan mengunduh dokumen resmi (PDF/XLSX/PNG),
+// beserta pratinjau dampaknya), kepala sekolah menetapkan dan mengunduh dokumen resmi (PDF/XLSX/PNG), Kaldik disalin
+// ke tahun berikutnya, dan siswa melihat versi yang berlaku di tab Kalender portal,
 // lalu hari libur hasil Kaldik berlaku dan menu Hari Libur menolak perubahan di rentangnya.
 // Memakai tahun ajaran jauh (2040/2041) agar tidak memengaruhi tes lain.
 const { test, expect, masukApi, API } = require("../bantu");
@@ -7,7 +8,7 @@ const { test, expect, masukApi, API } = require("../bantu");
 const TAHUN = "2040/2041";
 
 test("Kalender Akademik: draf, agenda, penetapan oleh kepala sekolah", async ({ page, masuk }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await masuk("admin");
   await page.goto(`/dashboard/kaldik?tahun=${encodeURIComponent(TAHUN)}`);
   await page.locator("[data-kaldik-buat]").click();
@@ -98,4 +99,28 @@ test("Kalender Akademik: draf, agenda, penetapan oleh kepala sekolah", async ({ 
   });
   expect(tolak.status).toBe(409);
   await page.screenshot({ path: require("path").join(__dirname, "../hasil/kaldik.png"), fullPage: true });
+
+  // Salin ke 2041/2042: tanggal sekolah digeser 52 minggu (Jumat 3 Agu 2040 → Jumat 2 Agu 2041)
+  await masuk("admin");
+  await page.goto(`/dashboard/kaldik?tahun=${encodeURIComponent("2041/2042")}`);
+  await page.locator("[data-kaldik-buat]").click();
+  await expect(page.locator("#kdSalin")).toBeChecked();
+  await page.getByRole("button", { name: "Buat draf" }).click();
+  await expect(page.locator('[data-kaldik-status="DRAF"]')).toBeVisible({ timeout: 30_000 });
+  const salinan = await (await fetch(`${API}/api/kaldik/KDK-2041-2042`, { headers: { Authorization: `Bearer ${admin.access_token}`, Accept: "application/json" } })).json();
+  const hut = salinan.data.agenda.find((g) => g.nama === "Libur HUT Sekolah E2E");
+  expect(String(hut.mulai).slice(0, 10)).toBe("2041-08-02");
+  expect(hut.perlu_cek).toBe(true);
+
+  // Portal siswa: tab Kalender menampilkan versi yang berlaku (bukan draf) dan bisa diunduh
+  await masuk("siswa");
+  await page.goto("/dashboard/portal?tab=kalender");
+  await expect(page.locator("[data-kaldik-portal]")).toContainText("Kalender Akademik 2040/2041", { timeout: 30_000 });
+  await expect(page.locator("[data-kaldik-portal]")).toContainText("SK 421/E2E/2040");
+  await expect(page.locator("[data-kaldik-mendatang] li").first()).toBeVisible();
+  await expect(page.locator("[data-kd-bulan-mini]")).toHaveCount(12);
+  const unduhPortal = page.waitForEvent("download", { timeout: 60_000 });
+  await page.locator("[data-kaldik-portal-pdf]").click();
+  expect((await unduhPortal).suggestedFilename()).toBe("Kalender_Akademik_2040-2041_v1.pdf");
+  await page.screenshot({ path: require("path").join(__dirname, "../hasil/kaldik-portal.png"), fullPage: true });
 });

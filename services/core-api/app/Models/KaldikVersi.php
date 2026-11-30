@@ -10,4 +10,9 @@ class KaldikVersi extends Model
     protected $table = 'kaldik_versi';
     protected $fillable = ['id_kaldik', 'versi', 'nomor_sk', 'tanggal_penetapan', 'penetap', 'alasan', 'isi', 'ringkasan', 'dampak', 'ditetapkan_oleh'];
     protected $casts = ['tanggal_penetapan' => 'date:Y-m-d', 'penetap' => 'array', 'isi' => 'array', 'ringkasan' => 'array', 'dampak' => 'array', 'versi' => 'integer'];
+
+    public function kaldik()
+    {
+        return $this->belongsTo(Kaldik::class, 'id_kaldik', 'id_kaldik');
+    }
 }
