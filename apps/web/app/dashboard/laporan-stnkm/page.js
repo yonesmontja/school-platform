@@ -9,6 +9,7 @@ import { generateProfessionalPDF } from "@/utils/pdfExport";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
 import { renderGrafikStatis } from "@/components/dashboard/chartExport";
 import { API_URL } from "@/app/lib/config";
+import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 import { ambilTtd } from "@/app/lib/ttd";
 import {
   DIMENSI, MAPEL_KHUSUS, DIMENSI_JURNAL, KUNCI_JURNAL, SUMBER, CARA_LENGKAP, sumberValid, caraValid, labelSumber, skalaJurnal, pakaiDuaSumbu,
@@ -132,6 +133,7 @@ export default function LaporanStnkmPage() {
 }
 
 function LaporanStnkm() {
+  const aktifNisn = useNisnAktif(); // ekspor: NISN kosong bila sakelar NISN mati
   const router = useRouter();
   const params = useSearchParams();
   // --- REFERENSI ---
@@ -430,7 +432,7 @@ function LaporanStnkm() {
   });
 
   const rekapRows = () => rekapTampil.map((r, i) => ({
-    "No": i + 1, "NISN": r.nisn || r.id_siswa, "Nama Siswa": r.nama_siswa,
+    "No": i + 1, "NISN": nisnDok(r.nisn, aktifNisn), "Nama Siswa": r.nama_siswa,
     ...kolomRata(r), "Hari Berdata": r.hari, "Jumlah Entri": r.entri,
   }));
 
@@ -453,7 +455,7 @@ function LaporanStnkm() {
     // Tren tiap siswa per hari/minggu/bulan (mengikuti mode waktu terpilih), lengkap S-T-N-K-M
     const trenSiswaRows = laporan.students.filter((s) => pilihSiswa(s.id_siswa)).flatMap((s) => trenSiswa(s.id_siswa)
       .map((t, i) => ({ t, e: ember[i] })).filter(({ t }) => t.hari > 0)
-      .map(({ t, e }) => ({ Siswa: s.nama_siswa, NISN: s.nisn || s.id_siswa, [{ HARIAN: "Tanggal", MINGGUAN: "Minggu", BULANAN: "Bulan" }[modeWaktu]]: e.label, Rentang: e.title, ...kolomRata(t), "Hari Berdata": t.hari })));
+      .map(({ t, e }) => ({ Siswa: s.nama_siswa, NISN: nisnDok(s.nisn, aktifNisn), [{ HARIAN: "Tanggal", MINGGUAN: "Minggu", BULANAN: "Bulan" }[modeWaktu]]: e.label, Rentang: e.title, ...kolomRata(t), "Hari Berdata": t.hari })));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trenSiswaRows.length ? trenSiswaRows : [{ Keterangan: "Tidak ada data" }]), `Tren Siswa ${LABEL_MODE[modeWaktu]}`);
     // Record rata-rata harian per siswa: dasar seluruh perhitungan mingguan/bulanan
     const perHari = harian.filter((h) => pilihSiswa(h.id_siswa)).map((h) => ({
@@ -518,7 +520,7 @@ function LaporanStnkm() {
       halaman.push({ config: configPerbandingan, keterangan: ket(`Perbandingan ${siswaGrafik.length} siswa`, labelDimensi(dimensiIndividu)), file: "Perbandingan" });
     }
     configDetail.forEach(({ siswa, config }) => halaman.push({
-      config, keterangan: ket(`${siswa.nama_siswa}${siswa.nisn ? ` (NISN ${siswa.nisn})` : ""}`, "Detail S-T-N-K-M-B.Ind-Math"),
+      config, keterangan: ket(`${siswa.nama_siswa}${aktifNisn && siswa.nisn ? ` (NISN ${siswa.nisn})` : ""}`, "Detail S-T-N-K-M-B.Ind-Math"),
       file: `Detail_${siswa.nama_siswa.replace(/[^\w]+/g, "_")}`,
     }));
     return halaman;

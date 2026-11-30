@@ -9,6 +9,7 @@ import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import { generateProfessionalPDF } from "@/utils/pdfExport";
 import { API_URL } from "@/app/lib/config";
+import { useNisnAktif } from "@/app/lib/nisn";
 import Pengisi, { teksPengisi } from "@/components/dashboard/Pengisi";
 import {
   DIMENSI, DIMENSI_JURNAL, sumberValid, caraValid, labelSumber, pakaiDuaSumbu, konversiJurnal,
@@ -36,6 +37,7 @@ export default function RincianSiswaStnkmPage() {
 }
 
 function RincianSiswa() {
+  const aktifNisn = useNisnAktif(); // ekspor: NISN kosong bila sakelar NISN mati
   const params = useSearchParams();
   const q = {
     id_kelas: params.get("id_kelas") || "", id_periode: params.get("id_periode") || "", id_siswa: params.get("id_siswa") || "",
@@ -125,7 +127,7 @@ function RincianSiswa() {
     "Catatan / Narasi Jurnal": pdf && narasiTeks(e).length > 400 ? `${narasiTeks(e).slice(0, 399)}…` : narasiTeks(e) || "-",
   }));
   const namaFile = `Rincian_STNKM_${(siswa?.nama_siswa || "Siswa").replace(/[^\w]+/g, "_")}_${labelSumber(sumber, cara).replace(/[^\w]+/g, "_")}_${toYmd(new Date())}`;
-  const judulEkspor = (jenis) => `Rincian ${jenis} STNKM · ${siswa?.nama_siswa || ""}${siswa?.nisn ? ` (NISN ${siswa.nisn})` : ""}`;
+  const judulEkspor = (jenis) => `Rincian ${jenis} STNKM · ${siswa?.nama_siswa || ""}${aktifNisn && siswa?.nisn ? ` (NISN ${siswa.nisn})` : ""}`;
   const subEkspor = () => [data?.kelas?.nama_kelas, data?.periode ? `${data.periode.tahun_ajaran} (${data.periode.semester})` : null, labelRentang, teksMapel, teksSumber].filter(Boolean).join(" · ");
   const kosong = () => { Swal.fire("Kosong", "Tidak ada data untuk diekspor.", "info"); return true; };
 
@@ -133,7 +135,7 @@ function RincianSiswa() {
     if (!entri.length && kosong()) return;
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
-      { Keterangan: "Siswa", Isi: `${siswa?.nama_siswa || ""}${siswa?.nisn ? ` (NISN ${siswa.nisn})` : ""}` },
+      { Keterangan: "Siswa", Isi: `${siswa?.nama_siswa || ""}${aktifNisn && siswa?.nisn ? ` (NISN ${siswa.nisn})` : ""}` },
       { Keterangan: "Kelas / Periode", Isi: subEkspor() },
       ...kolom.map((c) => ({ Keterangan: c.nama, Isi: angkaEkspor(rekap[c.key]) })),
       { Keterangan: "Hari berdata", Isi: rekap.hari }, { Keterangan: "Jumlah entri", Isi: rekap.entri },

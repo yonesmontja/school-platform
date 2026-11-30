@@ -282,7 +282,7 @@ function PortalPage() {
   // Sebelum terbit: pengaturan rapor resmi semester (ditetapkan kepala sekolah/admin), bukan tebakan
   const atur = data?.pengaturan;
   // Semester yang pengaturannya sudah tetap: rapor dari arsip rapor resmi (isi persis seperti saat dibagikan)
-  const arsip = useMemo(() => (atur?.tertutup && terbit?.arsip ? raporDariArsip(terbit, data?.students?.find((x) => x.id_siswa === idSiswa)?.foto_url || null) : null), [atur, terbit, data, idSiswa]);
+  const arsip = useMemo(() => (atur?.tertutup && terbit?.arsip ? raporDariArsip(terbit, data?.students?.find((x) => x.id_siswa === idSiswa)?.foto_url || null, data?.settings) : null), [atur, terbit, data, idSiswa]);
   const tanggalRapor = arsip?.meta?.tanggal || terbit?.tanggal_rapor || atur?.tanggal_rapor || todayYmd();
   const tampilanKoku = (arsip ? arsip.meta?.tampilan_kokurikuler : atur?.tampilan_kokurikuler) || "deskripsi";
   // elektronik: rapor di profil siswa memakai tanda pengesahan elektronik, bukan gambar tanda tangan kepala sekolah
@@ -475,7 +475,7 @@ function PortalPage() {
           {siswa && (
             <div className="ms-auto text-end small">
               <div className="fw-bold">{siswa.nama_siswa}</div>
-              <div className="text-muted">{siswa.kelas?.nama_kelas || "Belum ada kelas"} · NISN {siswa.nisn || "-"}</div>
+              <div className="text-muted">{siswa.kelas?.nama_kelas || "Belum ada kelas"}{siswa.nisn ? ` · NISN ${siswa.nisn}` : ""}</div>
               {siswa.foto_url && (
                 <button type="button" className="btn btn-link btn-sm p-0" onClick={() => unduhFoto(siswa).catch((e) => Swal.fire("Gagal", e.message, "error"))}>
                   <i className="bi bi-download me-1"></i>Unduh pas foto

@@ -12,8 +12,8 @@ import './login.css';
 const PERAN_MASUK = {
   guru: { judul: 'Guru & Wali Kelas', ikon: 'bi-easel2', label: 'Email / Username', contoh: 'mis. nama@sekolah.com' },
   pengelola: { judul: 'Kepala Sekolah & Pengelola', ikon: 'bi-building', label: 'Email / Username', contoh: 'mis. kepsek@sekolah.com' },
-  ortu: { judul: 'Orang Tua / Wali', ikon: 'bi-people', label: 'Username orang tua', contoh: 'ortu.NISN anak, mis. ortu.0123456789' },
-  siswa: { judul: 'Siswa', ikon: 'bi-backpack', label: 'NISN', contoh: 'NISN Anda', angka: true },
+  ortu: { judul: 'Orang Tua / Wali', ikon: 'bi-people', label: 'Username orang tua', contoh: 'ortu. + username anak, mis. ortu.0123456789' },
+  siswa: { judul: 'Siswa', ikon: 'bi-backpack', label: 'Username siswa', contoh: 'Username dari sekolah' },
 };
 
 export default function LoginPage() {
@@ -21,7 +21,7 @@ export default function LoginPage() {
   const [peran, setPeran] = useState(null);
   // Dibaca di klien (bukan useSearchParams) agar halaman tidak perlu batas Suspense saat build
   const [email, setEmail] = useState('');
-  // ?u= dari QR kartu peserta ujian: NISN langsung terisi, tinggal ketik sandi
+  // ?u= dari QR kartu peserta ujian: username langsung terisi, tinggal ketik sandi
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setPeran(PERAN_MASUK[q.get('peran')] || null);
@@ -74,7 +74,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} noValidate={false}>
               <div className="mb-3">
-                <label className="form-label" htmlFor="masuk-login">{peran?.label || 'Email / Username / NISN'}</label>
+                <label className="form-label" htmlFor="masuk-login">{peran?.label || 'Email / Username'}</label>
                 <input
                   id="masuk-login"
                   type="text"
@@ -84,7 +84,7 @@ export default function LoginPage() {
                   inputMode={peran?.angka ? 'numeric' : undefined}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={peran?.contoh || 'mis. admin@sekolah.com atau NISN'}
+                  placeholder={peran?.contoh || 'mis. admin@sekolah.com atau username'}
                   required
                 />
               </div>
@@ -118,7 +118,7 @@ export default function LoginPage() {
         </div>
 
         <p className="masuk-petunjuk">
-          Siswa masuk dengan NISN; orang tua dengan <b>ortu.NISN</b> anak.<br />Lupa kata sandi? Hubungi admin sekolah.
+          Siswa masuk dengan username dari sekolah; orang tua dengan <b>ortu.</b> + username anak.<br />Lupa kata sandi? Hubungi admin sekolah.
         </p>
         <p className="masuk-kembali">
           <Link href="/"><i className="bi bi-arrow-left" aria-hidden="true"></i> Kembali ke beranda</Link>

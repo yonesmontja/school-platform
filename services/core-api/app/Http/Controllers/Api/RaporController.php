@@ -154,7 +154,13 @@ class RaporController extends Controller
             // Semester yang pengaturannya sudah tetap: arsip rapor final ikut dikirim, rapor ditampilkan dari arsip itu
             'terbit' => \App\Services\TteService::lampirkanRapor(\App\Models\TransRaporTerbit::berlaku()->where('id_periode', $idPeriode)->whereIn('id_siswa', $idSiswa)
                 ->get(['id', 'id_siswa', 'versi', 'kode_verifikasi', 'mode_kalkulasi', 'bobot', 'tanggal_rapor', 'nama_wali', 'diterbitkan_pada', 'nama_kepsek', 'disahkan_pada', 'diterima_pada', 'tanggapan_ortu', 'arsip', 'alasan_ganti', 'id_tte_wali', 'id_tte_kepsek'])
-                ->each(fn($t) => $periode && \App\Services\PengaturanRaporService::alasanTertutup($periode) ? $t->makeVisible('arsip') : null), (bool) request()->user()?->isPortal()),
+                ->each(function ($t) use ($periode) {
+                    if ($periode && \App\Services\PengaturanRaporService::alasanTertutup($periode)) $t->makeVisible('arsip');
+                    // Arsip menyimpan NISN seperti saat terbit; akun portal tidak menerimanya selama sakelar NISN mati
+                    if (request()->user()?->isPortal() && !\App\Models\SchoolSetting::nisnAktif() && is_array($t->arsip) && isset($t->arsip['siswa'])) {
+                        $a = $t->arsip; $a['siswa']['nisn'] = null; $t->setAttribute('arsip', $a);
+                    }
+                }), (bool) request()->user()?->isPortal()),
             'catatan_p5' => TransCatatanP5::whereIn('id_proyek', $proyek->pluck('id_proyek'))->whereIn('id_siswa', $idSiswa)->get(['id_proyek', 'id_siswa', 'catatan_proses']),
         ];
     }

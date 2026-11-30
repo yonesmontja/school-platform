@@ -3,6 +3,7 @@ import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import jsPDF from "jspdf";
 import { gayaTabelResmi, kopPdf, muatSekolah, selesaikanPdf, teksPdf, ttdPdf } from "@/utils/pdfResmi";
 import autoTable from "jspdf-autotable";
+import { muatNisnAktif } from "@/app/lib/nisn";
 
 const NAMA_SISTEM = "Sistem Informasi Akademik & Analitik STNKM";
 
@@ -135,6 +136,7 @@ export async function eksporPDF({ config, judul, konteks, table, sekolah, petuga
 // PDF laporan EWS: statistik ringkas + tabel rincian temuan
 export async function eksporPDFEws({ records, judulFilter, konteks, sekolah, petugas, namaFile }) {
   const sek = await tandatanganiEkspor(await muatSekolah(sekolah), { jenis: "EWS", idDokumen: namaFile || "EWS", judul: `Laporan Sistem Peringatan Dini (EWS)${judulFilter ? ` ${judulFilter}` : ""}`, isi: records, kanan: { jabatan: "Koordinator BK / Wali Kelas", nama: petugas } });
+  const aktifNisn = await muatNisnAktif();
   const doc = new jsPDF("landscape", "mm", "a4");
   const judul = "Laporan Sistem Peringatan Dini (EWS)";
   const sub = `${judulFilter} | ${konteks}`;
@@ -144,7 +146,7 @@ export async function eksporPDFEws({ records, judulFilter, konteks, sekolah, pet
   autoTable(doc, {
     ...gayaTabelResmi,
     head: [["No", "Peserta Didik", "Kelas", "Tingkat Risiko", "Kategori", "Detail Temuan", "Rencana Tindak Lanjut"]],
-    body: records.map((r, i) => [i + 1, `${r.nama_siswa}\nNISN: ${r.nisn || r.id_siswa}`, r.kelas, r.tingkatan, r.kategori.join(", "),
+    body: records.map((r, i) => [i + 1, `${r.nama_siswa}${aktifNisn && r.nisn ? `\nNISN: ${r.nisn}` : ""}`, r.kelas, r.tingkatan, r.kategori.join(", "),
       r.issues.map((x) => `- [${x.kategori}] ${x.deskripsi}`).join("\n"), "Konseling / pendampingan khusus"].map(teksPdf)),
     startY: y + 3,
     styles: { ...gayaTabelResmi.styles, valign: "middle" },

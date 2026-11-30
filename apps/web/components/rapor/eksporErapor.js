@@ -5,6 +5,7 @@
 // kompetensi (yang sudah dicapai & yang perlu pendampingan). Isinya bisa disalin per kolom ke format e-Rapor.
 import * as XLSX from "xlsx";
 import { hitungRapor, num } from "@/components/rapor/raporDokumen";
+import { muatNisnAktif } from "@/app/lib/nisn";
 
 const rata = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const BATAS_DESKRIPSI = 300; // panjang aman satu kolom deskripsi di e-Rapor
@@ -62,8 +63,10 @@ function deskripsi(tercapai, perlu) {
 
 const lebarKolom = (baris) => baris[0].map((_, c) => ({ wch: Math.min(60, Math.max(6, ...baris.map((r) => String(r[c] ?? "").length + 2))) }));
 
-export function eksporErapor({ data, modeKalkulasi, bobot }) {
-  const siswa = [...data.students].sort((a, b) => String(a.nama_siswa).localeCompare(String(b.nama_siswa)));
+export async function eksporErapor({ data, modeKalkulasi, bobot }) {
+  // Kolom NISN dikosongkan selama sakelar NISN mati (NISN tersimpan belum resmi)
+  const aktifNisn = await muatNisnAktif();
+  const siswa = [...data.students].map((s) => ({ ...s, nisn: aktifNisn ? s.nisn : "" })).sort((a, b) => String(a.nama_siswa).localeCompare(String(b.nama_siswa)));
   const rapor = Object.fromEntries(siswa.map((s) => [s.id_siswa, hitungRapor(data, s.id_siswa, modeKalkulasi, bobot)]));
   const kelas = data.kelas?.nama_kelas || "-";
   const periode = `${data.periode?.tahun_ajaran || "-"} ${data.periode?.semester || ""}`.trim();

@@ -191,7 +191,7 @@ class SesiUjianController extends Controller
         return response()->json([
             'sesi' => $this->ringkas($sesi, $kelas),
             'peserta' => $siswa->values()->map(fn($s, $i) => [
-                'no' => $i + 1, 'nama_siswa' => $s->nama_siswa, 'nisn' => $s->nisn,
+                'no' => $i + 1, 'nama_siswa' => $s->nama_siswa, 'nisn' => \App\Models\SchoolSetting::nisnDokumen($s->nisn),
                 'kelas' => $kelas[$s->id_kelas] ?? $s->id_kelas, 'username' => $akun[$s->id_siswa] ?? null,
                 'id_siswa' => $s->id_siswa, 'foto_url' => $s->foto_url,
             ]),

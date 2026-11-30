@@ -189,7 +189,7 @@ export default function CetakRaporPage() {
   const ambilArsip = useCallback((id) => {
     if (!modeArsip || !data) return null;
     const t = (data.terbit || []).find((x) => x.id_siswa === id);
-    return raporDariArsip(t, data.students.find((x) => x.id_siswa === id)?.foto_url || null);
+    return raporDariArsip(t, data.students.find((x) => x.id_siswa === id)?.foto_url || null, data.settings);
   }, [modeArsip, data]);
   const rapor = useMemo(() => {
     if (!data || !filters.id_siswa) return null;
@@ -218,10 +218,10 @@ export default function CetakRaporPage() {
   const wa = useMemo(() => (rapor ? susunPesanWA(rapor) : null), [rapor]);
 
   // Rekap satu kelas untuk disalin ke format nilai e-Rapor (lembar per mapel, kehadiran, kokurikuler, catatan wali)
-  const handleErapor = () => {
+  const handleErapor = async () => {
     if (!data?.students?.length) return Swal.fire("Pilih kelas", "Pilih periode dan kelas terlebih dahulu.", "info");
     try {
-      const hasil = eksporErapor({ data, modeKalkulasi, bobot });
+      const hasil = await eksporErapor({ data, modeKalkulasi, bobot });
       Swal.fire({ toast: true, position: "top-end", icon: "success", title: `Rekap e-Rapor: ${hasil.mapel} mapel, ${hasil.siswa} siswa`, showConfirmButton: false, timer: 3000 });
     } catch (err) { Swal.fire("Gagal ekspor", err.message, "error"); }
   };

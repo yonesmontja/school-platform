@@ -23,6 +23,25 @@ class SchoolSettingController extends Controller
         return response()->json($setting);
     }
 
+    /**
+     * Ringkasan NISN untuk konfirmasi sakelar NISN: berapa siswa aktif yang NISN-nya kosong, belum 10 angka,
+     * atau belum diubah sejak sakelar dibuat (kemungkinan masih nomor sementara).
+     */
+    public function ringkasNisn()
+    {
+        $aktif = \App\Models\Student::where(fn($q) => $q->whereNull('status_siswa')->orWhere('status_siswa', 'aktif'));
+        $total = (clone $aktif)->count();
+        $kosong = (clone $aktif)->where(fn($q) => $q->whereNull('nisn')->orWhere('nisn', ''))->count();
+        $isi = (clone $aktif)->whereNotNull('nisn')->where('nisn', '!=', '');
+        return response()->json(['data' => [
+            'total' => $total,
+            'kosong' => $kosong,
+            'bukan_10_angka' => (clone $isi)->get(['nisn'])->filter(fn($s) => !preg_match('/^\d{10}$/', (string) $s->getRawOriginal('nisn')))->count(),
+            'belum_diperbarui' => (clone $isi)->whereNull('nisn_diubah_pada')->count(),
+            'aktif' => SchoolSetting::nisnAktif(),
+        ]]);
+    }
+
     public function update(Request $request)
     {
         $setting = SchoolSetting::first();
@@ -43,6 +62,7 @@ class SchoolSettingController extends Controller
             'id_wa_group_guru' => 'nullable|string|max:100',
             'status_wa_api' => 'nullable|boolean',
             'tampilkan_nip' => 'sometimes|boolean',
+            'tampilkan_nisn' => 'sometimes|boolean',
             // Rentang KKTP harus naik: cukup < baik < sangat baik
             'kktp_cukup' => 'sometimes|integer|between:1,98',
             'kktp_baik' => 'sometimes|integer|between:2,99|gt:kktp_cukup',

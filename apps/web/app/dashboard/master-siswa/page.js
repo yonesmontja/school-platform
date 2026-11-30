@@ -6,6 +6,7 @@ import * as XLSX from "xlsx";
 import { generateProfessionalPDF } from "@/utils/pdfExport";
 import { bacaUser, useAkses } from "@/app/lib/akses";
 import { API_URL } from "@/app/lib/config";
+import { useNisnAktif } from "@/app/lib/nisn";
 import { aksiHapus, aksiUbah, kolomAksi } from "@/components/dashboard/menuAksi";
 import EditorFoto, { FotoKecil } from "@/components/siswa/EditorFoto";
 import { cetakKartuPelajar } from "@/components/siswa/cetakKartu";
@@ -15,6 +16,7 @@ import { srcFoto, unduhFoto } from "@/components/siswa/fotoSiswa";
 const STATUS_SISWA = { aktif: "Aktif", lulus: "Lulus (alumni)", mutasi: "Mutasi / pindah sekolah", keluar: "Keluar" };
 
 export default function MasterSiswaPage() {
+  const aktifNisn = useNisnAktif();
   const [students, setStudents] = useState([]);
   const [masterData, setMasterData] = useState({
     classes: [],
@@ -741,17 +743,22 @@ export default function MasterSiswaPage() {
                         )}
                         <div className="col-md-4">
                           <label className="form-label fw-bold small text-muted">
-                            NISN *
+                            NISN
                           </label>
                           <input
                             type="text"
                             className="form-control"
-                            required
+                            data-isian-nisn
                             value={formData.nisn || ""}
                             onChange={(e) =>
                               handleInputChange("nisn", e.target.value)
                             }
                           />
+                          {aktifNisn === false && (
+                            <div className="form-text small" data-nisn-belum-resmi>
+                              Belum resmi: NISN tidak dicetak di rapor dan dokumen lain sampai admin menyalakan Aktifkan NISN di Pengaturan Sekolah. Boleh dikosongkan.
+                            </div>
+                          )}
                         </div>
                         <div className="col-md-5">
                           <label className="form-label fw-bold small text-muted">

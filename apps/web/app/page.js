@@ -19,8 +19,8 @@ export async function generateMetadata() {
 const PERAN = [
   { peran: "guru", ikon: "bi-easel2", judul: "Guru & Wali Kelas", isi: "Nilai per tujuan pembelajaran, jurnal anekdotal, presensi, jadwal, dan perangkat ajar.", cara: "Email atau username" },
   { peran: "pengelola", ikon: "bi-building", judul: "Kepala Sekolah & Pengelola", isi: "Peta Tema, persetujuan perangkat ajar, rapor, dan pemantauan sekolah. Juga untuk admin, wakasek, dan yayasan.", cara: "Email atau username" },
-  { peran: "ortu", ikon: "bi-people", judul: "Orang Tua / Wali", isi: "Capaian anak, tindak lanjut belajar di rumah, jadwal, dan kehadiran.", cara: "ortu.NISN anak" },
-  { peran: "siswa", ikon: "bi-backpack", judul: "Siswa", isi: "Ujian online, video belajar, dan jadwal kelas.", cara: "NISN" },
+  { peran: "ortu", ikon: "bi-people", judul: "Orang Tua / Wali", isi: "Capaian anak, tindak lanjut belajar di rumah, jadwal, dan kehadiran.", cara: "ortu. + username anak" },
+  { peran: "siswa", ikon: "bi-backpack", judul: "Siswa", isi: "Ujian online, video belajar, dan jadwal kelas.", cara: "Username dari sekolah" },
 ];
 
 const ALUR = [

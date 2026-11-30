@@ -2,6 +2,7 @@
 import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
+import { nisnAktif } from "@/app/lib/nisn";
 import { esc, judulHtml, kopHtml, muatSekolah, siapkanJendela, tulisJendela, ttdHtml, tanggalPanjang } from "@/app/lib/dokumenResmi";
 
 export const rp = (n) => `Rp${Number(n || 0).toLocaleString("id-ID")}`;
@@ -48,7 +49,7 @@ export async function cetakKuitansi(id) {
     const isi = `<div class="kw">${kopHtml(sek)}${judulHtml("KUITANSI PEMBAYARAN", `Nomor ${p.nomor_kuitansi}`)}
       ${p.dibatalkan_at ? `<div class="batal">DIBATALKAN: ${esc(p.alasan_batal)}</div>` : ""}
       <div class="info"><span>Telah terima dari</span><b>${esc(p.penyetor || "Orang tua/wali")}</b>
-        <span>Untuk siswa</span><span>${esc(p.siswa?.nama_siswa)}${p.siswa?.kelas ? ` · Kelas ${esc(p.siswa.kelas.nama_kelas)}` : ""}${p.siswa?.nisn ? ` · NISN ${esc(p.siswa.nisn)}` : ""}</span>
+        <span>Untuk siswa</span><span>${esc(p.siswa?.nama_siswa)}${p.siswa?.kelas ? ` · Kelas ${esc(p.siswa.kelas.nama_kelas)}` : ""}${nisnAktif(sek) && p.siswa?.nisn ? ` · NISN ${esc(p.siswa.nisn)}` : ""}</span>
         <span>Tanggal</span><span>${esc(tanggalPanjang(p.tanggal))} · ${esc(METODE[p.metode] || p.metode)}</span>
         ${p.keterangan ? `<span>Keterangan</span><span>${esc(p.keterangan)}</span>` : ""}</div>
       <table class="data"><thead><tr><th>Pembayaran</th><th class="angka">Jumlah</th></tr></thead>

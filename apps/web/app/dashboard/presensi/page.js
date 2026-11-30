@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useRef, Fragment } from "react";
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { useAkses } from "@/app/lib/akses";
+import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 import { PESAN_PULIH, bacaPulih, hapusPulih, simpanPulih } from "@/app/lib/pulihHalaman";
 import { generateProfessionalPDF } from "@/utils/pdfExport";
 import { API_URL } from "@/app/lib/config";
@@ -75,6 +76,7 @@ const Modal = ({ show, title, icon, headerClass = "bg-success text-white", onClo
 };
 
 export default function PresensiPage() {
+  const aktifNisn = useNisnAktif(); // ekspor: NISN kosong bila sakelar NISN mati
   const [classes, setClasses] = useState([]);
   // Presensi diisi semua guru; menghapus satu tanggal hanya wali kelas & pengelola
   const { bolehKelolaKelas, isGuru, mapelDiampu } = useAkses();
@@ -429,7 +431,7 @@ export default function PresensiPage() {
   }));
   const barisAktif = () => (modeRiwayat === "TANGGAL" ? barisTanggal() : modeRiwayat === "HARI" ? barisHari() : barisRekap());
   const barisRekap = (list = modeRiwayat === "SISWA" ? tampil : rekapSiswa) => list.map((r, i) => ({
-    No: i + 1, NISN: r.nisn || r.id_siswa, "Nama Siswa": r.nama_siswa,
+    No: i + 1, NISN: nisnDok(r.nisn, aktifNisn), "Nama Siswa": r.nama_siswa,
     Hadir: r.HADIR, Sakit: r.SAKIT, Izin: r.IZIN, Alpa: r.ALPA, "Total Hari": r.total, "% Hadir": r.persen === null ? "-" : Number(r.persen.toFixed(1)),
   }));
   const adaData = () => {

@@ -63,7 +63,7 @@ class Surat
         if ($s) {
             $s->loadMissing(['kelas', 'ortu', 'wali']);
             $nilai += [
-                'nama_siswa' => $s->nama_siswa, 'nisn' => $s->nisn, 'kelas' => $s->kelas?->nama_kelas, 'tempat_lahir' => $s->tempat_lahir,
+                'nama_siswa' => $s->nama_siswa, 'nisn' => SchoolSetting::nisnDokumen($s->nisn) ?? '', 'kelas' => $s->kelas?->nama_kelas, 'tempat_lahir' => $s->tempat_lahir,
                 'tanggal_lahir' => $s->tgl_lahir ? Keuangan::tanggal((string) $s->tgl_lahir) : null,
                 'jenis_kelamin' => ['L' => 'Laki-laki', 'P' => 'Perempuan'][$s->jenis_kelamin] ?? null,
                 'nama_ayah' => $s->ortu?->nama_ayah, 'nama_ibu' => $s->ortu?->nama_ibu, 'nama_wali' => $s->wali?->nama_wali, 'alamat_siswa' => $s->jalan_siswa,

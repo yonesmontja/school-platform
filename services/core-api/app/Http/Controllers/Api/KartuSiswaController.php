@@ -43,7 +43,7 @@ class KartuSiswaController extends Controller
             'data' => $siswa->map(fn($s) => [
                 'id_siswa' => $s->id_siswa,
                 'nama_siswa' => $s->nama_siswa,
-                'nisn' => $s->nisn,
+                'nisn' => SchoolSetting::nisnDokumen($s->nisn),
                 'kelas' => $s->kelas?->nama_kelas,
                 'jenis_kelamin' => $s->jenis_kelamin,
                 'ttl' => trim(($s->tempat_lahir ?: '') . ($s->tgl_lahir ? ', ' . \Carbon\Carbon::parse($s->tgl_lahir)->locale('id')->translatedFormat('j F Y') : ''), ', ') ?: null,

@@ -1,5 +1,6 @@
 'use client';
 
+import { lupakanNisnAktif } from "@/app/lib/nisn";
 import { useState, useEffect, useRef } from 'react';
 import Swal from 'sweetalert2';
 import { API_URL } from "@/app/lib/config";
@@ -71,6 +72,7 @@ export default function PengaturanSekolahPage() {
     nama_kepsek: '',
     nip_kepsek: '',
     tampilkan_nip: false,
+    tampilkan_nisn: false,
     npsn: '',
     ttd_kepsek_url: ''
   });
@@ -155,6 +157,25 @@ export default function PengaturanSekolahPage() {
     img.src = url;
   };
 
+  // Sakelar NISN: menyalakan didahului ringkasan NISN siswa aktif (kosong, bukan 10 angka, belum diperbarui)
+  const ubahSakelarNisn = async (nyala) => {
+    if (!nyala) { setFormData((f) => ({ ...f, tampilkan_nisn: false })); return; }
+    let r = null;
+    try { r = (await safeFetch(`${API_URL}/settings/nisn`, { headers: { Authorization: `Bearer ${getToken()}`, Accept: 'application/json' } }))?.data; } catch { r = null; }
+    const daftar = r ? [
+      `<li><b>${r.belum_diperbarui}</b> dari ${r.total} siswa aktif: NISN belum diubah sejak sakelar ini dibuat (kemungkinan masih nomor sementara)</li>`,
+      `<li><b>${r.bukan_10_angka}</b> siswa: NISN bukan 10 angka</li>`,
+      `<li><b>${r.kosong}</b> siswa: NISN kosong (tercetak kosong)</li>`,
+    ].join('') : '<li>Ringkasan NISN tidak bisa dimuat.</li>';
+    const ok = await Swal.fire({
+      icon: r && (r.belum_diperbarui || r.bukan_10_angka) ? 'warning' : 'question',
+      title: 'Aktifkan NISN?',
+      html: `<p class="small text-start mb-2">NISN akan tercetak di rapor, buku induk, kartu pelajar, surat, kuitansi, ekspor e-Rapor, dan laporan, serta tampil di portal orang tua/siswa dan halaman verifikasi rapor.</p><ul class="small text-start mb-2">${daftar}</ul><p class="small text-start mb-0">Pastikan semua NISN sudah diganti dengan NISN resmi di Master Siswa. Username login siswa tidak ikut berubah.</p>`,
+      showCancelButton: true, confirmButtonText: 'Ya, aktifkan', cancelButtonText: 'Batal',
+    });
+    if (ok.isConfirmed) setFormData((f) => ({ ...f, tampilkan_nisn: true }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -186,6 +207,7 @@ export default function PengaturanSekolahPage() {
         }),
       });
 
+      lupakanNisnAktif();
       if (result.data) {
         // Perbarui status "sudah diisi" & model dari respons server
         setFormData((prev) => ({
@@ -310,6 +332,19 @@ export default function PengaturanSekolahPage() {
                 <input type="text" className="form-control" id="nipKepsek" name="nip_kepsek" value={formData.nip_kepsek || ''} onChange={handleInputChange} />
               </div>
             )}
+
+            <div className="col-md-12">
+              <div className="form-check form-switch mt-2">
+                <input className="form-check-input" type="checkbox" role="switch" id="tampilkanNisn" data-sakelar-nisn
+                  checked={!!formData.tampilkan_nisn} onChange={(e) => ubahSakelarNisn(e.target.checked)} />
+                <label className="form-check-label fw-bold small" htmlFor="tampilkanNisn">Aktifkan NISN</label>
+              </div>
+              <div className="form-text small">
+                Nyalakan setelah semua siswa punya NISN resmi dari pemerintah dan sudah diisi di Master Siswa. Selama mati, NISN
+                dikosongkan di rapor, buku induk, kartu pelajar, surat, kuitansi, ekspor e-Rapor, dan laporan, serta tidak tampil di
+                portal orang tua/siswa dan halaman verifikasi rapor. Layar internal staf tetap menampilkannya; username login siswa tidak berubah.
+              </div>
+            </div>
 
             {/* TANDA TANGAN: dibuat sendiri oleh kepala sekolah di menu Tanda Tangan Digital */}
             <div className="col-md-12 mt-4">

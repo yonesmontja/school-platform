@@ -1,5 +1,5 @@
 // Kartu pelajar berfoto & ber-QR: cetak dari menu Siswa, QR membuka halaman publik verifikasi;
-// QR kartu ujian membuka halaman masuk dengan NISN terisi.
+// QR kartu ujian membuka halaman masuk dengan username terisi.
 const { test, expect, api } = require("../bantu");
 
 test.describe.configure({ mode: "serial", timeout: 120000 });
@@ -32,7 +32,7 @@ test("verifikasi kartu menampilkan siswa terdaftar, kode palsu ditolak", async (
   await expect(page.locator("[data-verifikasi-kartu]")).toHaveAttribute("data-verifikasi-kartu", "tidak-ditemukan", { timeout: 60000 });
 });
 
-test("QR kartu ujian membuka halaman masuk dengan NISN terisi", async ({ page }) => {
+test("QR kartu ujian membuka halaman masuk dengan username terisi", async ({ page }) => {
   await page.goto("/login?peran=siswa&u=0098765432");
   await expect(page.locator("input[type=text], input:not([type])").first()).toHaveValue("0098765432", { timeout: 60000 });
   await expect(page.locator("#masuk-sandi")).toBeFocused();

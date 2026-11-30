@@ -300,7 +300,7 @@ class RaporTerbitController extends Controller
         return response()->json(['data' => [
             'kode' => $t->kode_verifikasi,
             'status' => $t->status, 'versi' => $t->versi, 'berubah' => $berubah,
-            'nama_siswa' => $r['nama_siswa'] ?? null, 'nisn' => $r['nisn'] ?? null, 'nama_kelas' => $r['nama_kelas'] ?? null,
+            'nama_siswa' => $r['nama_siswa'] ?? null, 'nisn' => SchoolSetting::nisnDokumen($r['nisn'] ?? null), 'nama_kelas' => $r['nama_kelas'] ?? null,
             'tahun_ajaran' => $r['tahun_ajaran'] ?? null, 'semester' => $r['semester'] ?? null,
             'perlu_inisial' => !$cocok, 'inisial_salah' => is_string($inisial) && $inisial !== '' && !$cocok,
             'mapel' => $cocok ? ($r['mapel'] ?? []) : [], 'rata_umum' => $cocok ? ($r['rata_umum'] ?? null) : null,

@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import { API_URL, authHeaders } from "@/app/lib/akses";
 import { tingkatKktp } from "@/app/lib/kktp";
+import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 
 // Asesmen diagnostik awal semester (Kurikulum Merdeka): pemetaan kemampuan awal untuk pembelajaran berdiferensiasi
 const TAB = [
@@ -84,6 +85,7 @@ export default function DiagnostikPage() {
 
 // ================= KOGNITIF =================
 function Kognitif({ filter, settings, namaKelas }) {
+  const aktifNisn = useNisnAktif(); // ekspor: NISN kosong bila sakelar NISN mati
   const [data, setData] = useState(null);
   const [sesi, setSesi] = useState("");
   const tingkat = useMemo(() => tingkatKktp(settings), [settings]);
@@ -147,8 +149,8 @@ function Kognitif({ filter, settings, namaKelas }) {
 
   const ekspor = () => {
     const baris = [["Kelompok", "No", "NISN", "Nama Siswa", "Nilai Diagnostik", "Kemampuan terlemah", "Rekomendasi"]];
-    hasil.kelompok.forEach((k) => k.siswa.forEach((s, i) => baris.push([k.judul, i + 1, s.nisn || "", s.nama_siswa, s.nilai, s.terlemah || "", k.rekomendasi])));
-    hasil.belum.forEach((s, i) => baris.push(["Belum mengikuti", i + 1, s.nisn || "", s.nama_siswa, "", "", ""]));
+    hasil.kelompok.forEach((k) => k.siswa.forEach((s, i) => baris.push([k.judul, i + 1, nisnDok(s.nisn, aktifNisn), s.nama_siswa, s.nilai, s.terlemah || "", k.rekomendasi])));
+    hasil.belum.forEach((s, i) => baris.push(["Belum mengikuti", i + 1, nisnDok(s.nisn, aktifNisn), s.nama_siswa, "", "", ""]));
     const ws = XLSX.utils.aoa_to_sheet(baris);
     ws["!cols"] = [{ wch: 28 }, { wch: 5 }, { wch: 14 }, { wch: 28 }, { wch: 10 }, { wch: 40 }, { wch: 70 }];
     const wb = XLSX.utils.book_new();

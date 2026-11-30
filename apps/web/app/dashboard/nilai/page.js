@@ -7,6 +7,7 @@ import { generateProfessionalPDF } from "@/utils/pdfExport";
 import ModalTindakLanjut, { STATUS_RENCANA, buktiRencana } from "@/components/nilai/ModalTindakLanjut";
 import PanelWaOrtu from "@/components/nilai/PanelWaOrtu";
 import { API_URL } from "@/app/lib/config";
+import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 import { useAkses } from "@/app/lib/akses";
 import { tingkatKktp, tingkatNilai } from "@/app/lib/kktp";
 import { galatJaringan, swalGagalMuat, sedangOffline, tambahAntrean } from "@/app/lib/antrean";
@@ -144,6 +145,7 @@ export default function InputNilaiPageBungkus() {
 }
 
 function InputNilaiPage() {
+  const aktifNisn = useNisnAktif(); // ekspor: NISN kosong bila sakelar NISN mati
   const router = useRouter();
   const params = useSearchParams();
 
@@ -791,7 +793,7 @@ function InputNilaiPage() {
     return {
       "No": i + 1,
       "Tanggal": formatTanggal(r.tanggal),
-      "NISN": r.siswa?.nisn || r.id_siswa,
+      "NISN": nisnDok(r.siswa?.nisn, aktifNisn),
       "Nama Siswa": r.siswa?.nama_siswa || r.id_siswa,
       "Mata Pelajaran": r.mapel?.nama_mapel || r.id_mapel,
       "Jenis": r.jenis?.kategori_penilaian || r.id_jenis,

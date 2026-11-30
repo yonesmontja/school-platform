@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { API_ORIGIN, API_URL } from "@/app/lib/config";
+import { useNisnAktif } from "@/app/lib/nisn";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
 import PortofolioSiswa from "@/components/siswa/Portofolio";
 import { cetakBukuInduk } from "@/components/siswa/cetakBukuInduk";
@@ -154,6 +155,7 @@ function Lintasan({ data }) {
 }
 
 function RekamJejakIsi() {
+  const aktifNisn = useNisnAktif();
   const params = useSearchParams();
   const idSiswa = params.get("siswa") || "";
   const [data, setData] = useState(null);
@@ -185,7 +187,7 @@ function RekamJejakIsi() {
           </div>
           <dl className="row small mb-0 flex-grow-1">
             <dt className="col-sm-4">Nama</dt><dd className="col-sm-8 fw-bold">{s.nama_siswa}{s.panggilan ? ` (${s.panggilan})` : ""}</dd>
-            <dt className="col-sm-4">NISN</dt><dd className="col-sm-8">{s.nisn || "-"}</dd>
+            <dt className="col-sm-4">NISN</dt><dd className="col-sm-8">{s.nisn || "-"}{s.nisn && aktifNisn === false && <span className="badge text-bg-light border ms-2">belum resmi</span>}</dd>
             <dt className="col-sm-4">Tempat, tanggal lahir</dt><dd className="col-sm-8">{s.tempat_lahir || "-"}, {tgl(s.tgl_lahir)}</dd>
             <dt className="col-sm-4">Jenis kelamin · Agama</dt><dd className="col-sm-8">{s.jenis_kelamin === "P" ? "Perempuan" : "Laki-laki"} · {s.agama?.nama_agama || "-"}</dd>
             <dt className="col-sm-4">Orang tua</dt><dd className="col-sm-8">{[ortu.nama_ayah, ortu.nama_ibu].filter(Boolean).join(" & ") || "-"}</dd>

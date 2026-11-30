@@ -65,7 +65,7 @@ export async function cetakKartuPelajar(saring = {}) {
       const qr = await qrSvg(`${window.location.origin}/verifikasi/siswa/${s.kode}`);
       return `<div class="kartu-id" data-kartu-pelajar>${pitaHtml(sek, "KARTU PELAJAR")}
         <div class="badan">${fotoHtml(s)}<div class="data"><div class="nama">${esc(s.nama_siswa)}</div><table>
-          <tr><td>NISN</td><td class="mono">${esc(s.nisn || "-")}</td></tr>
+          <tr><td>NISN</td><td class="mono">${esc(s.nisn || "")}</td></tr>
           <tr><td>Kelas</td><td>${esc(s.kelas || "-")}</td></tr>
           ${s.ttl ? `<tr><td>TTL</td><td>${esc(s.ttl)}</td></tr>` : ""}
           ${s.jenis_kelamin ? `<tr><td>L/P</td><td>${esc(s.jenis_kelamin)}</td></tr>` : ""}

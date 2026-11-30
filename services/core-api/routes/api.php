@@ -388,6 +388,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
     // ===== KHUSUS ADMIN: master data inti, pengaturan sistem, akun pengguna =====
     Route::middleware('role:admin')->group(function () {
         Route::post('/settings', [SchoolSettingController::class, 'update']);
+        Route::get('/settings/nisn', [SchoolSettingController::class, 'ringkasNisn']);
         // API render v1 (aplikasi luar): kunci API, riwayat job, tabel tempat peta terverifikasi
         Route::prefix('render-api')->group(function () {
             Route::get('/', [RenderApiAdminController::class, 'ringkasan']);

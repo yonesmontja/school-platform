@@ -29,12 +29,14 @@ class Student extends Model
     // Lokasi berkas foto tidak pernah dikirim; yang dikirim tautan bertanda tangan (foto_url)
     protected $hidden = ['foto_path', 'foto_asli_path'];
     protected $appends = ['foto_url'];
-    protected $casts = ['foto_diperbarui' => 'datetime', 'tanggal_status' => 'date:Y-m-d'];
+    protected $casts = ['foto_diperbarui' => 'datetime', 'tanggal_status' => 'date:Y-m-d', 'nisn_diubah_pada' => 'datetime'];
 
     protected static function booted(): void
     {
         // Siswa yang tidak aktif lagi (lulus/mutasi/keluar) dilepas dari rombel sekarang; riwayatnya tetap di siswa_rombel
         static::saving(function (self $s) {
+            // Kapan NISN terakhir diubah: dasar hitungan "NISN belum diperbarui" sebelum sakelar NISN dinyalakan
+            if ($s->isDirty('nisn')) $s->nisn_diubah_pada = now();
             if ($s->isDirty('status_siswa') && $s->status_siswa && $s->status_siswa !== 'aktif') {
                 $s->id_kelas = null;
                 $s->tanggal_status ??= now()->toDateString();
@@ -47,6 +49,17 @@ class Student extends Model
         static::saved(function (self $s) {
             if ($s->wasRecentlyCreated || $s->wasChanged('id_kelas')) \App\Services\RiwayatRombel::catatSiswa($s);
         });
+    }
+
+    /**
+     * NISN yang tersimpan belum tentu resmi. Selama sakelar NISN (Pengaturan Sekolah) mati, akun portal
+     * (siswa/orang tua) tidak pernah menerimanya, dari endpoint mana pun; staf tetap melihatnya.
+     */
+    public function getNisnAttribute($nilai)
+    {
+        if ($nilai === null || $nilai === '') return $nilai;
+        $u = auth()->user();
+        return $u && $u->isPortal() && !SchoolSetting::nisnAktif() ? null : $nilai;
     }
 
     /**

@@ -26,6 +26,7 @@ class SchoolSetting extends Model
         'nama_kepsek',
         'nip_kepsek',
         'tampilkan_nip',
+        'tampilkan_nisn',
         'npsn',
         'ttd_kepsek_url',
         'logo_sekolah_url',
@@ -82,6 +83,7 @@ class SchoolSetting extends Model
     protected $casts = [
         'ikon_dari_logo' => 'boolean',
         'tampilkan_nip' => 'boolean',
+        'tampilkan_nisn' => 'boolean',
         'api_key_gemini' => 'encrypted',
         'api_key_qwen' => 'encrypted',
         'api_key_claude' => 'encrypted',
@@ -107,6 +109,23 @@ class SchoolSetting extends Model
     }
 
     /**
+     * Apakah NISN boleh tampil di dokumen dan ke luar (portal, verifikasi publik). Bawaan mati: NISN yang tersimpan
+     * belum NISN resmi. Dihitung sekali per permintaan.
+     */
+    public static function nisnAktif(): bool
+    {
+        $r = request();
+        if (!$r->attributes->has('nisn_aktif')) $r->attributes->set('nisn_aktif', (bool) static::query()->value('tampilkan_nisn'));
+        return (bool) $r->attributes->get('nisn_aktif');
+    }
+
+    /** NISN untuk dicetak di dokumen: apa adanya bila sakelar NISN menyala, selain itu kosong (null). */
+    public static function nisnDokumen(?string $nisn): ?string
+    {
+        return static::nisnAktif() ? $nisn : null;
+    }
+
+    /**
      * Data sekolah untuk dokumen (kop & tanda tangan): kolom yang diminta, ditambah sakelar NIP.
      * NIP kepala sekolah dikosongkan bila sakelar NIP mati, agar dokumen apa pun tidak mencetaknya.
      */
@@ -114,7 +133,7 @@ class SchoolSetting extends Model
     {
         $s = static::first();
         if (!$s) return null;
-        $data = $s->only([...$kolom, 'tampilkan_nip']);
+        $data = $s->only([...$kolom, 'tampilkan_nip', 'tampilkan_nisn']);
         if (array_key_exists('nip_kepsek', $data) && !$s->tampilkan_nip) $data['nip_kepsek'] = null;
         return $data;
     }

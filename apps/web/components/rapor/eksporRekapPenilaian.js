@@ -3,6 +3,7 @@
 import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
+import { barisTanpaNisn } from "@/app/lib/nisn";
 import { UKURAN_KERTAS } from "@/components/rapor/eksporLeger";
 import { teksSel, tingkatSel } from "@/components/rapor/rekapPenilaian";
 
@@ -27,6 +28,7 @@ function susun(rk, tampil) {
 
 // ============================== PDF ==============================
 export async function eksporRekapPdf(rk, { tampil = "lengkap", kertas = "a4" } = {}) {
+  rk = { ...rk, baris: await barisTanpaNisn(rk.baris) }; // NISN kosong bila sakelar NISN mati
   const [{ default: jsPDF }, { default: autoTable }, pdf] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi")]);
   const { kopPdf, selesaikanPdf, ttdPdf, teksPdf, gayaTabelResmi, ATAS_ISI, BAWAH_ISI } = pdf;
   const kelasTtd = rk.kelas?.nama_kelas || "";
@@ -86,6 +88,7 @@ export async function eksporRekapPdf(rk, { tampil = "lengkap", kertas = "a4" } =
 const garis = (w = HEX_GARIS) => ({ top: { style: "thin", color: { argb: w } }, left: { style: "thin", color: { argb: w } }, bottom: { style: "thin", color: { argb: w } }, right: { style: "thin", color: { argb: w } } });
 
 export async function eksporRekapXlsx(rk, { tampil = "lengkap", kertas = "a4" } = {}) {
+  rk = { ...rk, baris: await barisTanpaNisn(rk.baris) }; // NISN kosong bila sakelar NISN mati
   const [{ default: ExcelJS }, sek] = await Promise.all([import("exceljs"), muatSekolah({ ...rk.sekolah })]);
   const wb = new ExcelJS.Workbook();
   wb.creator = NAMA_SISTEM;

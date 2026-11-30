@@ -46,6 +46,7 @@ import {
   tanggalMulaiSemester,
 } from "./_lib/analitik";
 import { API_URL } from "@/app/lib/config";
+import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 import { MenuAksi } from "@/components/dashboard/menuAksi";
 import PetaKerja from "@/components/panduan/PetaKerja";
 
@@ -284,6 +285,7 @@ const Modal = ({
 };
 
 export default function DashboardPage() {
+  const aktifNisn = useNisnAktif(); // ekspor: NISN kosong bila sakelar NISN mati
   const router = useRouter();
   const tema = useAppTheme();
   const [user, setUser] = useState(null);
@@ -672,7 +674,7 @@ export default function DashboardPage() {
                 "Detail Temuan",
               ],
               rows: ewsTampil.map((r) => [
-                r.nisn || r.id_siswa,
+                nisnDok(r.nisn, aktifNisn),
                 r.nama_siswa,
                 r.kelas,
                 r.tingkatan,

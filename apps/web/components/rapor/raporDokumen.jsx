@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { srcFoto } from "@/components/siswa/fotoSiswa";
 import TandaTerbit from "./TandaTerbit";
 import { nipAktif } from "@/app/lib/nip";
+import { nisnAktif } from "@/app/lib/nisn";
 import { tingkatKktp, tingkatNilai } from "@/app/lib/kktp";
 import { skalaDari, tingkatPredikat, predikatTampil, keteranganSkala, deskripsiKokurikuler, labelBentuk } from "@/app/lib/kokurikuler";
 
@@ -299,12 +300,15 @@ export function arsipRapor(r, meta) {
   const salinan = { ...isi, sek: Object.fromEntries(SEK_ARSIP.map((k) => [k, sek?.[k] ?? null])), meta };
   return JSON.parse(JSON.stringify(salinan, (k, v) => (KUNCI_TANPA_ARSIP.has(k) ? undefined : v)));
 }
-/** Rapor dari arsip rapor resmi t (null bila belum ada arsip). fotoUrl: foto siswa terkini; nama kepala sekolah = yang mengesahkan. */
-export function raporDariArsip(t, fotoUrl = null) {
+/**
+ * Rapor dari arsip rapor resmi t (null bila belum ada arsip). fotoUrl: foto siswa terkini; nama kepala sekolah = yang mengesahkan.
+ * sekKini: pengaturan sekolah saat ini, untuk sakelar NISN (tidak diarsipkan: NISN mengikuti sakelar terkini).
+ */
+export function raporDariArsip(t, fotoUrl = null, sekKini = null) {
   if (!t?.arsip) return null;
   const a = t.arsip;
   return {
-    ...a, siswa: { ...a.siswa, foto_url: fotoUrl }, sek: { ...a.sek, nama_kepsek: t.nama_kepsek || a.sek?.nama_kepsek },
+    ...a, siswa: { ...a.siswa, foto_url: fotoUrl }, sek: { ...a.sek, nama_kepsek: t.nama_kepsek || a.sek?.nama_kepsek, tampilkan_nisn: nisnAktif(sekKini) },
     terbit: t, elektronik: true, dariArsip: true,
   };
 }
@@ -411,12 +415,15 @@ export const PREVIEW_CSS = `
 // =========================================================================
 // KOMPONEN DOKUMEN
 // =========================================================================
+// NISN tercetak hanya bila sakelar NISN menyala (pengaturan sekolah saat ini, juga untuk rapor dari arsip)
+const nisnRapor = (r) => (nisnAktif(r.sek) ? String(r.siswa?.nisn || "") : "");
+
 export const KopIdentitas = ({ r }) => (
   <table className="rp-head"><tbody>
     <tr><td width="20%">Nama Sekolah</td><td width="2%">:</td><td width="48%"><strong>{r.sek.nama_sekolah || "-"}</strong></td><td width="12%">Kelas</td><td width="2%">:</td><td width="16%">{r.kelas.nama_kelas || "-"}</td></tr>
     <tr><td>Alamat</td><td>:</td><td>{r.sek.alamat_sekolah || "-"}</td><td>Semester</td><td>:</td><td>{r.periode.semester || "-"}</td></tr>
     <tr><td>Nama Peserta Didik</td><td>:</td><td><strong>{r.siswa.nama_siswa}</strong></td><td>Tahun Ajaran</td><td>:</td><td>{r.periode.tahun_ajaran || "-"}</td></tr>
-    <tr><td>NISN / NPSN</td><td>:</td><td>{r.siswa.nisn || r.siswa.id_siswa} / {r.sek.npsn || "-"}</td><td></td><td></td><td></td></tr>
+    <tr><td>NISN / NPSN</td><td>:</td><td>{nisnRapor(r) || "–"} / {r.sek.npsn || "-"}</td><td></td><td></td><td></td></tr>
   </tbody></table>
 );
 
@@ -464,7 +471,7 @@ export const Sampul = ({ r, pecah }) => (
         <div style={{ fontSize: 13, marginBottom: 6 }}>NAMA PESERTA DIDIK:</div>
         <div style={{ fontSize: 18, fontWeight: "bold", textTransform: "uppercase" }}>{r.siswa.nama_siswa}</div>
         <hr style={{ borderTop: "1px solid #000", margin: "10px 0" }} />
-        <div style={{ fontSize: 13 }}>NISN: <strong>{r.siswa.nisn || r.siswa.id_siswa}</strong></div>
+        <div style={{ fontSize: 13 }}>NISN: <strong data-nisn-rapor>{nisnRapor(r)}</strong></div>
       </div>
       <div style={{ fontSize: 14, fontWeight: "bold" }}>
         NPSN: {r.sek.npsn || "-"}<br />{r.sek.alamat_sekolah || ""}<br />{String(r.sek.kota || "").toUpperCase()}
@@ -477,7 +484,7 @@ export const Biodata = ({ r, tanggal, pecah }) => {
   const s = r.siswa;
   const baris = [
     ["Nama Lengkap Peserta Didik", <strong key="n">{s.nama_siswa}</strong>],
-    ["Nomor Induk / NISN", `${s.id_siswa} / ${s.nisn || "-"}`],
+    ["Nomor Induk / NISN", `${s.id_siswa} / ${nisnRapor(r) || "-"}`],
     ["Tempat, Tanggal Lahir", `${s.tempat_lahir || "-"}, ${s.tgl_lahir ? tanggalPanjang(s.tgl_lahir) : "-"}`],
     ["Jenis Kelamin", s.jenis_kelamin === "P" ? "Perempuan" : s.jenis_kelamin === "L" ? "Laki-laki" : "-"],
     ["Agama", r.agamaTeks],

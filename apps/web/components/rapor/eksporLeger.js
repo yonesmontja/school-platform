@@ -4,6 +4,7 @@ import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { MODE_KALKULASI } from "@/components/rapor/raporDokumen";
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
+import { barisTanpaNisn } from "@/app/lib/nisn";
 
 const AKSEN = [30, 58, 138];
 const MERAH = [185, 28, 28];
@@ -48,6 +49,7 @@ const bawahKkm = (lg, b, idxMapel) => {
 
 // ============================== PDF ==============================
 export async function eksporLegerPdf(lg, { peringkat = false, kertas = "a4" } = {}) {
+  lg = { ...lg, baris: await barisTanpaNisn(lg.baris) }; // NISN kosong bila sakelar NISN mati
   const [{ default: jsPDF }, { default: autoTable }, pdf] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi")]);
   const { kopPdf, selesaikanPdf, ttdPdf, teksPdf, gayaTabelResmi, ATAS_ISI, BAWAH_ISI } = pdf;
   const kelasTtd = lg.kelas?.nama_kelas || "";
@@ -104,6 +106,7 @@ export async function eksporLegerPdf(lg, { peringkat = false, kertas = "a4" } = 
 const garis = (warna = HEX_GARIS) => ({ top: { style: "thin", color: { argb: warna } }, left: { style: "thin", color: { argb: warna } }, bottom: { style: "thin", color: { argb: warna } }, right: { style: "thin", color: { argb: warna } } });
 
 export async function eksporLegerXlsx(lg, { peringkat = false, kertas = "a4" } = {}) {
+  lg = { ...lg, baris: await barisTanpaNisn(lg.baris) }; // NISN kosong bila sakelar NISN mati
   const [{ default: ExcelJS }, sek] = await Promise.all([import("exceljs"), muatSekolah({ ...lg.sekolah })]);
   const wb = new ExcelJS.Workbook();
   wb.creator = NAMA_SISTEM;

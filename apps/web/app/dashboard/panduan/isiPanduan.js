@@ -19,7 +19,7 @@ export const BAGIAN = [
     gambar: "/panduan/akun.jpg",
     langkah: [
       "Buka web.saprapor.com di HP atau laptop.",
-      "Isi username dan kata sandi dari admin sekolah, lalu tekan Masuk. Username guru biasanya NIK, username siswa adalah NISN. Tekan ikon mata untuk melihat kata sandi yang Anda ketik.",
+      "Isi username dan kata sandi dari admin sekolah, lalu tekan Masuk. Username guru biasanya NIK; username siswa diberikan sekolah (orang tua memakai ortu. + username anak). Tekan ikon mata untuk melihat kata sandi yang Anda ketik.",
       "Saat pertama masuk, aplikasi langsung membuka Akun Saya. Isi kata sandi lama (dari admin), lalu kata sandi baru dua kali.",
       "Kata sandi baru minimal 8 karakter dan memuat huruf serta angka. Setelah disimpan, Anda diarahkan ke halaman awal.",
     ],
@@ -332,10 +332,10 @@ export const BAGIAN = [
     href: "/dashboard/master-siswa",
     langkah: [
       "Kartu pelajar: buka Data Sekolah → Siswa, pilih kelas di saringan, lalu tekan Kartu pelajar. Untuk satu siswa: ⋮ → Cetak kartu pelajar.",
-      "Setiap lembar A4 berisi 10 kartu ukuran KTP (85,6 × 54 mm) dengan garis potong: logo dan nama sekolah, pas foto, nama, NISN, kelas, tempat/tanggal lahir, dan kode QR.",
+      "Setiap lembar A4 berisi 10 kartu ukuran KTP (85,6 × 54 mm) dengan garis potong: logo dan nama sekolah, pas foto, nama, NISN (kosong selama sakelar Aktifkan NISN mati), kelas, tempat/tanggal lahir, dan kode QR.",
       "QR kartu pelajar membuka halaman verifikasi publik yang menampilkan nama, kelas, dan foto siswa, sehingga petugas bisa mencocokkan pemegang kartu.",
-      "Kartu peserta ujian: buka Asesmen → Sesi Ujian (CBT), pilih sesi, lalu tekan Kartu peserta. Kartu memuat foto, NISN untuk masuk, waktu, dan ruang ujian.",
-      "QR kartu peserta membuka halaman masuk dengan NISN siswa sudah terisi; siswa tinggal mengetik kata sandi.",
+      "Kartu peserta ujian: buka Asesmen → Sesi Ujian (CBT), pilih sesi, lalu tekan Kartu peserta. Kartu memuat foto, username untuk masuk, waktu, dan ruang ujian.",
+      "QR kartu peserta membuka halaman masuk dengan username siswa sudah terisi; siswa tinggal mengetik kata sandi.",
     ],
     tips: [
       "Lengkapi pas foto siswa dulu (⋮ → Tambah pas foto) agar kartu tidak menampilkan inisial.",
@@ -426,7 +426,7 @@ export const BAGIAN = [
       "Siapkan paket soal di Bank Soal → Paket Soal, lalu buka menu Sesi Ujian (CBT) → Sesi baru.",
       "Pilih paket, centang semua kelas peserta (boleh beberapa kelas sekaligus), atur jam buka-tutup, waktu mengerjakan, ruang, dan pengawas.",
       "Token sesi bisa tetap atau berganti otomatis tiap beberapa menit seperti ANBK. Atur mode ujian: wajib layar penuh, satu perangkat per siswa, dan kunci setelah pelanggaran ke-N.",
-      "Cetak Kartu peserta (nama, NISN, kelas, username akun siswa, waktu, ruang, pengawas) dan bagikan sebelum ujian.",
+      "Cetak Kartu peserta (nama, kelas, username akun siswa, waktu, ruang, pengawas) dan bagikan sebelum ujian.",
       "Saat ujian, buka sesinya: token aktif tampil besar untuk ditulis di papan. Siswa masuk akun siswa → Tes Online → Mulai → ketik token.",
       "Pantau semua kelas di satu layar (diperbarui tiap 10 detik): belum masuk, mengerjakan, offline, terkunci, selesai, jumlah terjawab, sisa waktu, dan peristiwa terakhir.",
       "Siswa terkunci (keluar halaman berkali-kali atau pindah HP): tekan Izinkan masuk. Jawabannya tetap ada; bisa sekaligus menambah waktu. Akhiri untuk mengumpulkan jawaban siswa yang HP-nya mati.",
@@ -811,7 +811,7 @@ export const BAGIAN = [
     href: "/dashboard/pengguna", peran: ["admin"],
     langkah: [
       "Buka Akun & Sistem → Manajemen Pengguna.",
-      "Untuk banyak akun sekaligus, tekan generate guru, siswa, atau orang tua. Username guru memakai NIK, siswa memakai NISN.",
+      "Untuk banyak akun sekaligus, tekan generate guru, siswa, atau orang tua. Username guru memakai NIK, siswa memakai NISN yang tercatat di Master Siswa (atau ID siswa bila kosong). Username tidak berubah bila NISN diganti kemudian.",
       "Sandi awal dibuat acak dan hanya ditampilkan sekali. Salin daftarnya lalu bagikan ke masing-masing pemilik akun.",
       "Untuk satu akun, tekan tambah, isi nama, peran, username, dan hubungkan ke data guru/siswa/orang tua.",
       "Bila ada yang lupa sandi, tekan Reset Password pada akunnya.",
@@ -846,6 +846,7 @@ export const BAGIAN = [
       "Buka Akun & Sistem → Pengaturan Sekolah.",
       "Lengkapi profil sekolah dan nama kepala sekolah (dipakai di rapor). Tanda tangan tidak diunggah di sini: kepala sekolah membuatnya sendiri di menu Tanda Tangan Digital.",
       "Sakelar Sekolah memakai NIP bawaannya mati, untuk sekolah swasta yang guru dan kepala sekolahnya bukan ASN: label NIP diganti NIK dan baris NIP tidak dicetak di rapor, surat, buku induk, dan laporan. Nyalakan bila sekolah memakai NIP, lalu isi NIP kepala sekolah.",
+      "Sakelar Aktifkan NISN bawaannya mati, karena NISN yang tersimpan belum NISN resmi: NISN dikosongkan di rapor, buku induk, kartu pelajar, surat, kuitansi, ekspor e-Rapor, dan laporan, serta tidak tampil di portal orang tua/siswa dan halaman verifikasi rapor. Setelah semua siswa punya NISN resmi dan sudah diisi di Master Siswa, nyalakan sakelar: aplikasi menampilkan berapa siswa yang NISN-nya masih kosong, bukan 10 angka, atau belum diubah, lalu tekan Ya, aktifkan dan Simpan Pengaturan.",
       "Atur batas KKTP (bawaan 70/80/90), kebijakan nilai remedial di rapor, dan skala predikat kokurikuler.",
       "Isi nomor WA kepala sekolah dan Nomor WA Admin (penerima peringatan login gagal dan pemberitahuan bila situs tidak bisa dibuka lebih dari 10 menit, lalu saat pulih). Aktifkan Fonnte bila ingin WhatsApp terkirim otomatis.",
       "Isi API key AI bila ingin memakai analisis AI. Kunci tersimpan terenkripsi.",
@@ -1122,7 +1123,7 @@ export const BAGIAN = [
     ],
     langkah: [
       "Sekali saja di awal: buka tab Templat & Nomor, atur format nomor (misalnya {urut}/{kode}/{singkatan}/{bulan_romawi}/{tahun}) dan singkatan sekolah, lalu tekan Tambah contoh templat atau buat templat sendiri.",
-      "Di tab Surat Keluar tekan Surat baru. Pilih templat dan, bila suratnya tentang seorang siswa, pilih siswanya, lalu tekan Isi dari templat: nama, NISN, kelas, orang tua, dan data sekolah terisi otomatis.",
+      "Di tab Surat Keluar tekan Surat baru. Pilih templat dan, bila suratnya tentang seorang siswa, pilih siswanya, lalu tekan Isi dari templat: nama, NISN (bila sakelar Aktifkan NISN menyala), kelas, orang tua, dan data sekolah terisi otomatis.",
       "Lengkapi tanggal, kode klasifikasi, sifat, perihal, dan tujuan; periksa isi surat, lalu Simpan draf.",
       "Tanda tangan elektronik: menu ⋮ → Ajukan tanda tangan ke kepala sekolah. Kepala sekolah mendapat pengingat dan menekan Tandatangani & terbitkan. Bila surat akan ditandatangani di kertas, pilih Terbitkan (tanda tangan basah).",
       "Saat terbit, surat mendapat nomor urut berikutnya dan kode verifikasi. Tekan ikon printer untuk mencetak atau menyimpan PDF; kop, tanda tangan, dan alamat verifikasi tercetak otomatis.",

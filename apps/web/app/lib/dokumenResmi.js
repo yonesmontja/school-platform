@@ -47,7 +47,7 @@ export async function muatLogo(s) {
 export async function muatSekolah(sekolah) {
   let s = sekolah;
   // Data sekolah ringkas (mis. hanya nama) dilengkapi dari pengaturan agar kop memuat alamat & kepala sekolah
-  if (!s || !("alamat_sekolah" in s) || !("nama_kepsek" in s) || !("tampilkan_nip" in s)) {
+  if (!s || !("alamat_sekolah" in s) || !("nama_kepsek" in s) || !("tampilkan_nip" in s) || !("tampilkan_nisn" in s)) {
     try {
       const res = await fetch(`${API_URL}/settings`, { headers: { Accept: "application/json", Authorization: `Bearer ${tokenAuth()}` } });
       const d = res.ok ? await res.json().catch(() => ({})) : {};

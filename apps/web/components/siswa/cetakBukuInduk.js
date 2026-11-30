@@ -5,6 +5,7 @@ import { API_ORIGIN, API_URL } from "@/app/lib/config";
 import { esc, kopHtml, muatSekolah, siapkanJendela, tulisJendela, tanggalPanjang } from "@/app/lib/dokumenResmi";
 import { KATEGORI } from "@/components/siswa/Portofolio";
 import { nipAktif } from "@/app/lib/nip";
+import { nisnAktif } from "@/app/lib/nisn";
 import { jendelaBertanda } from "@/components/tte/ekspor";
 import { htmlRuangTte } from "@/components/tte/gambarTte";
 
@@ -107,7 +108,7 @@ function lembarIdentitas(d, sek, foto) {
     <div class="judul-induk"><h1>BUKU INDUK PESERTA DIDIK</h1><div class="sub">Lembar identitas</div></div>
     <div class="pita">
       <div><div class="lbl">Nomor induk</div><div class="nil">${esc(s.id_siswa)}</div></div>
-      <div><div class="lbl">NISN</div><div class="nil">${isi(s.nisn)}</div></div>
+      <div><div class="lbl">NISN</div><div class="nil">${isi(nisnAktif(sek) ? s.nisn : "")}</div></div>
       <div><div class="lbl">Kelas sekarang · status</div><div class="nil">${esc(s.kelas?.nama_kelas || "-")} · ${esc(STATUS[s.status_siswa] || s.status_siswa || "-")}</div></div>
     </div>
     <div class="bagian identitas"><h2>A. Keterangan tentang diri peserta didik</h2>
@@ -252,7 +253,7 @@ export async function cetakBukuInduk(data) {
   const s = data.siswa;
   // Kepala sekolah mengesahkan buku induk dengan PIN (stempel + kode); selain itu ruang tanda tangan kosong
   const { w, sek: sekTtd } = await jendelaBertanda(muatSekolah({ ...(data.sekolah || {}), ttdDataUrl: null }),
-    { jenis: "BUKU_INDUK", idDokumen: s.id_siswa, judul: `Buku induk ${s.nama_siswa}${s.nisn ? ` (NISN ${s.nisn})` : ""}`, isi: { siswa: s, semester: data.semester } }, siapkanJendela);
+    { jenis: "BUKU_INDUK", idDokumen: s.id_siswa, judul: `Buku induk ${s.nama_siswa} (No. induk ${s.id_siswa})`, isi: { siswa: s, semester: data.semester } }, siapkanJendela);
   if (!w) return false;
   const [sek, foto, porto] = await Promise.all([
     sekTtd,
@@ -265,7 +266,7 @@ export async function cetakBukuInduk(data) {
   const gambar = await Promise.all(pilih.map((k) => (k.jenis === "FOTO" && k.url ? dataUrl(`${API_ORIGIN}${k.url}`) : null)));
 
   const semester = [...(data.semester || [])].reverse(); // paling lama lebih dulu
-  const kepalaLanjut = `<div class="kepala-lanjut"><span class="nm">${esc(s.nama_siswa)}</span><span class="ket">Buku Induk · No. induk ${esc(s.id_siswa)}${s.nisn ? ` · NISN ${esc(s.nisn)}` : ""}</span></div>`;
+  const kepalaLanjut = `<div class="kepala-lanjut"><span class="nm">${esc(s.nama_siswa)}</span><span class="ket">Buku Induk · No. induk ${esc(s.id_siswa)}${nisnAktif(sek) && s.nisn ? ` · NISN ${esc(s.nisn)}` : ""}</span></div>`;
   const dicetak = new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
   const kaki = `<div class="kaki"><span>${esc(sek?.nama_sekolah || "")} · Buku Induk Peserta Didik</span><span>Dicetak ${esc(dicetak)}</span></div>`;
 

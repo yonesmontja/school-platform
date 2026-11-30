@@ -4,7 +4,7 @@ const { test, expect, SANDI, AKUN } = require("../bantu");
 async function login(page, username, sandi) {
   await page.goto("/login");
   await page.waitForLoadState("networkidle"); // tunggu React aktif, isian sebelum itu terhapus
-  await page.getByPlaceholder("mis. admin@sekolah.com atau NISN").fill(username);
+  await page.getByPlaceholder("mis. admin@sekolah.com atau username").fill(username);
   await page.locator('input[type="password"]').fill(sandi);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }
