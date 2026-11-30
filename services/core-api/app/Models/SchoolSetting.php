@@ -29,6 +29,8 @@ class SchoolSetting extends Model
         'npsn',
         'ttd_kepsek_url',
         'logo_sekolah_url',
+        'stempel_warna',
+        'stempel_teks',
         'ikon_dari_logo',
         'api_key_gemini',
         'ai_model_name',

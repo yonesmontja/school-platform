@@ -22,7 +22,8 @@ class TeacherController extends Controller
             'no_wa' => 'nullable|string|max:20',
         ]);
 
-        $data = $request->except('ttd_guru_base64');
+        // Alamat berkas tanda tangan tidak diterima dari formulir: goresan dibuat guru sendiri di menu Tanda Tangan Digital
+        $data = $request->except(['ttd_guru_base64', 'ttd_guru_url']);
         if (empty($data['id_guru'])) {
             $data['id_guru'] = 'GR-' . time();
         }
@@ -40,11 +41,13 @@ class TeacherController extends Controller
     {
         $teacher = Teacher::findOrFail($id);
         $request->validate(['no_wa' => 'nullable|string|max:20']);
-        $data = $request->except('ttd_guru_base64');
+        // Alamat berkas tanda tangan tidak diterima dari formulir: goresan dibuat guru sendiri di menu Tanda Tangan Digital
+        $data = $request->except(['ttd_guru_base64', 'ttd_guru_url']);
 
         // Handle Upload TTD Baru
         if ($request->filled('ttd_guru_base64')) {
             $baru = BerkasTtd::simpan($request->ttd_guru_base64, 'ttd_guru', 'ttd_guru_base64');
+            if ($teacher->ttd_guru_url) \App\Models\TteProfil::where('goresan_url', $teacher->ttd_guru_url)->update(['goresan_url' => $baru]);
             BerkasTtd::hapus($teacher->ttd_guru_url);
             $data['ttd_guru_url'] = $baru;
         }

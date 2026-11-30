@@ -55,6 +55,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/dokumen-teknis", peran: ["admin", KHUSUS] },
   { awalan: "/dashboard/pemakaian", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/pengaturan", peran: ["admin"] },
+  // Tanda Tangan Digital: milik sendiri (kepala sekolah & guru), kelola status/PIN/stempel (admin & kepala sekolah)
+  { awalan: "/dashboard/tanda-tangan", peran: ["admin", "kepsek", "guru"] },
   // Master data & semester hanya untuk pengelola; guru tetap membacanya lewat dropdown di halaman lain
   // Wali kelas: siswa kelas binaannya (pas foto & dashboard pribadi siswa)
   { awalan: "/dashboard/master-siswa", peran: ["admin", "kepsek", "guru"] },

@@ -61,7 +61,8 @@ class SchoolSettingController extends Controller
         ]);
 
         // logo_sekolah_url tidak boleh diisi bebas dari luar: hanya lewat unggahan atau dikosongkan (hapus logo)
-        $data = $request->except(['ttd_kepsek_base64', 'logo_sekolah_base64', 'logo_sekolah_url', 'ikon_aplikasi']);
+        // stempel diatur lewat menu Tanda Tangan Digital (PUT /tte/stempel)
+        $data = $request->except(['ttd_kepsek_base64', 'logo_sekolah_base64', 'logo_sekolah_url', 'ikon_aplikasi', 'stempel_warna', 'stempel_teks']);
         $logoBaru = $request->filled('logo_sekolah_base64') ? $this->simpanLogo($request->logo_sekolah_base64) : null;
         if ($logoBaru || ($request->has('logo_sekolah_url') && !$request->filled('logo_sekolah_url'))) {
             $this->hapusBerkasLogo($setting->logo_sekolah_url);
@@ -101,6 +102,14 @@ class SchoolSettingController extends Controller
         } elseif (array_key_exists('ttd_kepsek_url', $data) && !$data['ttd_kepsek_url'] && $setting->ttd_kepsek_url) {
             \App\Services\BerkasTtd::hapus($setting->ttd_kepsek_url);
             $data['ttd_kepsek_url'] = null;
+        } else {
+            // Nilai alamat berkas dari formulir diabaikan: goresan dibuat di menu Tanda Tangan Digital, dan formulir
+            // yang dibuka sebelum goresan diganti tidak boleh mengembalikan alamat berkas lama
+            unset($data['ttd_kepsek_url']);
+        }
+        // Profil Tanda Tangan Digital kepala sekolah ikut berkas yang sama
+        if (array_key_exists('ttd_kepsek_url', $data) && $setting->ttd_kepsek_url) {
+            \App\Models\TteProfil::where('goresan_url', $setting->ttd_kepsek_url)->update(['goresan_url' => $data['ttd_kepsek_url']]);
         }
 
         $setting->update($data);

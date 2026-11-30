@@ -844,11 +844,30 @@ export const BAGIAN = [
     href: "/dashboard/pengaturan", peran: ["admin"],
     langkah: [
       "Buka Akun & Sistem → Pengaturan Sekolah.",
-      "Lengkapi profil sekolah, nama dan tanda tangan kepala sekolah (dipakai di rapor).",
+      "Lengkapi profil sekolah dan nama kepala sekolah (dipakai di rapor). Tanda tangan tidak diunggah di sini: kepala sekolah membuatnya sendiri di menu Tanda Tangan Digital.",
       "Sakelar Sekolah memakai NIP bawaannya mati, untuk sekolah swasta yang guru dan kepala sekolahnya bukan ASN: label NIP diganti NIK dan baris NIP tidak dicetak di rapor, surat, buku induk, dan laporan. Nyalakan bila sekolah memakai NIP, lalu isi NIP kepala sekolah.",
       "Atur batas KKTP (bawaan 70/80/90), kebijakan nilai remedial di rapor, dan skala predikat kokurikuler.",
       "Isi nomor WA kepala sekolah dan Nomor WA Admin (penerima peringatan login gagal dan pemberitahuan bila situs tidak bisa dibuka lebih dari 10 menit, lalu saat pulih). Aktifkan Fonnte bila ingin WhatsApp terkirim otomatis.",
       "Isi API key AI bila ingin memakai analisis AI. Kunci tersimpan terenkripsi.",
+    ],
+  },
+  {
+    id: "tanda-tangan", kelompok: "guru", judul: "Tanda tangan digital & PIN", icon: "bi-pen",
+    href: "/dashboard/tanda-tangan", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Buka Akun & Sistem → Tanda Tangan Digital (kepala sekolah dan guru). Tidak perlu memindai atau mengunggah gambar tanda tangan.",
+      "Pilih bentuk: Goresan (tanda tangan digores di layar dengan jari, pena, atau tetikus, disertai QR kecil) atau Blok TTE (kotak \"Ditandatangani secara elektronik\" berisi nama, tanggal, kode, dan QR, tanpa goresan).",
+      "Goreskan tanda tangan di papan gores, pilih tinta hitam atau biru, lalu tekan Simpan goresan. Urungkan menghapus goresan terakhir; Gores ulang mengganti tanda tangan kapan saja.",
+      "Buat PIN tanda tangan 6 angka, ulangi, lalu ketik kata sandi login untuk mengonfirmasi. PIN diminta setiap kali Anda menandatangani atau mengesahkan dokumen.",
+      "Lihat Pratinjau di dokumen untuk memastikan tampilannya. Pada pengesahan kepala sekolah, stempel sekolah menimpa sebagian tanda tangan.",
+      "Admin dan kepala sekolah: tab Kelola & stempel menampilkan siapa saja yang sudah punya goresan dan PIN. Atur warna dan teks lingkar bawah stempel (dibuat otomatis dari logo dan nama sekolah), lalu tekan Simpan stempel.",
+    ],
+    tips: [
+      "Goresan disimpan privat: hanya staf yang masuk aplikasi yang bisa memuatnya, dan rapor di portal orang tua/siswa tidak menampilkan gambarnya. Dokumen cetak yang sudah ada (rapor, surat, Kalender Akademik, laporan) otomatis memakai goresan terbaru.",
+      "Gambar tanda tangan yang dulu diunggah di Pengaturan Sekolah atau Master Guru tetap dipakai sebagai goresan awal sampai pemiliknya menggores yang baru.",
+      "PIN berbeda dari kata sandi login dan tidak bisa dilihat siapa pun, termasuk admin. Angka sama semua atau berurutan (mis. 123456) ditolak. Salah 5 kali, PIN terkunci 15 menit; admin atau kepala sekolah bisa menekan Reset PIN, lalu pemiliknya membuat PIN baru.",
+      "Stempel sekolah hanya dibubuhkan pada pengesahan kepala sekolah; tanda tangan guru dan wali kelas tanpa stempel.",
+      "Setiap tanda tangan elektronik punya kode dan QR. Siapa pun bisa memindainya untuk melihat siapa yang menandatangani, jabatannya, kapan, dan untuk dokumen apa, beserta status sah atau dicabut. Ini tanda tangan elektronik tidak tersertifikasi (UU ITE, PP 71/2019), dibuat dengan PIN pribadi penanda tangan.",
     ],
   },
   {

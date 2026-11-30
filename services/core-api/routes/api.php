@@ -135,6 +135,7 @@ Route::get('/portofolio/{id}/berkas', [\App\Http\Controllers\Api\PortofolioContr
 Route::get('/verifikasi-siswa/{kode}', [\App\Http\Controllers\Api\KartuSiswaController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{12}')->middleware('throttle:30,1');
 Route::get('/verifikasi-rapor/{kode}', [\App\Http\Controllers\Api\RaporTerbitController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
 Route::get('/verifikasi-surat/{kode}', [SuratController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
+Route::get('/verifikasi-tte/{kode}', [\App\Http\Controllers\Api\TteController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
 
 // Gambar tanda tangan: hanya akun staf yang masuk (berkas lama di disk publik dilayani sampai `php artisan ttd:amankan`)
 Route::get('/signature/{filename}', [\App\Http\Controllers\Api\TandaTanganController::class, 'tampil'])->middleware('throttle:120,1');
@@ -175,6 +176,20 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::delete('/kaldik-agenda/{agenda}', 'hapusAgenda')->whereNumber('agenda');
     });
     Route::post('/kaldik/{id}/tetapkan', [\App\Http\Controllers\Api\KaldikController::class, 'tetapkan'])->middleware('role:kepsek');
+    // Tanda Tangan Digital: milik sendiri (kepala sekolah & guru), kelola status/PIN/stempel (admin & kepala sekolah)
+    Route::middleware('role:kepsek,guru')->prefix('tte/saya')->controller(\App\Http\Controllers\Api\TteController::class)->group(function () {
+        Route::get('/', 'saya');
+        Route::put('/', 'ubahBentuk');
+        Route::post('/goresan', 'simpanGoresan');
+        Route::delete('/goresan', 'hapusGoresan');
+        Route::post('/pin', 'aturPin')->middleware('throttle:10,1');
+        Route::post('/cek-pin', 'cekPin')->middleware('throttle:20,1');
+    });
+    Route::middleware('role:admin,kepsek')->controller(\App\Http\Controllers\Api\TteController::class)->group(function () {
+        Route::get('/tte/kelola', 'kelola');
+        Route::post('/tte/kelola/{id}/reset-pin', 'resetPin')->whereNumber('id');
+        Route::put('/tte/stempel', 'simpanStempel');
+    });
     Route::middleware('role:admin,kepsek')->group(function () {
         Route::post('/hari-libur', [HariLiburController::class, 'store']);
         Route::get('/pengampu', [\App\Http\Controllers\Api\PengampuController::class, 'index']);

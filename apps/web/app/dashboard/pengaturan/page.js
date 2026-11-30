@@ -75,7 +75,6 @@ export default function PengaturanSekolahPage() {
     ttd_kepsek_url: ''
   });
   const [ttdPreview, setTtdPreview] = useState(null);
-  const fileInputRef = useRef(null);
   const [logoPreview, setLogoPreview] = useState(null);
   const logoInputRef = useRef(null);
   // Ikon aplikasi perlu dibuat ulang dari logo (sakelar baru dinyalakan atau logo diganti)
@@ -120,26 +119,6 @@ export default function PengaturanSekolahPage() {
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  // Handle Upload TTD (Konversi ke Base64)
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    // Validasi ukuran (maks 2MB)
-    if (file.size > 2 * 1024 * 1024) {
-      return Swal.fire('File Terlalu Besar', 'Maksimal ukuran file TTD adalah 2MB.', 'warning');
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64String = event.target.result;
-      setTtdPreview(base64String); // Preview langsung
-      // Simpan base64 ke state formData (kita pakai key khusus untuk base64 sementara)
-      setFormData({ ...formData, ttd_kepsek_base64: base64String });
-    };
-    reader.readAsDataURL(file);
   };
 
   // Logo resmi: diperkecil di peramban (sisi terpanjang maks. 600 px) dan disimpan sebagai PNG agar tajam di kop
@@ -196,7 +175,8 @@ export default function PengaturanSekolahPage() {
           Accept: 'application/json'
         },
         body: JSON.stringify({
-          ...formData,
+          // Tanda tangan & stempel diatur di menu Tanda Tangan Digital, tidak dikirim dari formulir ini
+          ...Object.fromEntries(Object.entries(formData).filter(([k]) => !['ttd_kepsek_url', 'ttd_kepsek_base64', 'stempel_warna', 'stempel_teks'].includes(k))),
           ikon_dari_logo: !!formData.ikon_dari_logo && !!logoPreview,
           ...(ikon ? { ikon_aplikasi: ikon } : {}),
           ...Object.fromEntries(SECRET_FIELDS.flatMap(({ field }) => [
@@ -331,33 +311,20 @@ export default function PengaturanSekolahPage() {
               </div>
             )}
 
-            {/* UPLOAD TANDA TANGAN */}
+            {/* TANDA TANGAN: dibuat sendiri oleh kepala sekolah di menu Tanda Tangan Digital */}
             <div className="col-md-12 mt-4">
-              <label className="form-label fw-bold small text-muted">Tanda Tangan Elektronik (Kepsek)</label>
-              <div className="d-flex flex-column flex-md-row gap-4 align-items-start border p-3 rounded bg-light">
-                
-                {/* AREA PREVIEW */}
-                <div className="border bg-white rounded d-flex justify-content-center align-items-center" style={{ width: '200px', height: '100px', overflow: 'hidden' }}>
+              <label className="form-label fw-bold small text-muted">Tanda Tangan Kepala Sekolah</label>
+              <div className="d-flex flex-column flex-md-row gap-3 align-items-md-center border p-3 rounded bg-light" data-pengaturan-ttd>
+                <div className="border bg-white rounded d-flex justify-content-center align-items-center flex-shrink-0" style={{ width: '200px', height: '90px', overflow: 'hidden' }}>
                   {ttdPreview ? (
-                    <img src={ttdPreview} alt="TTD Kepsek" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                    <img src={ttdPreview} alt="Tanda tangan kepala sekolah" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                   ) : (
-                    <span className="text-muted small">Belum ada TTD</span>
+                    <span className="text-muted small">Belum ada goresan</span>
                   )}
                 </div>
-
-                {/* AREA INPUT */}
-                <div className="flex-grow-1">
-                  <p className="small text-muted mb-2">Upload gambar tanda tangan dengan latar belakang transparan (PNG) atau putih. Maksimal 2MB.</p>
-                  <input type="file" className="form-control form-control-sm" accept="image/png, image/jpeg" onChange={handleFileChange} ref={fileInputRef} />
-                  {ttdPreview && (
-                    <button type="button" className="btn btn-sm btn-outline-danger mt-2" onClick={() => {
-                      setTtdPreview(null);
-                      setFormData({ ...formData, ttd_kepsek_base64: null, ttd_kepsek_url: '' });
-                      if(fileInputRef.current) fileInputRef.current.value = '';
-                    }}>
-                      Hapus TTD
-                    </button>
-                  )}
+                <div className="small text-muted">
+                  Tanda tangan tidak lagi diunggah di sini. Kepala sekolah membuatnya sendiri (goresan di layar atau blok TTE) beserta PIN tanda tangan
+                  di menu <a href="/dashboard/tanda-tangan">Tanda Tangan Digital</a>. Stempel sekolah juga diatur di sana.
                 </div>
               </div>
             </div>

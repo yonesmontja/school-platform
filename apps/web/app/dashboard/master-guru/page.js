@@ -209,19 +209,6 @@ export default function MasterGuruPage() {
     setShowModal(true);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024)
-      return Swal.fire("File Terlalu Besar", "Maksimal 2MB", "warning");
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setTtdPreview(event.target.result);
-      setFormData({ ...formData, ttd_guru_base64: event.target.result });
-    };
-    reader.readAsDataURL(file);
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -243,7 +230,8 @@ export default function MasterGuruPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${getToken()}`,
         },
-        body: JSON.stringify(formData),
+        // Tanda tangan dibuat guru sendiri di menu Tanda Tangan Digital, tidak dikirim dari formulir ini
+        body: JSON.stringify(Object.fromEntries(Object.entries(formData).filter(([k]) => !['ttd_guru_url', 'ttd_guru_base64'].includes(k)))),
       });
       Swal.fire({
         toast: true,
@@ -373,24 +361,14 @@ export default function MasterGuruPage() {
                     />
                     <div className="form-text">Dipakai untuk pengingat jadwal mengajar.</div>
                   </div>
-                  <div className="mb-3 border p-3 rounded bg-light">
-                    <label className="form-label fw-bold small text-muted d-block">
-                      Tanda Tangan (PNG)
-                    </label>
-                    {ttdPreview && (
-                      <img
-                        src={ttdPreview}
-                        alt="TTD"
-                        className="d-block mb-2 border bg-white"
-                        style={{ maxHeight: "80px" }}
-                      />
+                  <div className="mb-3 border p-3 rounded bg-light" data-guru-ttd>
+                    <label className="form-label fw-bold small text-muted d-block">Tanda Tangan</label>
+                    {ttdPreview ? (
+                      <img src={ttdPreview} alt="Tanda tangan guru" className="d-block mb-2 border bg-white" style={{ maxHeight: "80px" }} />
+                    ) : (
+                      <div className="small text-muted mb-1">Belum ada goresan.</div>
                     )}
-                    <input
-                      type="file"
-                      className="form-control form-control-sm"
-                      accept="image/png"
-                      onChange={handleFileChange}
-                    />
+                    <div className="form-text mt-0">Guru membuat tanda tangannya sendiri (goresan di layar atau blok TTE) dan PIN di menu Tanda Tangan Digital, setelah masuk dengan akunnya. Tidak perlu unggah gambar.</div>
                   </div>
                 </div>
                 <div className="modal-footer bg-white border-top">

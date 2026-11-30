@@ -122,6 +122,7 @@ const MENU_GROUPS = [
     id: "pengaturan", label: "Akun & Sistem", icon: "bi-gear",
     items: [
       AKUN_ITEM,
+      { href: "/dashboard/tanda-tangan", label: "Tanda Tangan Digital", icon: "bi-pen", peran: ["admin", "kepsek", "guru"] },
       { ...DISPOSISI_ITEM, peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/pengguna", label: "Manajemen Pengguna", icon: "bi-people", peran: ["admin"] },
       { href: "/dashboard/pengaturan", label: "Pengaturan Sekolah", icon: "bi-gear-fill", peran: ["admin"] },

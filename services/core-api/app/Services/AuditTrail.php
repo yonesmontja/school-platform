@@ -46,7 +46,7 @@ class AuditTrail
     // Kolom yang tidak dicatat karena berubah sendiri atau tidak bermakna bagi audit
     private const ABAIKAN = ['created_at', 'updated_at', 'login_terakhir', 'remember_token'];
     // Kunci yang isinya selalu disensor
-    private const RAHASIA = '/pass(word)?|token|api_key|secret|base64|signature/i';
+    private const RAHASIA = '/pass(word)?|token|api_key|secret|base64|signature|^pin(_|$)|sandi/i';
     private const LABEL = ['nama_siswa', 'nama_guru', 'nama_kelas', 'nama_mapel', 'nama_materi', 'judul_proyek', 'judul', 'nama_ruangan',
         'nama_kategori', 'kategori_penilaian', 'deskripsi', 'name', 'username', 'nama_sekolah', 'tahun_ajaran', 'nama_ayah', 'nama_wali'];
 
@@ -228,6 +228,13 @@ class AuditTrail
 
     private const RUTE = [
         'POST api/akun/password' => ['Akun', 'GANTI_SANDI', 'Mengganti kata sandi sendiri', 'AUTH'],
+        'PUT api/tte/saya' => ['Tanda Tangan Digital', 'UBAH', 'Mengubah bentuk tanda tangan digital'],
+        'POST api/tte/saya/goresan' => ['Tanda Tangan Digital', 'UBAH', 'Membuat goresan tanda tangan digital'],
+        'DELETE api/tte/saya/goresan' => ['Tanda Tangan Digital', 'HAPUS', 'Menghapus goresan tanda tangan digital'],
+        'POST api/tte/saya/pin' => ['Tanda Tangan Digital', 'ATUR_PIN', 'Mengatur PIN tanda tangan', 'AUTH'],
+        'POST api/tte/saya/cek-pin' => ['Tanda Tangan Digital', 'CEK_PIN', 'Mencoba PIN tanda tangan', 'AUTH'],
+        'POST api/tte/kelola/{id}/reset-pin' => ['Tanda Tangan Digital', 'RESET_PIN', 'Mereset PIN tanda tangan pengguna', 'AUTH'],
+        'PUT api/tte/stempel' => ['Tanda Tangan Digital', 'UBAH', 'Mengubah stempel sekolah'],
         'POST api/classes' => ['Master Kelas', 'TAMBAH', 'Menambah kelas'],
         'PUT api/classes/{class}' => ['Master Kelas', 'UBAH', 'Mengubah kelas'],
         'PATCH api/classes/{class}' => ['Master Kelas', 'UBAH', 'Mengubah kelas'],
