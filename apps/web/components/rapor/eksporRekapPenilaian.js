@@ -1,5 +1,6 @@
 // Ekspor rekap kelengkapan penilaian kelas: PDF (kop resmi, judul kolom dua tingkat mapel → jenis, tanda tangan wali kelas)
 // dan XLSX berformat (kop, judul dua baris bergabung, sel kurang lengkap berwarna, siap cetak mendatar).
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
 import { UKURAN_KERTAS } from "@/components/rapor/eksporLeger";
@@ -28,7 +29,11 @@ function susun(rk, tampil) {
 export async function eksporRekapPdf(rk, { tampil = "lengkap", kertas = "a4" } = {}) {
   const [{ default: jsPDF }, { default: autoTable }, pdf] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi")]);
   const { kopPdf, selesaikanPdf, ttdPdf, teksPdf, gayaTabelResmi, ATAS_ISI, BAWAH_ISI } = pdf;
-  const sek = await muatSekolah({ ...rk.sekolah });
+  const kelasTtd = rk.kelas?.nama_kelas || "";
+  const sek = await tandatanganiEkspor(await muatSekolah({ ...rk.sekolah }), {
+    jenis: "REKAP_PENILAIAN", idDokumen: `${rk.kelas?.id_kelas || ""}|${rk.periode?.id_periode || ""}`, judul: `Rekap Kelengkapan Penilaian ${kelasTtd}`.trim(), isi: { ...rk, sekolah: undefined },
+    kanan: { jabatan: `Wali ${/^kelas/i.test(kelasTtd) ? kelasTtd : `Kelas ${kelasTtd}`}`, nama: rk.wali?.nama_guru },
+  });
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: UKURAN_KERTAS[kertas]?.mm || UKURAN_KERTAS.a4.mm });
   const judul = "Rekap Kelengkapan Penilaian";
   const sub = subJudul(rk, tampil);

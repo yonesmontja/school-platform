@@ -1,4 +1,5 @@
 // Cetak ATP (jendela cetak / simpan PDF): kop sekolah resmi, tabel alur TP, tanda tangan kepala sekolah & guru, kaki halaman bernomor.
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import { esc, gayaHalamanMengalir, judulHtml, kopHtml, muatSekolah, siapkanJendela, ttdHtml, tulisJendela } from "@/app/lib/dokumenResmi";
 
 const GAYA = `
@@ -10,9 +11,8 @@ const GAYA = `
 `;
 
 export async function cetakAtp(atp, sekolah) {
-  const w = siapkanJendela();
+  const { w, sek } = await jendelaBertanda(muatSekolah(sekolah), { jenis: "ATP", idDokumen: String(atp.id_atp || atp.id || atp.judul), judul: `ATP: ${atp.judul}`, isi: atp, kanan: { jabatan: "Guru Mata Pelajaran", nama: atp.pembuat?.name } }, siapkanJendela);
   if (!w) return false;
-  const sek = await muatSekolah(sekolah);
   const baris = atp.baris || [];
   const tabel = baris.map((b, i) => `<tr>
     <td class="c">${i + 1}</td>

@@ -77,6 +77,28 @@ class TteController extends Controller
         return response()->json(['message' => 'PIN benar.']);
     }
 
+    /**
+     * Tandatangani dokumen ekspor/cetak (laporan, buku induk) dengan PIN. Kepala sekolah selalu sebagai Kepala Sekolah
+     * (berstempel); guru dengan jabatan di dokumen itu (mis. Wali Kelas 4A, Guru Mata Pelajaran). Sidik = SHA-256 isi
+     * dokumen yang dihitung di peramban. Mengembalikan tanda tangan untuk dicetak (goresan, stempel, kode).
+     */
+    public function tandatanganiEkspor(Request $request)
+    {
+        $u = $this->penandaTangan($request);
+        $v = $request->validate([
+            'jenis' => ['required', 'string', 'max:30', 'regex:/^[A-Z_]+$/'],
+            'id_dokumen' => 'required|string|max:80',
+            'judul' => 'required|string|max:250',
+            'sidik' => ['required', 'regex:/^[0-9a-f]{64}$/'],
+            'jabatan' => 'nullable|string|max:100',
+            'pin' => 'nullable|string|max:10',
+        ]);
+        $p = TteService::verifikasiPin($u, $request->input('pin'));
+        $t = \Illuminate\Support\Facades\DB::transaction(fn() => TteService::catat($u, $p, 'EKSPOR_' . $v['jenis'], $v['id_dokumen'], $v['judul'], $v['sidik'],
+            $u->isKepsek() ? [] : ['jabatan' => $v['jabatan'] ?: 'Guru']));
+        return response()->json(['message' => "Ditandatangani secara elektronik (kode {$t->kode}).", 'data' => TteService::ringkas([$t->id])[$t->id]]);
+    }
+
     /** Status tanda tangan digital semua kepala sekolah & guru aktif (tanpa membuat profil baru). */
     public function kelola()
     {

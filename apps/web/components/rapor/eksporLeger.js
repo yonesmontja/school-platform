@@ -1,5 +1,6 @@
 // Ekspor leger nilai rapor: PDF (kop resmi, tabel mendatar, keterangan singkatan, tanda tangan kepala sekolah & wali kelas)
 // dan XLSX berformat (kop, warna judul kolom, garis, nilai di bawah KKM merah, baris statistik, siap cetak mendatar).
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { MODE_KALKULASI } from "@/components/rapor/raporDokumen";
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
@@ -49,7 +50,11 @@ const bawahKkm = (lg, b, idxMapel) => {
 export async function eksporLegerPdf(lg, { peringkat = false, kertas = "a4" } = {}) {
   const [{ default: jsPDF }, { default: autoTable }, pdf] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi")]);
   const { kopPdf, selesaikanPdf, ttdPdf, teksPdf, gayaTabelResmi, ATAS_ISI, BAWAH_ISI } = pdf;
-  const sek = await muatSekolah({ ...lg.sekolah });
+  const kelasTtd = lg.kelas?.nama_kelas || "";
+  const sek = await tandatanganiEkspor(await muatSekolah({ ...lg.sekolah }), {
+    jenis: "LEGER", idDokumen: `${lg.kelas?.id_kelas || ""}|${lg.periode?.id_periode || ""}`, judul: `Leger Nilai Rapor ${kelasTtd}`.trim(), isi: { ...lg, sekolah: undefined },
+    kanan: { jabatan: `Wali ${/^kelas/i.test(kelasTtd) ? kelasTtd : `Kelas ${kelasTtd}`}`, nama: lg.wali?.nama_guru },
+  });
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: UKURAN_KERTAS[kertas]?.mm || UKURAN_KERTAS.a4.mm });
   const judul = "Leger Nilai Rapor";
   const sub = subJudul(lg);

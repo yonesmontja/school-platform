@@ -1,4 +1,5 @@
 // Ekspor Prota & Promes: Excel (.xlsx, beberapa lembar), CSV, dan PDF resmi (kop sekolah, tanda tangan, kaki halaman bernomor).
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import * as XLSX from "xlsx";
 import { STATUS_TP, matriksPromes, namaFile } from "./program";
 import { bingkaiMengalir, esc, gayaHalamanMengalir, judulHtml, muatSekolah, siapkanJendela, ttdHtml, tulisJendela } from "@/app/lib/dokumenResmi";
@@ -121,9 +122,8 @@ function htmlPromes(d, judulSeksi = null) {
 }
 
 async function cetak(judul, sub, isi, sekolah, guru) {
-  const w = siapkanJendela();
+  const { w, sek } = await jendelaBertanda(muatSekolah(sekolah), { jenis: "PROGRAM_AJAR", idDokumen: `${judul} ${sub}`, judul: `${judul} ${sub}`.trim(), isi, kanan: { jabatan: "Guru Mata Pelajaran", nama: guru } }, siapkanJendela);
   if (!w) return false;
-  const sek = await muatSekolah(sekolah);
   const html = bingkaiMengalir(sek, `${judulHtml(judul, sub)}${isi}${ttdHtml(sek, { kanan: { jabatan: "Guru Mata Pelajaran", nama: guru } })}`);
   return tulisJendela(w, `${judul} ${sub}`, `${gayaHalamanMengalir(sek, judul, { ukuran: "A4 landscape", margin: "12mm 10mm 14mm" })}${GAYA}`, html);
 }

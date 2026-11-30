@@ -1,4 +1,5 @@
 "use client";
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import jsPDF from "jspdf";
 import { gayaTabelResmi, kopPdf, muatSekolah, selesaikanPdf, teksPdf, ttdPdf } from "@/utils/pdfResmi";
 import autoTable from "jspdf-autotable";
@@ -107,7 +108,7 @@ export function eksporCSV({ table, namaFile }) {
 
 // PDF: kop sekolah resmi (diulang tiap halaman), grafik proporsional, tabel rincian, tanda tangan, kaki halaman
 export async function eksporPDF({ config, judul, konteks, table, sekolah, petugas, namaFile }) {
-  const sek = await muatSekolah(sekolah);
+  const sek = await tandatanganiEkspor(await muatSekolah(sekolah), { jenis: "ANALITIK", idDokumen: namaFile || judul, judul: `${judul}${konteks ? ` (${konteks})` : ""}`, isi: table, kanan: { jabatan: "Guru / Petugas Analitik", nama: petugas } });
   const doc = new jsPDF("landscape", "mm", "a4");
   const pw = doc.internal.pageSize.getWidth();
   let y = kopPdf(doc, sek, { judul, sub: konteks });
@@ -133,7 +134,7 @@ export async function eksporPDF({ config, judul, konteks, table, sekolah, petuga
 
 // PDF laporan EWS: statistik ringkas + tabel rincian temuan
 export async function eksporPDFEws({ records, judulFilter, konteks, sekolah, petugas, namaFile }) {
-  const sek = await muatSekolah(sekolah);
+  const sek = await tandatanganiEkspor(await muatSekolah(sekolah), { jenis: "EWS", idDokumen: namaFile || "EWS", judul: `Laporan Sistem Peringatan Dini (EWS)${judulFilter ? ` ${judulFilter}` : ""}`, isi: records, kanan: { jabatan: "Koordinator BK / Wali Kelas", nama: petugas } });
   const doc = new jsPDF("landscape", "mm", "a4");
   const judul = "Laporan Sistem Peringatan Dini (EWS)";
   const sub = `${judulFilter} | ${konteks}`;

@@ -1,4 +1,5 @@
 // Peta Tema (spider web PBPM): cetak / simpan PDF berkop resmi, unduh Word (diagram tertanam), dan PNG diagram.
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import { bingkaiMengalir, esc, gayaHalamanMengalir, judulHtml, kopWordHtml, muatSekolah, siapkanJendela, ttdHtml, tulisJendela, unduhWordResmi, BERKAS_WORD } from "@/app/lib/dokumenResmi";
 import { diagramPeta, svgKePng } from "./jaring";
 
@@ -48,11 +49,12 @@ function isi(p, sek, gambar, word = false) {
   return word ? `${kopWordHtml(sek)}${halaman1}<br style="page-break-before:always" clear="all">${sisa}` : `${halaman1}<div class="baru"></div>${sisa}`;
 }
 
+const infoPeta = (p) => ({ jenis: "PETA_TEMA", idDokumen: String(p.id_peta || p.id || p.judul), judul: `Peta Tema: ${p.judul}`, isi: { ...p }, kanan: { jabatan: "Guru Penyusun", nama: p.pembuat?.name } });
+
 /** Cetak / simpan PDF: A4 lanskap, kop resmi diulang tiap halaman. */
 export async function cetakPetaTema(p, sekolah) {
-  const w = siapkanJendela();
+  const { w, sek } = await jendelaBertanda(muatSekolah(sekolah), infoPeta(p), siapkanJendela);
   if (!w) return false;
-  const sek = await muatSekolah(sekolah);
   const d = diagramPeta(p);
   return tulisJendela(w, `${JUDUL_DOK} - ${p.judul}`, `${gayaHalamanMengalir(sek, JUDUL_DOK, { ukuran: "A4 landscape", margin: "12mm 14mm 16mm" })}${GAYA}`,
     bingkaiMengalir(sek, isi(p, sek, { mapel: d.mapel.svg, konsep: d.konsep.svg })));
@@ -62,7 +64,7 @@ const namaBerkas = (p, ext) => `Peta Tema - ${p.judul}`.replace(/[^\w\- ]+/g, ""
 
 /** Word: diagram sebagai gambar PNG tertanam (Word tidak menampilkan SVG dengan andal). */
 export async function unduhWordPetaTema(p, sekolah) {
-  const [sek, d] = await Promise.all([muatSekolah(sekolah), Promise.resolve(diagramPeta(p))]);
+  const [sek, d] = await Promise.all([muatSekolah(sekolah).then((s) => tandatanganiEkspor(s, infoPeta(p))), Promise.resolve(diagramPeta(p))]);
   const [pngMapel, pngKonsep] = await Promise.all([svgKePng(d.mapel, 1.5), svgKePng(d.konsep, 1.5)]);
   const img = (nama, dg) => `<img src="${BERKAS_WORD}${nama}" width="640" height="${Math.round((640 * dg.tinggi) / dg.lebar)}" alt="${nama}">`;
   unduhWordResmi(namaBerkas(p, "doc"), p.judul, `${GAYA}@page { size: 29.7cm 21cm; margin: 1.5cm; }`,

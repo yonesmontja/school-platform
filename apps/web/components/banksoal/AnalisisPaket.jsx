@@ -1,4 +1,5 @@
 "use client";
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import jsPDF from "jspdf";
@@ -30,7 +31,7 @@ export default function AnalisisPaket({ paket }) {
   );
 
   const unduhPdf = async () => {
-    const sek = await muatSekolah();
+    const sek = await tandatanganiEkspor(await muatSekolah(), { jenis: "ANALISIS_BUTIR", idDokumen: String(paket.id_paket || paket.id || paket.judul), judul: `Analisis Butir Soal: ${paket.judul}`, isi: a, kanan: { jabatan: "Guru Mata Pelajaran", nama: paket.pembuat?.name } });
     const doc = new jsPDF("landscape", "mm", "a4");
     const judul = `Analisis Butir Soal: ${paket.judul}`;
     const sub = `${paket.mapel?.nama_mapel || ""} | ${paket.kelas?.nama_kelas || ""} | ${a.jumlah_siswa} siswa | rata-rata ${a.rata_nilai} | tuntas ${a.tuntas}/${a.jumlah_siswa} (KKM ${a.kkm}) | reliabilitas ${a.reliabilitas ?? "-"} (${reliabel(a.reliabilitas)})`;

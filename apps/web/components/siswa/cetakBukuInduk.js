@@ -5,6 +5,8 @@ import { API_ORIGIN, API_URL } from "@/app/lib/config";
 import { esc, kopHtml, muatSekolah, siapkanJendela, tulisJendela, tanggalPanjang } from "@/app/lib/dokumenResmi";
 import { KATEGORI } from "@/components/siswa/Portofolio";
 import { nipAktif } from "@/app/lib/nip";
+import { jendelaBertanda } from "@/components/tte/ekspor";
+import { htmlRuangTte } from "@/components/tte/gambarTte";
 
 const KEPUTUSAN = { NAIK: "Naik", TIDAK_NAIK: "Tidak naik", LULUS: "Lulus" };
 const STATUS = { aktif: "Aktif", lulus: "Lulus (alumni)", mutasi: "Mutasi (pindah sekolah)", keluar: "Keluar" };
@@ -152,8 +154,9 @@ function lembarIdentitas(d, sek, foto) {
     </div>
     <div class="ttd-induk"><div>
       ${esc(sek?.kota || "")}${sek?.kota ? ", " : ""}${esc(tanggalPanjang())}<br>Kepala Sekolah,
-      <div class="ruang"></div>
-      <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${sek?.nip_kepsek && nipAktif(sek) ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}
+      <div class="ruang">${sek?.tteKepsek ? htmlRuangTte(sek.tteKepsek, { qrDataUrl: sek.tteKepsek.qr, tinggi: 70 }) : ""}</div>
+      <div class="nama">${esc(sek?.tteKepsek?.nama || sek?.nama_kepsek || "..............................")}</div>${(sek?.tteKepsek ? sek.tteKepsek.nip : sek?.nip_kepsek && nipAktif(sek) && sek.nip_kepsek) ? `<div>NIP. ${esc(sek?.tteKepsek ? sek.tteKepsek.nip : sek.nip_kepsek)}</div>` : ""}
+      ${sek?.tteKepsek ? `<div style="font-size:8pt;color:#475569">Ditandatangani secara elektronik · Kode ${esc(sek.tteKepsek.kode)}</div>` : ""}
     </div></div>
   </section>`;
 }
@@ -246,11 +249,13 @@ function lampiranKarya(pilih, gambar) {
  * `data` = respons GET /siswa/{id}/rekam-jejak.
  */
 export async function cetakBukuInduk(data) {
-  const w = siapkanJendela();
-  if (!w) return false;
   const s = data.siswa;
+  // Kepala sekolah mengesahkan buku induk dengan PIN (stempel + kode); selain itu ruang tanda tangan kosong
+  const { w, sek: sekTtd } = await jendelaBertanda(muatSekolah({ ...(data.sekolah || {}), ttdDataUrl: null }),
+    { jenis: "BUKU_INDUK", idDokumen: s.id_siswa, judul: `Buku induk ${s.nama_siswa}${s.nisn ? ` (NISN ${s.nisn})` : ""}`, isi: { siswa: s, semester: data.semester } }, siapkanJendela);
+  if (!w) return false;
   const [sek, foto, porto] = await Promise.all([
-    muatSekolah({ ...(data.sekolah || {}), ttdDataUrl: null }),
+    sekTtd,
     s.foto_url ? dataUrl(`${API_ORIGIN}${s.foto_url}`) : null,
     fetch(`${API_URL}/siswa/${encodeURIComponent(s.id_siswa)}/portofolio`, { headers: { Authorization: `Bearer ${token()}`, Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),

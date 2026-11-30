@@ -2,6 +2,7 @@
 // kop sekolah, blok tanda tangan kepala sekolah, dan kaki halaman dengan nomor halaman.
 import { nipAktif } from "@/app/lib/nip";
 import { API_URL } from "@/app/lib/config";
+import { htmlRuangTte } from "@/components/tte/gambarTte";
 
 export const NAMA_SISTEM = "Sistem Informasi Akademik & Analitik STNKM";
 
@@ -38,7 +39,11 @@ export async function muatLogo(s) {
   return keDataUrl(`${API_URL}/logo-sekolah?v=${encodeURIComponent(versi)}`);
 }
 
-/** Pengaturan sekolah (nama, alamat, kepala sekolah) beserta gambar tanda tangan kepala sekolah dan logo sekolah. */
+/**
+ * Pengaturan sekolah (nama, alamat, kepala sekolah) beserta logo sekolah. Gambar tanda tangan kepala sekolah hanya dimuat
+ * bila diminta (sekolah.muatTtd: dokumen lama yang memang sudah ditandatangani, mis. versi Kaldik/surat sebelum PIN);
+ * laporan lain memakai tanda tangan elektronik ber-PIN (tandatanganiEkspor) atau dibiarkan kosong untuk tanda tangan basah.
+ */
 export async function muatSekolah(sekolah) {
   let s = sekolah;
   // Data sekolah ringkas (mis. hanya nama) dilengkapi dari pengaturan agar kop memuat alamat & kepala sekolah
@@ -49,7 +54,7 @@ export async function muatSekolah(sekolah) {
       s = { ...(d?.data ?? d ?? {}), ...(s || {}) };
     } catch { s = s || {}; }
   }
-  const berkas = s?.ttd_kepsek_url ? String(s.ttd_kepsek_url).split("/").pop() : null;
+  const berkas = s?.muatTtd && s?.ttd_kepsek_url ? String(s.ttd_kepsek_url).split("/").pop() : null;
   const [ttdDataUrl, logoDataUrl] = await Promise.all([
     s?.ttdDataUrl !== undefined ? s.ttdDataUrl : berkas ? keDataUrl(`${API_URL}/signature/${encodeURIComponent(berkas)}`, { headers: { Authorization: `Bearer ${tokenAuth()}` } }) : null,
     s?.logoDataUrl !== undefined ? s.logoDataUrl : muatLogo(s),
@@ -88,8 +93,8 @@ export const GAYA_RESMI = `
   .judul-dok div { font-size: 9.5pt; color: var(--abu); margin-top: 2px; }
   .ttd-resmi { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; break-inside: avoid; page-break-inside: avoid; }
   .ttd-resmi > div { width: 46%; text-align: center; font-size: 10.5pt; }
-  .ttd-resmi .ruang { height: 62px; display: flex; align-items: center; justify-content: center; }
-  .ttd-resmi .ruang img { max-height: 60px; max-width: 160px; }
+  .ttd-resmi .ruang { height: 62px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .ttd-resmi .ruang > img { max-height: 60px; max-width: 160px; }
   .ttd-resmi .nama { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   .kaki-resmi { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 8pt; color: var(--abu);
     border-top: 1px solid var(--garis); padding-top: 5px; }
@@ -129,16 +134,26 @@ export function ttdHtml(sek, { tanggal = new Date(), kanan = null, tabel = false
     const kol = (atas, gambar, nama, nomor) => `<td style="width:50%;border:none;text-align:center;vertical-align:top;font-size:10.5pt">${atas}
       <p style="margin:0;height:64px">${gambar ? `<img src="${gambar}" width="150" height="60" alt="">` : "&nbsp;"}</p>
       <p style="margin:0;font-weight:bold;text-decoration:underline">${esc(nama || "..............................")}</p>${nip(nomor) ? `<p style="margin:0">NIP. ${esc(nomor)}</p>` : ""}</td>`;
-    const kepsek = kol(`${kanan ? "" : `${tempat}<br>`}Mengetahui,<br>Kepala Sekolah`, sek?.ttdDataUrl, sek?.nama_kepsek, sek?.nip_kepsek);
-    const pihak = kanan ? kol(`${tempat}<br>${esc(kanan.jabatan || "")}`, null, kanan.nama, kanan.nip) : `<td style="width:50%;border:none"></td>`;
-    return `<table style="width:100%;border-collapse:collapse;border:none;margin-top:18px"><tr>${kanan ? kepsek + pihak : pihak + kepsek}</tr></table>`;
+    const kodeWord = (t) => (t ? `<p style="margin:0;font-size:8pt;color:#475569">Ditandatangani secara elektronik · Kode ${esc(t.kode)}</p>` : "");
+    const kepsek = kol(`${kanan ? "" : `${tempat}<br>`}Mengetahui,<br>Kepala Sekolah`, sek?.tteKepsek?.gambar || sek?.tteKepsek?.stempelGambar || null, sek?.tteKepsek?.nama || sek?.nama_kepsek, sek?.tteKepsek ? sek.tteKepsek.nip : sek?.nip_kepsek) + "";
+    const tk = kanan?.tte || sek?.tteKanan || null;
+    const pihak = kanan ? kol(`${tempat}<br>${esc(kanan.jabatan || "")}`, tk?.gambar || null, kanan.nama, kanan.nip).replace(/<\/td>$/, `${kodeWord(tk)}</td>`) : `<td style="width:50%;border:none"></td>`;
+    const kepsekKode = kepsek.replace(/<\/td>$/, `${kodeWord(sek?.tteKepsek)}</td>`);
+    return `<table style="width:100%;border-collapse:collapse;border:none;margin-top:18px"><tr>${kanan ? kepsekKode + pihak : pihak + kepsekKode}</tr></table>`;
   }
+  // Tanda tangan elektronik ber-PIN (goresan/blok TTE + stempel + kode); tanpa itu ruang kosong untuk tanda tangan basah
+  const ruang = (t) => `<div class="ruang">${t ? htmlRuangTte(t, { qrDataUrl: t.qr, tinggi: 60 }) : ""}</div>`;
+  const kode = (t) => (t ? `<div style="font-size:8pt;color:#475569">Ditandatangani secara elektronik · Kode ${esc(t.kode)}</div>` : "");
+  const tKepsek = sek?.tteKepsek || null;
+  const namaKepsek = tKepsek?.nama || sek?.nama_kepsek;
+  const nipKepsek = tKepsek ? tKepsek.nip : nip(sek?.nip_kepsek) ? sek.nip_kepsek : null;
   const kepsek = `<div>${kanan ? "" : `${tempat}<br>`}Mengetahui,<br>Kepala Sekolah
-      <div class="ruang">${sek?.ttdDataUrl ? `<img src="${sek.ttdDataUrl}" alt="">` : ""}</div>
-      <div class="nama">${esc(sek?.nama_kepsek || "..............................")}</div>${nip(sek?.nip_kepsek) ? `<div>NIP. ${esc(sek.nip_kepsek)}</div>` : ""}</div>`;
+      ${ruang(tKepsek)}
+      <div class="nama">${esc(namaKepsek || "..............................")}</div>${nipKepsek ? `<div>NIP. ${esc(nipKepsek)}</div>` : ""}${kode(tKepsek)}</div>`;
   if (!kanan) return `<div class="ttd-resmi"><div></div>${kepsek}</div>`; // tanpa pihak kedua: kepala sekolah di kanan, seperti surat resmi
-  const pihak = `<div>${tempat}<br>${esc(kanan.jabatan || "")}<div class="ruang"></div>
-      <div class="nama">${esc(kanan.nama || "..............................")}</div>${nip(kanan.nip) ? `<div>NIP. ${esc(kanan.nip)}</div>` : ""}</div>`;
+  const tKanan = kanan.tte || sek?.tteKanan || null;
+  const pihak = `<div>${tempat}<br>${esc(kanan.jabatan || "")}${ruang(tKanan)}
+      <div class="nama">${esc(kanan.nama || "..............................")}</div>${nip(kanan.nip) ? `<div>NIP. ${esc(kanan.nip)}</div>` : ""}${kode(tKanan)}</div>`;
   return `<div class="ttd-resmi">${kepsek}${pihak}</div>`;
 }
 

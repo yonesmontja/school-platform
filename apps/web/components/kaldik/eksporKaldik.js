@@ -45,7 +45,7 @@ export async function siapkanEkspor(idKaldik, versi = null) {
   const p = d.versi?.penetap || {};
   // Kepala sekolah penetap dibekukan per versi; draf belum bertanda tangan
   const sek = resmi
-    ? await muatSekolah({ ...dasar, nama_kepsek: p.nama || dasar.nama_kepsek, nip_kepsek: p.nip || null, ttd_kepsek_url: p.ttd_url || null, ttdDataUrl: undefined })
+    ? await muatSekolah({ ...dasar, nama_kepsek: p.nama || dasar.nama_kepsek, nip_kepsek: p.nip || null, ttd_kepsek_url: p.ttd_url || null, ttdDataUrl: undefined, muatTtd: true })
     : { ...dasar, ttdDataUrl: null };
   // Tanda tangan elektronik ber-PIN kepala sekolah (goresan/blok TTE + stempel) dan QR ke halaman verifikasinya
   const tte = resmi && d.versi.tte && !d.versi.tte.dicabut ? await lengkapiTte(d.versi.tte, dasar) : null;

@@ -10,7 +10,6 @@ import { aksiHapus, aksiUbah, kolomAksi } from "@/components/dashboard/menuAksi"
 import EditorFoto, { FotoKecil } from "@/components/siswa/EditorFoto";
 import { cetakKartuPelajar } from "@/components/siswa/cetakKartu";
 import { srcFoto, unduhFoto } from "@/components/siswa/fotoSiswa";
-import { ambilTtd } from "@/app/lib/ttd";
 
 // Status siswa (sama dengan Student::STATUS di backend)
 const STATUS_SISWA = { aktif: "Aktif", lulus: "Lulus (alumni)", mutasi: "Mutasi / pindah sekolah", keluar: "Keluar" };
@@ -359,39 +358,6 @@ export default function MasterSiswaPage() {
     });
   };
 
-  // Helper: Konversi URL Gambar ke Base64 (Menggunakan API Proxy)
-  const getBase64ImageFromUrl = async (imageUrl) => {
-    if (!imageUrl) return null;
-    try {
-      // Ambil nama file dari URL
-      // Contoh: "/storage/signatures/ttd_kepsek_123.png" -> "ttd_kepsek_123.png"
-      const fileName = imageUrl.split("/").pop();
-
-      // Panggil route proxy yang baru kita buat di Laravel
-      const proxyUrl = fileName;
-
-      console.log("Sedang memuat TTD dari:", proxyUrl); // Untuk debugging
-
-      const response = await ambilTtd(proxyUrl);
-
-      if (!response.ok) {
-        console.warn(`Gambar TTD gagal dimuat. Status: ${response.status}`);
-        return null; // Kembalikan null jika 404 (file tidak ada)
-      }
-
-      const blob = await response.blob();
-
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    } catch (error) {
-      console.error("Error jaringan saat mengambil TTD:", error);
-      return null; // Jangan hentikan proses PDF
-    }
-  };
 
   const exportExcel = () => {
     const data = getFilteredData();
@@ -446,15 +412,13 @@ export default function MasterSiswaPage() {
     if (data.length === 0)
       return Swal.fire("Kosong", "Tidak ada data untuk diekspor", "warning");
 
-    Swal.fire({ title: "Menyiapkan PDF...", text: "Memuat kop dan tanda tangan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    Swal.fire({ title: "Menyiapkan PDF...", text: "Memuat kop sekolah...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
     // Wali kelas (kanan) hanya bila satu kelas dipilih
     const kelas = filterKelas !== "ALL" ? masterData.classes.find((c) => String(c.id_kelas) === String(filterKelas)) : null;
     const wali = kelas && typeof kelas.wali_kelas === "object" ? kelas.wali_kelas : null;
-    const kanan = kelas ? {
-      jabatan: `Wali ${kelas.nama_kelas}`, nama: wali?.nama_guru, nip: wali?.nip_nik,
-      ttdDataUrl: wali?.ttd_guru_url ? await getBase64ImageFromUrl(wali.ttd_guru_url) : null,
-    } : null;
+    // Tanda tangan elektronik wali kelas ditawarkan bila wali itu sendiri yang mengekspor (dengan PIN)
+    const kanan = kelas ? { jabatan: `Wali ${kelas.nama_kelas}`, nama: wali?.nama_guru, nip: wali?.nip_nik } : null;
 
     await generateProfessionalPDF(data, "Laporan Data Siswa", schoolSettings, null, {
       sub: `${kelas ? kelas.nama_kelas : "Semua kelas"} · Jumlah siswa: ${data.length}`,

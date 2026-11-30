@@ -184,6 +184,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::delete('/goresan', 'hapusGoresan');
         Route::post('/pin', 'aturPin')->middleware('throttle:10,1');
         Route::post('/cek-pin', 'cekPin')->middleware('throttle:20,1');
+        Route::post('/ekspor', 'tandatanganiEkspor')->middleware('throttle:30,1');
     });
     Route::middleware('role:admin,kepsek')->controller(\App\Http\Controllers\Api\TteController::class)->group(function () {
         Route::get('/tte/kelola', 'kelola');

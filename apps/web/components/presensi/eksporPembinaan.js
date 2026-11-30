@@ -1,5 +1,6 @@
 // Ekspor Rencana Pembinaan Kehadiran: PDF resmi (kop sekolah, catatan kaya termasuk foto & daftar centang, catatan progres
 // jurnal, riwayat versi, tanda tangan) dan Excel (rencana, catatan progres, riwayat versi).
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { muatSekolah } from "@/app/lib/dokumenResmi";
@@ -39,7 +40,7 @@ async function fotoPdf(src) {
 
 /** @param daftar rincian dari GET /presensi/pembinaan/{id} (dengan riwayat & versi jurnal) */
 export async function unduhPdfPembinaan(daftar, { namaKelas, sekolah, hariPulih = 10, pencetak } = {}) {
-  const sek = await muatSekolah(sekolah);
+  const sek = await tandatanganiEkspor(await muatSekolah(sekolah), { jenis: "PEMBINAAN", idDokumen: namaKelas || "PEMBINAAN", judul: `Laporan pembinaan kehadiran${namaKelas ? ` ${namaKelas}` : ""}`, isi: daftar, kanan: { jabatan: "Guru pembina", nama: pencetak || "" } });
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
   const m = 14, lebar = pw - 2 * m;

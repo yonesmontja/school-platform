@@ -1,5 +1,6 @@
 // Ekspor halaman IKTP & Ketuntasan: Daftar IKTP (per materi, statistik ketuntasan) dan Peta ketuntasan (siswa × IKTP),
 // masing-masing PDF berkop resmi sekolah dengan tanda tangan wali kelas, dan XLSX berformat siap cetak.
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
 import { UKURAN_KERTAS } from "@/components/rapor/eksporLeger";
@@ -42,7 +43,11 @@ const kodeKolom = ({ m, i }) => `${m.singkat}-${i.nomor ?? "x"}`;
 // ============================== PDF ==============================
 async function siapPdf(p, kertas, orientasi) {
   const [{ default: jsPDF }, { default: autoTable }, pdf] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi")]);
-  const sek = await muatSekolah({ ...p.sekolah });
+  const kelas = p.kelas?.nama_kelas || "";
+  const sek = await tandatanganiEkspor(await muatSekolah({ ...p.sekolah }), {
+    jenis: "IKTP", idDokumen: `${p.kelas?.id_kelas || ""}|${p.periode?.id_periode || ""}`, judul: `IKTP & Ketuntasan ${kelas}`.trim(), isi: { ...p, sekolah: undefined },
+    kanan: { jabatan: `Wali ${/^kelas/i.test(kelas) ? kelas : `Kelas ${kelas}`}`, nama: p.wali?.nama_guru },
+  });
   const doc = new jsPDF({ orientation: orientasi, unit: "mm", format: UKURAN_KERTAS[kertas]?.mm || UKURAN_KERTAS.a4.mm });
   return { doc, autoTable, sek, ...pdf };
 }

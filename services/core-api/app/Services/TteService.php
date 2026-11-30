@@ -160,13 +160,10 @@ class TteService
 
     /**
      * Akun ini wajib memakai PIN saat menandatangani: punya tanda tangan digital dan sudah membuat PIN. Akun yang belum
-     * membuat PIN masih bisa mengesahkan dengan cara lama (tanpa kode tanda tangan elektronik dan stempel) selama peralihan.
+     * membuat PIN mengesahkan tanpa kode tanda tangan elektronik dan stempel.
      */
     public static function siap(User $u): bool
     {
-        // Peralihan: tampilan lama (sebelum Tahap B terbit) tidak mengirim kolom pin dan tidak bisa meminta PIN, jadi
-        // pengesahannya tetap berjalan cara lama. Tampilan baru selalu mengirim kolom pin (boleh kosong).
-        if (app()->bound('request') && !app('request')->exists('pin')) return false;
         return self::bolehMenandatangani($u) && TteProfil::whereKey($u->id)->whereNotNull('pin_hash')->exists();
     }
 

@@ -1,5 +1,6 @@
 // Tampilan resmi bersama untuk PDF jsPDF: kop sekolah (diulang tiap halaman), judul dokumen,
 // tanda tangan kepala sekolah, dan kaki halaman "Halaman x dari y". Selaras dengan app/lib/dokumenResmi.js.
+import { ttePdf, teksKodeTte } from "@/components/tte/ekspor";
 import { NAMA_SISTEM, muatSekolah } from "@/app/lib/dokumenResmi";
 import { nipAktif } from "@/app/lib/nip";
 
@@ -80,23 +81,31 @@ export function ttdPdf(doc, sek, y, { kanan = null, tanggal = new Date() } = {})
   if (kanan) {
     doc.text(tempat, kananX, y, { align: "center" });
     doc.text(teksPdf(kanan.jabatan || ""), kananX, y + 5, { align: "center" });
-    if (kanan.ttdDataUrl) { try { doc.addImage(kanan.ttdDataUrl, "PNG", kananX - 17, y + 7, 34, 17); } catch { /* gambar rusak: lewati */ } }
+    // Tanda tangan elektronik ber-PIN pihak kanan; tanpa itu ruang kosong untuk tanda tangan basah
+    const tKanan = kanan.tte || sek?.tteKanan || null;
+    ttePdf(doc, tKanan, kananX, y + 7, teksPdf);
+    doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(...HITAM);
     const namaKanan = teksPdf(kanan.nama || "....................................");
     doc.setFont("helvetica", "bold").text(namaKanan, kananX, y + 30, { align: "center" });
     if (kanan.nama) { const l = doc.getTextWidth(namaKanan); doc.setDrawColor(...HITAM).setLineWidth(0.2).line(kananX - l / 2, y + 31, kananX + l / 2, y + 31); }
     doc.setFont("helvetica", "normal");
     if (kanan.nip && nipAktif(sek)) doc.text(teksPdf(`NIP. ${kanan.nip}`), kananX, y + 35, { align: "center" });
+    if (tKanan) doc.setFontSize(7).setTextColor(71, 85, 105).text(teksKodeTte(tKanan), kananX, y + 39, { align: "center" }).setFontSize(10).setTextColor(...HITAM);
   } else {
     doc.text(tempat, kiri, y - 5, { align: "center" });
   }
   doc.text("Mengetahui,", kiri, y, { align: "center" });
   doc.text("Kepala Sekolah", kiri, y + 5, { align: "center" });
-  if (sek?.ttdDataUrl) { try { doc.addImage(sek.ttdDataUrl, "PNG", kiri - 17, y + 7, 34, 17); } catch { /* gambar rusak: lewati */ } }
-  doc.setFont("helvetica", "bold").text(teksPdf(sek?.nama_kepsek || "...................................."), kiri, y + 30, { align: "center" });
-  const lebarNama = doc.getTextWidth(teksPdf(sek?.nama_kepsek || "...................................."));
+  const tKepsek = sek?.tteKepsek || null;
+  ttePdf(doc, tKepsek, kiri, y + 7, teksPdf);
+  const namaKepsek = tKepsek?.nama || sek?.nama_kepsek;
+  doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(...HITAM).text(teksPdf(namaKepsek || "...................................."), kiri, y + 30, { align: "center" });
+  const lebarNama = doc.getTextWidth(teksPdf(namaKepsek || "...................................."));
   doc.setDrawColor(...HITAM).setLineWidth(0.2).line(kiri - lebarNama / 2, y + 31, kiri + lebarNama / 2, y + 31);
   doc.setFont("helvetica", "normal");
-  if (sek?.nip_kepsek && nipAktif(sek)) doc.text(teksPdf(`NIP. ${sek.nip_kepsek}`), kiri, y + 35, { align: "center" });
+  const nipKepsek = tKepsek ? tKepsek.nip : sek?.nip_kepsek && nipAktif(sek) ? sek.nip_kepsek : null;
+  if (nipKepsek) doc.text(teksPdf(`NIP. ${nipKepsek}`), kiri, y + 35, { align: "center" });
+  if (tKepsek) doc.setFontSize(7).setTextColor(71, 85, 105).text(teksKodeTte(tKepsek), kiri, y + 39, { align: "center" }).setFontSize(10).setTextColor(...HITAM);
   return y + TINGGI_TTD;
 }
 

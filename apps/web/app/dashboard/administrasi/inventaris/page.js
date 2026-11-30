@@ -1,4 +1,5 @@
 "use client";
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Swal from "sweetalert2";
@@ -85,8 +86,8 @@ const namaKondisi = (pilihan, kode) => pilihan.kondisi.find((k) => k.kode === ko
 
 /** Kartu Inventaris Ruangan (KIR) untuk dicetak dan ditempel di ruangan. */
 async function cetakKir(barang, ruangNama, pilihan) {
-  const w = siapkanJendela();
-  const sek = await muatSekolah(null);
+  const { w, sek } = await jendelaBertanda(muatSekolah(null), { jenis: "KIR", idDokumen: ruangNama, judul: `Kartu Inventaris Ruangan ${ruangNama}`, isi: barang }, siapkanJendela);
+  if (!w) return;
   const baris = barang.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.kode)}</td><td>${esc(b.nama)}${b.merek ? `<br><small>${esc(b.merek)}</small>` : ""}</td><td>${esc(b.kategori)}</td>
     <td class="angka">${b.jumlah} ${esc(b.satuan)}</td><td>${esc(namaKondisi(pilihan, b.kondisi))}</td><td>${b.tanggal_perolehan ? esc(String(b.tanggal_perolehan).slice(0, 4)) : "-"}</td>
     <td class="angka">${rp(b.harga_perolehan * b.jumlah)}</td><td>${esc(b.keterangan || "")}</td></tr>`).join("");

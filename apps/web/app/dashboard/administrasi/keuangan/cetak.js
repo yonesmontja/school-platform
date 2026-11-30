@@ -1,4 +1,5 @@
 // Dokumen cetak Keuangan: kuitansi pembayaran dan laporan kas, memakai kop & tanda tangan resmi sekolah.
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { esc, judulHtml, kopHtml, muatSekolah, siapkanJendela, tulisJendela, ttdHtml, tanggalPanjang } from "@/app/lib/dokumenResmi";
@@ -36,10 +37,13 @@ const GAYA_KUITANSI = `
 
 /** Buka jendela cetak kuitansi (dipanggil langsung dari klik agar tidak diblokir). */
 export async function cetakKuitansi(id) {
-  const w = siapkanJendela();
+  // Jendela dibuka dulu (sebelum data dimuat) agar tidak diblokir; kepala sekolah ditawari tanda tangan
+  const data = minta("GET", `/administrasi/keuangan/pembayaran/${id}`);
+  data.catch(() => {});
+  const { w, sek } = await jendelaBertanda(muatSekolah(null), { jenis: "KUITANSI", idDokumen: String(id), judul: `Kuitansi pembayaran #${id}`, isi: data.then((r) => r.data) }, siapkanJendela);
+  if (!w) return;
   try {
-    const [r, sek] = await Promise.all([minta("GET", `/administrasi/keuangan/pembayaran/${id}`), muatSekolah(null)]);
-    const p = r.data;
+    const p = (await data).data;
     const baris = p.rincian.map((x) => `<tr><td>${esc(x.tagihan?.judul)}</td><td class="angka">${rp(x.jumlah)}</td></tr>`).join("");
     const isi = `<div class="kw">${kopHtml(sek)}${judulHtml("KUITANSI PEMBAYARAN", `Nomor ${p.nomor_kuitansi}`)}
       ${p.dibatalkan_at ? `<div class="batal">DIBATALKAN: ${esc(p.alasan_batal)}</div>` : ""}
@@ -70,8 +74,8 @@ const GAYA_KAS = `
 
 /** Laporan kas untuk rentang tanggal yang sedang ditampilkan. */
 export async function cetakKas(data) {
-  const w = siapkanJendela();
-  const sek = await muatSekolah(null);
+  const { w, sek } = await jendelaBertanda(muatSekolah(null), { jenis: "KAS", idDokumen: `${data.dari}|${data.sampai}`, judul: `Laporan Kas ${data.dari} s.d. ${data.sampai}`, isi: data }, siapkanJendela);
+  if (!w) return;
   const sub = `${tanggalPanjang(data.dari)} s.d. ${tanggalPanjang(data.sampai)}`;
   const baris = data.baris.map((b) => `<tr><td>${esc(tanggalPanjang(b.tanggal))}</td><td>${esc(b.kategori)}</td><td>${esc(b.uraian || "")}</td>
     <td class="angka">${b.arah === "MASUK" ? rp(b.jumlah) : ""}</td><td class="angka">${b.arah === "KELUAR" ? rp(b.jumlah) : ""}</td><td class="angka">${rp(b.saldo)}</td></tr>`).join("");

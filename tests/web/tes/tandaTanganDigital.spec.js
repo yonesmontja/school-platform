@@ -185,3 +185,43 @@ test("Tanda Tangan Digital: rapor ditandatangani wali kelas dan disahkan kepala 
     for (const sesi of [guru, kepsek]) await kirim(sesi, "PUT", "/tte/saya", { bentuk: "GORESAN" });
   }
 });
+
+test("Tanda Tangan Digital: kepala sekolah mengesahkan buku induk dengan PIN; tanpa PIN ruang tanda tangan kosong", async ({ page, masuk }) => {
+  test.setTimeout(180_000);
+  await page.context().addInitScript(() => { window.print = () => {}; });
+  const kepsek = await masukApi("kepsek");
+  const admin = await masukApi("admin");
+  try {
+    await kirim(kepsek, "PUT", "/tte/saya", { bentuk: "BLOK" });
+    expect((await kirim(kepsek, "POST", "/tte/saya/pin", { pin: "582047", pin_confirmation: "582047", sandi: SANDI })).status).toBe(200);
+
+    await masuk("kepsek");
+    await page.goto("/dashboard/rekam-jejak?siswa=SIS-E1");
+    const tombol = page.locator("[data-cetak-buku-induk]");
+    await expect(tombol).toBeVisible({ timeout: 30_000 });
+
+    // Tanpa tanda tangan: jendela cetak tanpa gambar di ruang tanda tangan
+    await tombol.click();
+    const [tanpa] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Tanpa tanda tangan" }).click()]);
+    await expect(tanpa.locator(".judul-induk h1")).toHaveText("BUKU INDUK PESERTA DIDIK", { timeout: 30_000 });
+    await expect(tanpa.locator(".ttd-induk img")).toHaveCount(0);
+    await tanpa.close();
+
+    // Dengan PIN: blok TTE + stempel + kode di ruang tanda tangan kepala sekolah
+    await tombol.click();
+    await page.getByRole("button", { name: "Tandatangani dengan PIN" }).click();
+    await page.locator(".swal2-input").fill("582047");
+    await page.locator(".swal2-confirm").click();
+    const [dok] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Buka dokumen" }).click()]);
+    await expect(dok.locator(".ttd-induk img[alt='Stempel sekolah']")).toBeVisible({ timeout: 30_000 });
+    await expect(dok.locator(".ttd-induk")).toContainText("Ditandatangani secara elektronik · Kode");
+    const kode = (await dok.locator(".ttd-induk").textContent()).match(/Kode ([A-Z0-9]{10})/)[1];
+    await dok.close();
+    await page.goto(`/verifikasi/tte/${kode}`);
+    await expect(page.locator('[data-verifikasi-tte="sah"]')).toContainText("Buku induk");
+  } finally {
+    const daftar = (await kirim(admin, "GET", "/tte/kelola")).data.data || [];
+    for (const b of daftar.filter((x) => x.pin_diatur)) await kirim(admin, "POST", `/tte/kelola/${b.id}/reset-pin`, {});
+    await kirim(kepsek, "PUT", "/tte/saya", { bentuk: "GORESAN" });
+  }
+});

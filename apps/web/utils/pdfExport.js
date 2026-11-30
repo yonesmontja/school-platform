@@ -1,3 +1,4 @@
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { ATAS_ISI, BAWAH_ISI, TINGGI_TTD, gayaTabelResmi, kopPdf, muatSekolah, selesaikanPdf, teksPdf, ttdPdf } from "./pdfResmi";
@@ -14,7 +15,7 @@ export const generateProfessionalPDF = async (data, title, schoolSettings, _getB
   if (!data?.length) return false;
   const { orientasi = "landscape", sub = null, columnStyles = {}, kanan = null } = opsi;
 
-  const sek = await muatSekolah(schoolSettings);
+  const sek = await tandatanganiEkspor(await muatSekolah(schoolSettings), { jenis: "TABEL", idDokumen: title, judul: title, isi: data, kanan });
   const headers = Object.keys(data[0]);
   const rows = data.map((obj) => Object.values(obj).map((v) => teksPdf(v ?? "")));
   const doc = new jsPDF(orientasi, "mm", "a4");

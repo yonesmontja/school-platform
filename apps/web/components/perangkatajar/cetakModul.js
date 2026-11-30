@@ -1,4 +1,5 @@
 // Cetak modul ajar RPM (jendela cetak / simpan PDF) dan unduh sebagai dokumen Word (.doc dari HTML).
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import { BAGIAN_RPM, LANGKAH_RPM } from "./rpm";
 import { esc, gayaHalamanMengalir, judulHtml, kopHtml, kopWordHtml, muatSekolah, siapkanJendela, ttdHtml, tulisJendela, unduhWordResmi } from "@/app/lib/dokumenResmi";
 const teks = (v) => esc(v).replace(/\n/g, "<br>");
@@ -33,16 +34,17 @@ function isiHtml(m, sekolah, word = false) {
     ${isi.lkpd ? `<div class="baru"></div>${kop(sekolah)}${judulHtml("Lembar Kerja Peserta Didik", m.judul)}<p>Nama: ..................................... Kelas: ........</p><p>${teks(isi.lkpd)}</p>` : ""}`;
 }
 
+const infoModul = (m) => ({ jenis: "MODUL", idDokumen: String(m.id_modul || m.id || m.judul), judul: `Modul ajar: ${m.judul}`, isi: m, kanan: { jabatan: "Guru", nama: m.pembuat?.name } });
+
 export async function cetakModul(m, sekolah) {
-  const w = siapkanJendela();
+  const { w, sek } = await jendelaBertanda(muatSekolah(sekolah), infoModul(m), siapkanJendela);
   if (!w) return false;
-  const sek = await muatSekolah(sekolah);
   return tulisJendela(w, m.judul, `${gayaHalamanMengalir(sek, "Perencanaan Pembelajaran Mendalam", { margin: "16mm 16mm 18mm" })}${GAYA}`, isiHtml(m, sek));
 }
 
 /** Unduh sebagai .doc (Word) dengan logo sekolah & tanda tangan tertanam, agar guru bisa menyunting di Word. */
 export async function unduhWord(m, sekolah) {
-  const sek = await muatSekolah(sekolah);
+  const sek = await tandatanganiEkspor(await muatSekolah(sekolah), infoModul(m));
   const nama = `${m.judul.replace(/[^\w\- ]+/g, "").trim() || "modul-ajar"}.doc`;
   unduhWordResmi(nama, m.judul, GAYA, isiHtml(m, sek, true), sek);
 }

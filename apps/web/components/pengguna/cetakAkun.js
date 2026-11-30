@@ -1,5 +1,6 @@
 // Surat pemberitahuan akun (username & kata sandi awal) berkop sekolah, siap dicetak / disimpan sebagai PDF.
 // Setiap halaman berformat sama: kop, judul, salam pembuka, kartu akun, tanda tangan kepala sekolah, kaki halaman.
+import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import { NAMA_SISTEM, esc, siapkanJendela, tulisJendela, judulHtml, kakiHtml, kopHtml, muatSekolah, ttdHtml } from "@/app/lib/dokumenResmi";
 
 const PER_HALAMAN_RINGKAS = 4;
@@ -79,9 +80,8 @@ const PENUTUP = `<div class="penutup">Kata sandi ini bersifat <b>rahasia</b>: mo
  * mode "ringkas" = beberapa akun per halaman. Format tiap halaman sama.
  */
 export async function cetakSuratAkun(daftar, { mode = "pribadi", sekolah = null } = {}) {
-  const w = siapkanJendela();
+  const { w, sek } = await jendelaBertanda(muatSekolah(sekolah), { jenis: "SURAT_AKUN", idDokumen: `${mode}|${daftar.length}`, judul: `Surat Pemberitahuan Akun Aplikasi (${daftar.length} akun)`, isi: daftar.map((a) => a.username || a.login || a.name) }, siapkanJendela);
   if (!w) return false;
-  const sek = await muatSekolah(sekolah);
   const alamat = window.location.origin;
   const judul = "Surat Pemberitahuan Akun Aplikasi";
   const kelompok = mode === "pribadi" ? daftar.map((k) => [k]) : Array.from({ length: Math.ceil(daftar.length / PER_HALAMAN_RINGKAS) }, (_, i) => daftar.slice(i * PER_HALAMAN_RINGKAS, (i + 1) * PER_HALAMAN_RINGKAS));

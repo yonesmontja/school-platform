@@ -96,14 +96,16 @@ class RaporTerbitTest extends TestCase
         $this->assertNull(TransRaporTerbit::first()->id_tte_kepsek);
     }
 
-    public function test_tampilan_lama_tanpa_kolom_pin_tetap_cara_lama(): void
+    public function test_akun_ber_pin_wajib_pin_tanpa_pengecualian(): void
     {
-        // Peralihan: halaman sebelum Tahap B tidak bisa meminta PIN, jadi pengesahannya tidak terhalang
+        // Mode peralihan sudah dihapus: permintaan tanpa kolom pin pun dimintai PIN bila akun sudah membuat PIN
         $s = $this->sekolah;
         $this->beriPin($s->guruA);
-        $this->sebagai($s->guruA)->postJson('/api/rapor/terbit', $this->kiriman())->assertOk()->assertJsonPath('hasil.baru', 2);
+        $this->sebagai($s->guruA)->postJson('/api/rapor/terbit', $this->kiriman())->assertUnprocessable()->assertJsonPath('errors.pin.0', 'Masukkan PIN tanda tangan Anda.');
+        $this->assertSame(0, TransRaporTerbit::count());
+        // Akun tanpa PIN tetap menerbitkan tanpa tanda tangan elektronik
+        $this->sebagai($s->guruB)->postJson('/api/rapor/terbit', array_replace($this->kiriman(), ['id_kelas' => 'KLS-B', 'siswa' => [['id_siswa' => 'SIS-4', 'rata_umum' => null, 'mapel' => []]]]))->assertOk();
         $this->assertNull(TransRaporTerbit::first()->id_tte_wali);
-        $this->assertSame(0, \App\Models\TtePengesahan::count());
     }
 
     public function test_terbit_sahkan_verifikasi_dan_terbit_ulang(): void

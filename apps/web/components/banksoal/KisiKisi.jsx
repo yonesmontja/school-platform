@@ -1,4 +1,5 @@
 "use client";
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import jsPDF from "jspdf";
@@ -56,7 +57,7 @@ export default function KisiKisi({ referensi, onSoalBerubah }) {
   };
 
   const unduhPdf = async (k) => {
-    const sek = await muatSekolah();
+    const sek = await tandatanganiEkspor(await muatSekolah(), { jenis: "KISI_KISI", idDokumen: String(k.id_kisi || k.id || k.judul), judul: `Kisi-kisi Soal: ${k.judul}`, isi: k, kanan: { jabatan: "Guru Mata Pelajaran", nama: k.pembuat?.name } });
     const doc = new jsPDF("landscape", "mm", "a4");
     const judul = `Kisi-kisi Soal: ${k.judul}`;
     const sub = `${k.mapel?.nama_mapel || ""}${k.kelas ? ` | Kelas ${k.kelas.nama_kelas}` : ""}`;

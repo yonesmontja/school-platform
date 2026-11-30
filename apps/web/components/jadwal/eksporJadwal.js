@@ -1,5 +1,6 @@
 // Ekspor jadwal resmi: Roster mingguan (Senin–Sabtu × jam) atau Daftar sesi, sebagai PDF (jsPDF, A4 lanskap,
 // kop sekolah, tanda tangan kepala sekolah, nomor halaman) atau PNG (tata letak HTML yang sama, digambar ke kanvas).
+import { tandatanganiEkspor } from "@/components/tte/ekspor";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { teksPengisi } from "@/components/dashboard/Pengisi";
@@ -53,7 +54,7 @@ const namaBerkas = (o, ext) => `${judulEkspor(o.bentuk)} ${o.keterangan || ""} $
 // ===================== PDF =====================
 
 export async function unduhPdfJadwal(rows, o, sekolah) {
-  const sek = await muatSekolah(sekolah);
+  const sek = await tandatanganiEkspor(await muatSekolah(sekolah), { jenis: "JADWAL", idDokumen: `${o.bentuk}|${ymd(o.dari)}`, judul: `${judulEkspor(o.bentuk)} ${o.keterangan || ""}`.trim(), isi: rows });
   const data = susunData(rows, o);
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const judul = judulEkspor(o.bentuk);
@@ -148,7 +149,7 @@ export async function htmlKePng(html, gaya, skala = 2) {
 }
 
 export async function unduhPngJadwal(rows, o, sekolah) {
-  const sek = await muatSekolah(sekolah);
+  const sek = await tandatanganiEkspor(await muatSekolah(sekolah), { jenis: "JADWAL", idDokumen: `${o.bentuk}|${ymd(o.dari)}`, judul: `${judulEkspor(o.bentuk)} ${o.keterangan || ""}`.trim(), isi: rows });
   // Gaya resmi dibatasi ke .lembar, agar tidak menyentuh halaman aplikasi selama gambar diukur
   const gaya = GAYA_RESMI.replace(":root", ".lembar").replace("* { box-sizing", ".lembar * { box-sizing").replace("body {", ".lembar {");
   const url = await htmlKePng(htmlLembar(susunData(rows, o), o, sek), `${gaya}${GAYA_PNG}`);

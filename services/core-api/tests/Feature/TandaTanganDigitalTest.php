@@ -183,6 +183,30 @@ class TandaTanganDigitalTest extends TestCase
         $this->getJson('/api/verifikasi-tte/' . $t->kode)->assertJsonPath('data.dicabut', true)->assertJsonPath('data.alasan_cabut', 'Salah dokumen');
     }
 
+    public function test_tandatangani_dokumen_ekspor_dengan_pin(): void
+    {
+        $s = $this->sekolah;
+        $sidik = hash('sha256', 'isi leger');
+        $isi = ['jenis' => 'LEGER', 'id_dokumen' => 'KLS-A|PER-T', 'judul' => 'Leger 4A', 'sidik' => $sidik, 'jabatan' => 'Wali Kelas 4A'];
+        Sanctum::actingAs($s->guruA);
+        $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '482915'])->assertUnprocessable()->assertJsonPath('errors.pin.0', fn($m) => str_contains($m, 'belum dibuat'));
+        $this->postJson('/api/tte/saya/pin', ['pin' => '482915', 'pin_confirmation' => '482915', 'sandi' => 'rahasia123'])->assertOk();
+        $this->putJson('/api/tte/saya', ['bentuk' => 'BLOK'])->assertOk();
+        $this->postJson('/api/tte/saya/ekspor', ['sidik' => 'bukan'] + $isi + ['pin' => '482915'])->assertUnprocessable();
+        $g = $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '482915'])->assertOk()->json('data');
+        $this->assertSame(['Wali Kelas 4A', false, 'BLOK'], [$g['jabatan'], $g['stempel'], $g['bentuk']]);
+        $this->assertSame('EKSPOR_LEGER', \App\Models\TtePengesahan::where('kode', $g['kode'])->value('jenis'));
+
+        // Kepala sekolah selalu sebagai Kepala Sekolah dan berstempel, apa pun jabatan yang dikirim
+        Sanctum::actingAs($s->kepsek);
+        $this->postJson('/api/tte/saya/pin', ['pin' => '730518', 'pin_confirmation' => '730518', 'sandi' => 'rahasia123'])->assertOk();
+        $this->putJson('/api/tte/saya', ['bentuk' => 'BLOK'])->assertOk();
+        $k = $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '730518'])->assertOk()->json('data');
+        $this->assertSame(['Kepala Sekolah', true], [$k['jabatan'], $k['stempel']]);
+        Sanctum::actingAs($s->admin);
+        $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '730518'])->assertForbidden();
+    }
+
     public function test_stempel_diatur_admin_atau_kepsek(): void
     {
         $s = $this->sekolah;

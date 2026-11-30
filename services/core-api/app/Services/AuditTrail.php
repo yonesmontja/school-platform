@@ -233,6 +233,7 @@ class AuditTrail
         'DELETE api/tte/saya/goresan' => ['Tanda Tangan Digital', 'HAPUS', 'Menghapus goresan tanda tangan digital'],
         'POST api/tte/saya/pin' => ['Tanda Tangan Digital', 'ATUR_PIN', 'Mengatur PIN tanda tangan', 'AUTH'],
         'POST api/tte/saya/cek-pin' => ['Tanda Tangan Digital', 'CEK_PIN', 'Mencoba PIN tanda tangan', 'AUTH'],
+        'POST api/tte/saya/ekspor' => ['Tanda Tangan Digital', 'TANDATANGANI', 'Menandatangani dokumen cetak secara elektronik'],
         'POST api/tte/kelola/{id}/reset-pin' => ['Tanda Tangan Digital', 'RESET_PIN', 'Mereset PIN tanda tangan pengguna', 'AUTH'],
         'PUT api/tte/stempel' => ['Tanda Tangan Digital', 'UBAH', 'Mengubah stempel sekolah'],
         'POST api/classes' => ['Master Kelas', 'TAMBAH', 'Menambah kelas'],

@@ -35,7 +35,7 @@ export const isiCetak = (s) => String(s.isi || "")
 export async function cetakSurat(id) {
   const w = siapkanJendela();
   try {
-    const [r, sek] = await Promise.all([minta("GET", `/administrasi/surat/keluar/${id}`), muatSekolah(null)]);
+    const [r, sek] = await Promise.all([minta("GET", `/administrasi/surat/keluar/${id}`), muatSekolah({ muatTtd: true })]);
     const s = r.data;
     const digital = Boolean(s.ditandatangani_at);
     const tautan = s.kode_verifikasi ? `${window.location.origin}/verifikasi/${s.kode_verifikasi}` : null;
