@@ -103,6 +103,8 @@ Basis data relasional dirancang dengan tiga kelompok tabel: **master** (siswa, g
 - **Pemisahan guru penilai dan akun pengisi.** Setiap transaksi mencatat guru yang bertanggung jawab (`id_guru`) dan akun yang mengetik (`diisi_oleh`/`dicatat_oleh`).
 - **Cuplikan untuk dokumen resmi.** Rapor resmi (`trans_rapor_terbit`) dan butir paket soal menyimpan salinan isi saat diterbitkan, sehingga dokumen yang sudah dibagikan tidak berubah diam-diam; sidik (hash) dipakai untuk mendeteksi perubahan.
 - **Audit dua tingkat.** `log_aktivitas` mencatat tindakan; `log_perubahan` mencatat nilai lama dan baru per baris data.
+- **Pengesahan elektronik yang dibekukan.** `tte_profil` menyimpan bentuk tanda tangan, berkas goresan privat, dan hash PIN per akun; `tte_pengesahan` mencatat setiap penandatanganan dengan identitas, goresan, dan cap yang dibekukan, sidik isi dokumen, serta kode verifikasi. Dokumen menautkannya lewat `id_tte_*` (rapor, kenaikan, surat keluar, versi Kaldik), sehingga mengganti goresan atau cap tidak mengubah dokumen lama.
+- **Pengaturan per semester dan per versi.** `pengaturan_rapor` (tanggal, kalkulasi, kokurikuler, nomor SK) dan `kaldik_versi` (Kalender Akademik yang ditetapkan beserta penetap dan nomor SK) menyimpan keputusan kepala sekolah; rapor resmi menyalin nomor SK saat terbit atau disahkan.
 
 ```diagram
 {"jenis":"alir","nomor":"4.3","judul":"ERD konseptual: struktur sekolah dan riwayat per semester",
@@ -357,6 +359,22 @@ Banyak objek di SAPrapor memiliki daur hidup yang diatur ketat agar dokumen yang
  ]}
 ```
 
+```diagram
+{"jenis":"alir","nomor":"4.12","judul":"Diagram status tanda tangan elektronik (pengesahan)",
+ "kolom_lebar":220,"baris_tinggi":92,
+ "simpul":[
+  {"id":"m","bentuk":"mulai","x":0,"y":0.5},
+  {"id":"pn","teks":"PIN diperiksa","sub":"sebelum data berubah","x":1,"y":0.5,"bentuk":"bulat","w":130},
+  {"id":"sh","teks":"Sah","sub":"kode + QR, goresan & cap dibekukan","x":2,"y":0.5,"bentuk":"bulat","w":150,"gaya":"aksen"},
+  {"id":"dc","teks":"Dicabut","sub":"pengesahan dibatalkan","x":3,"y":0.5,"bentuk":"bulat","w":140,"gaya":"lemah"},
+  {"id":"kc","teks":"PIN terkunci","sub":"15 menit setelah 5 kali salah","x":1,"y":1.6,"bentuk":"bulat","w":150}
+ ],
+ "panah":[
+  {"dari":"m","ke":"pn","teks":"tandatangani"},{"dari":"pn","ke":"sh","teks":"PIN benar"},{"dari":"sh","ke":"dc","teks":"batalkan"},
+  {"dari":"pn","ke":"kc","putus":true,"teks":"5 kali salah"},{"dari":"kc","ke":"pn","teks":"lewat 15 menit / reset","lewat":[[0.35,1.6],[0.35,0.95]]}
+ ]}
+```
+
 ## 4.7 Perancangan Antarmuka
 
 Antarmuka dirancang untuk guru yang lebih sering memakai HP daripada komputer:
@@ -366,5 +384,5 @@ Antarmuka dirancang untuk guru yang lebih sering memakai HP daripada komputer:
 3. **Mode HP "Hari Ini"**: sesi mengajar hari ini dengan presensi, jurnal, dan nilai sekali ketuk.
 4. **Konsistensi pengisi**: komponen *Pengisi* menampilkan guru yang bertanggung jawab dan akun pengisi bila berbeda, di semua jenis data.
 5. **Tema**: gaya Tabler (bawaan) atau Klasik, mode terang/gelap/otomatis, warna aksen; kertas rapor tidak ikut berubah.
-6. **Dokumen resmi**: kop sekolah, tanda tangan, nomor halaman, dan QR pada setiap cetakan; ekspor PDF dan Excel di tabel utama.
+6. **Dokumen resmi**: kop sekolah, tanda tangan elektronik ber-PIN dengan cap sekolah (atau ruang kosong untuk tanda tangan basah), kode dan QR verifikasi, serta kaki halaman bernomor pada rapor; ekspor PDF dan Excel di tabel utama. NIP dan NISN hanya tercetak bila sakelarnya dinyalakan admin.
 7. **Panduan dalam aplikasi** per peran dengan tautan langsung ke halaman, serta Peta Kerja yang menunjukkan langkah berikutnya dari data nyata.

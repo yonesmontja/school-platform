@@ -77,14 +77,16 @@ Sebelum SAPrapor, siklus akademik sekolah berjalan di beberapa tempat terpisah. 
 | KF-08 | Presensi harian dan per mapel; pembinaan kehadiran | Wali kelas, guru |
 | KF-09 | Remedial per indikator dengan rencana, jadwal, hasil, dan kabar orang tua | Guru |
 | KF-10 | Bank soal, kisi-kisi, paket soal, koreksi, analisis butir, tes online, sesi CBT | Guru, siswa |
-| KF-11 | Rapor: deskripsi capaian otomatis, catatan wali, kokurikuler, rapor resmi ber-QR, ekspor e-Rapor | Wali kelas, kepala sekolah |
+| KF-11 | Rapor: deskripsi capaian otomatis, catatan wali, kokurikuler, rapor resmi ber-QR, pengaturan rapor resmi per semester (tanggal, kalkulasi, kokurikuler, nomor SK kepala sekolah), arsip rapor final, leger dan rekap penilaian kelas, kaki halaman legalitas bernomor halaman, ekspor e-Rapor | Wali kelas, kepala sekolah |
 | KF-12 | Pergantian semester, kunci semester, pembagian mengajar, kenaikan kelas, rekam jejak | Admin, wali kelas, kepala sekolah |
 | KF-13 | Laporan STNKM, dasbor, analitik lintas semester, peringatan dini, pantauan kenaikan | Pengelola, guru |
 | KF-14 | Portal siswa dan orang tua, pesan dua arah, rapor berjalan, e-portofolio | Siswa, orang tua, wali kelas |
 | KF-15 | Pusat notifikasi Perlu Tindakan yang dihitung dari data | Semua |
 | KF-16 | Administrasi sekolah: SPMB, keuangan, surat & arsip, inventaris, dengan operator per submodul | Operator, kepala sekolah |
 | KF-17 | Media belajar: video belajar, Studio Rakit Video, Pustaka Dokumen dan notebook AI | Guru |
-| KF-18 | Log aktivitas, pemakaian aplikasi, dokumentasi API, dokumen teknis, kirim akses WhatsApp | Admin |
+| KF-18 | Log aktivitas, pemakaian aplikasi, dokumentasi API, dokumen teknis, kirim akses WhatsApp, sakelar NIP dan NISN untuk dokumen | Admin |
+| KF-19 | Kalender Akademik sebagai sumber tunggal tanggal semester, libur, dan minggu efektif: draf, simulasi dampak, penetapan bernomor SK, ekspor resmi, tampilan portal | Admin, kepala sekolah |
+| KF-20 | Tanda tangan digital: goresan atau blok TTE per orang, PIN 6 angka, cap sekolah (otomatis dari logo atau unggahan, dapat dimatikan), pengesahan berkode dengan verifikasi publik, tanda tangan saat ekspor laporan | Kepala sekolah, guru, admin |
 
 ## 3.5 Kebutuhan Nonfungsional
 
@@ -251,8 +253,8 @@ Diagram berikut memperlihatkan fungsi utama per kelompok aktor. Relasi «include
 |---|---|
 | Aktor | Wali kelas, kepala sekolah, orang tua, publik |
 | Prasyarat | Nilai, kehadiran, dan catatan wali semester itu lengkap |
-| Alur utama | 1) Wali kelas mengatur mode kalkulasi, bobot, dan tanggal rapor. 2) Wali kelas menekan Terbitkan rapor kelas; sistem menyimpan cuplikan nilai dan membuat kode QR per siswa dengan tanda tangan elektronik wali. 3) Kepala sekolah mengesahkan; tanda tangan elektroniknya ikut tercantum. 4) Orang tua menerima pemberitahuan, membaca rapor di portal, dan menyatakan sudah menerima. 5) Siapa pun memindai QR di rapor kertas untuk mencocokkan nilai di halaman verifikasi. |
-| Alur alternatif | 2a) Data berubah setelah terbit: panel menandai "berubah setelah terbit"; terbit ulang membuat kode baru, kode lama berstatus diganti, pengesahan diulang. 2b) Semester terkunci: hanya admin yang dapat menerbitkan. |
+| Alur utama | 1) Kepala sekolah atau admin menetapkan pengaturan rapor semester: tanggal rapor, kalkulasi, tampilan kokurikuler, dan nomor SK kepala sekolah. 2) Wali kelas menekan Terbitkan rapor kelas dan memasukkan PIN tanda tangannya; sistem menyimpan cuplikan nilai, arsip isi rapor, nomor SK, dan kode QR per siswa beserta tanda tangan elektronik wali (goresan atau blok TTE yang dibekukan). 3) Kepala sekolah mengesahkan dengan PIN; tanda tangan elektroniknya dibubuhi cap sekolah. 4) Orang tua menerima pemberitahuan, membaca rapor di portal, dan menyatakan sudah menerima. 5) Setiap halaman cetakan kecuali sampul memuat kaki halaman: nomor SK, kode verifikasi, tanggal terbit dan sah, serta Halaman x dari y. 6) Siapa pun memindai QR di rapor kertas untuk mencocokkan nilai di halaman verifikasi. |
+| Alur alternatif | 2a) Data atau pengaturan berubah setelah terbit: panel menandai "berubah setelah terbit"; terbit ulang membuat kode baru, kode lama berstatus diganti, pengesahan diulang. 2b) Semester terkunci: hanya admin yang dapat menerbitkan. 2c) PIN salah: tidak ada yang terbit; salah lima kali mengunci PIN 15 menit. 3a) Nomor SK baru diisi sesudah terbit: nomor SK ikut terpasang saat disahkan. |
 | Pascakondisi | Rapor resmi dan status pengesahan serta tanda terima tersimpan; QR dapat diverifikasi publik |
 
 ### 3.7.3 Menutup semester
@@ -264,3 +266,13 @@ Diagram berikut memperlihatkan fungsi utama per kelompok aktor. Relasi «include
 | Alur utama | 1) Admin membuka wizard Tutup Semester. 2) Sistem memeriksa kelengkapan: catatan wali, mapel tanpa nilai, remedial terbuka, sesi jadwal, keputusan kenaikan. 3) Admin memilih semester berikutnya. 4) Sistem menyalin status rombel, pembagian mengajar, dan pola jadwal mingguan (melewati hari libur). 5) Pada pergantian tahun ajaran, keputusan kenaikan diterapkan (naik, tinggal, lulus) dengan pemetaan rombel bila perlu. 6) Semester lama dikunci menjadi hanya-baca. |
 | Alur alternatif | 2a) Ada kekurangan: admin dapat menunda atau melanjutkan dengan catatan. 6a) Perlu koreksi: admin membuka kunci di menu Semester. |
 | Pascakondisi | Semester baru aktif; rapor dan laporan semester lama tetap utuh melalui riwayat rombel |
+
+### 3.7.4 Menandatangani dokumen dengan PIN
+
+| Unsur | Uraian |
+|---|---|
+| Aktor | Kepala sekolah, guru (wali kelas), admin, publik |
+| Prasyarat | Penanda tangan sudah memilih bentuk tanda tangan (goresan di layar atau blok TTE) dan membuat PIN 6 angka yang dikonfirmasi kata sandi login |
+| Alur utama | 1) Penanda tangan menerbitkan atau mengesahkan dokumen (rapor, kenaikan kelas, surat keluar, Kalender Akademik) atau mengekspor laporan dan memilih Tandatangani dengan PIN. 2) Sistem memeriksa PIN sebelum mengubah data apa pun. 3) Sistem mencatat pengesahan: identitas, goresan, dan cap dibekukan, sidik SHA-256 isi dokumen, kode 10 karakter. 4) Dokumen dicetak dengan goresan atau blok TTE, cap sekolah untuk kepala sekolah, serta kode dan QR. 5) Siapa pun membuka /verifikasi/tte/{kode} untuk melihat penanda tangan, jabatan, waktu, dokumen, dan status sah atau dicabut. |
+| Alur alternatif | 1a) Penanda tangan memilih Tanpa tanda tangan saat ekspor: ruang tanda tangan dibiarkan kosong untuk tanda tangan basah. 2a) PIN salah lima kali: PIN terkunci 15 menit; admin atau kepala sekolah dapat mereset. 5a) Pengesahan dibatalkan: tanda tangan berstatus dicabut. |
+| Pascakondisi | Pengesahan tercatat dan dapat diverifikasi publik; mengganti goresan atau cap kemudian tidak mengubah dokumen yang sudah ditandatangani |

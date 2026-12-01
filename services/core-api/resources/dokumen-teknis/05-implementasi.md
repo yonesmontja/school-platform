@@ -65,7 +65,17 @@ Semua pemanggilan AI melewati service di server (misalnya `SoalAIService`, `Pera
 
 ### 5.3.7 Dokumen resmi dan verifikasi publik
 
-Rapor resmi, surat keluar, dan kartu pelajar memiliki kode verifikasi yang dicetak sebagai QR. Kode kartu pelajar diturunkan dengan HMAC sehingga tidak memerlukan kolom baru; rapor resmi menyimpan cuplikan nilai dan sidik isi sehingga perubahan setelah terbit terdeteksi. Halaman verifikasi publik hanya menampilkan data yang diperlukan untuk mencocokkan dokumen.
+Rapor resmi, surat keluar, dan kartu pelajar memiliki kode verifikasi yang dicetak sebagai QR. Kode kartu pelajar diturunkan dengan HMAC sehingga tidak memerlukan kolom baru; rapor resmi menyimpan cuplikan nilai, arsip isi rapor, dan sidik isi sehingga perubahan setelah terbit terdeteksi. Halaman verifikasi publik hanya menampilkan data yang diperlukan untuk mencocokkan dokumen.
+
+**Tanda tangan elektronik.** `TteService` memeriksa PIN (hash, penguncian 15 menit setelah lima kali salah) sebelum data diubah, lalu mencatat `tte_pengesahan` dengan identitas, berkas goresan, dan cap yang dibekukan (`capSaatIni`: hanya kepala sekolah, mengikuti sakelar dan sumber cap). Berkas goresan dan cap unggahan disimpan privat (`BerkasTtd`) dan hanya dimuat untuk cetakan staf; akun portal menerima ringkasan tanpa alamat berkas (`tanpaBerkas`) sehingga melihat blok berkode. Gambar cap unggahan diolah di peramban: latar terang dihapus menurut ambang yang dipilih, lalu dipotong persegi. Saat mengekspor laporan, penanda tangan yang berhak (kepala sekolah untuk kolom Mengetahui, guru untuk kolom atas namanya) ditawari menandatangani dengan PIN; sidik dihitung dari isi dokumen di peramban (`POST /tte/saya/ekspor`). Tanpa itu ruang tanda tangan dibiarkan kosong; laporan tidak lagi memuat gambar tanda tangan secara otomatis.
+
+**Kaki halaman rapor.** Saat dicetak, kaki dipasang di margin kertas dengan aturan `@page` (`counter(page)` dan `counter(pages)`), sehingga lembar luberan halaman Akademik ikut bernomor; sampul memakai *named page* tanpa kaki. Nomor SK kepala sekolah diambil dari pengaturan rapor semester dan dibekukan di `trans_rapor_terbit` saat terbit atau disahkan.
+
+**Sakelar NIP dan NISN.** Untuk sekolah swasta dan siswa yang belum memiliki NISN resmi, admin dapat mematikan pencetakan NIP dan NISN. NISN yang belum resmi tidak dikirim ke akun portal dari endpoint mana pun (aksesor model `Student`), tidak tampil di verifikasi publik, dan dikosongkan di rapor, buku induk, kartu, surat, kuitansi, serta ekspor; layar internal staf tetap menampilkannya dengan tanda belum resmi.
+
+### 5.3.10 Kalender Akademik sebagai sumber tunggal
+
+`KaldikService` menyusun draf Kalender Akademik per tahun ajaran dari semester dan hari libur yang ada, menghitung minggu dan hari efektif dengan aturan yang sama dengan Promes, dan mensimulasikan dampak setiap perubahan agenda tanpa menyimpan (minggu efektif sebelum dan sesudah, tanggal yang menjadi libur, data nilai atau presensi yang sudah ada). Penetapan oleh kepala sekolah membekukan versi beserta penetap, nomor SK, dan tanda tangan elektroniknya, lalu menyinkronkan tanggal semester, minggu tidak efektif, dan hari libur yang dipakai jadwal, presensi, nilai, jurnal, dan ujian. Versi yang ditetapkan dapat diekspor (PDF, XLSX, PNG), ditampilkan di portal, dan disalin ke tahun ajaran berikutnya.
 
 ### 5.3.8 Keamanan akses
 
@@ -110,11 +120,12 @@ Migrasi basis data dijalankan terpisah dan selalu didahului pencadangan yang dum
 | Perencanaan Ajar | Perangkat Ajar (CP, ATP, modul), Prota & Promes, Peta Tema, Pustaka Dokumen, Referensi Penilaian | `PerangkatAjarController`, `ModulAjarController`, `PerangkatAjarAIService`, Pustaka & Notebook |
 | Kegiatan Harian | Hari Ini, Jadwal, Input Nilai, Import Excel, Jurnal, Presensi | `NilaiController`, `JurnalAIService`, `RemedialService`, `JadwalController` |
 | Asesmen | Bank Soal, Paket Soal, Tes Online, Sesi Ujian CBT, Diagnostik, Portofolio | `BankSoalService`, `SoalAIService`, `PaketSoalService`, `UjianService`, `StatistikSoalService` |
-| Rapor & Kelas | Rapor, Catatan Wali, Proyek (kokurikuler), Kenaikan, Rekam Jejak, Pesan Orang Tua | Rapor resmi, `RiwayatRombel`, kenaikan, pesan |
+| Rapor & Kelas | Rapor (pengaturan semester, leger, rekap penilaian, arsip rapor final), Catatan Wali, Proyek (kokurikuler), Kenaikan, Rekam Jejak, IKTP & Ketuntasan, Pesan Orang Tua | `RaporTerbitController`, `PengaturanRaporService`, `RiwayatRombel`, `IktpService`, kenaikan, pesan |
+| Kalender Akademik | Kaldik per tahun ajaran (Tahun, Bulan, Daftar), simulasi dampak, penetapan, ekspor, portal | `KaldikController`, `KaldikService` |
 | Laporan | Laporan STNKM, Dasbor, Analitik Lintas Semester, Peringatan Dini, Pantauan Kenaikan, Pemakaian | `LaporanController`, `AnalitikLintasSemester`, `PeringatanDiniService`, `PantauanKenaikan` |
 | Media Belajar | Video Belajar, Studio Rakit Video, API Render | `NaskahVideo`, worker `video-render`, `AdeganApi`, `RuteLaut` |
 | Administrasi Sekolah | SPMB, Keuangan, Surat & Arsip, Inventaris, Operator | Controller administrasi dengan middleware `administrasi:KODE` |
-| Akun & Sistem | Akun Saya, Manajemen Pengguna, Pengaturan, Semester, Tutup Semester, Log Aktivitas, Panduan, Dokumentasi API, Dokumen Teknis | `KirimAksesController`, `AuditTrail`, `DokumentasiApiController`, `DokumenTeknisController` |
+| Akun & Sistem | Akun Saya, Tanda Tangan Digital, Manajemen Pengguna, Pengaturan (sakelar NIP & NISN), Semester, Tutup Semester, Log Aktivitas, Panduan, Dokumentasi API, Dokumen Teknis | `TteController`, `TteService`, `BerkasTtd`, `KirimAksesController`, `AuditTrail`, `DokumentasiApiController`, `DokumenTeknisController` |
 | Portal | Portal siswa/orang tua (ringkasan, capaian, tindak lanjut, jadwal, rapor, pesan, portofolio, tagihan, video) | Kontroler portal dengan pembatasan per anak |
 
 ## 5.5 Statistik Sistem

@@ -6,8 +6,8 @@
 2. **Model STNKM menyatukan akademik dan perilaku.** Nilai dan jurnal anekdotal diterjemahkan ke lima dimensi yang sama, sehingga perkembangan keterampilan, konsep, nalar, karakter, dan minat dapat dipantau berdampingan dan dibandingkan dari waktu ke waktu.
 3. **Arsitektur offline-first membuat sistem layak dipakai di kelas.** Antrean per akun, penyiapan halaman, dan deteksi bentrok memungkinkan guru mengisi nilai, jurnal, presensi, dan portofolio tanpa sinyal, tanpa kehilangan maupun menimpa data orang lain.
 4. **AI dimanfaatkan sebagai asisten yang akuntabel.** Draf perangkat ajar, soal, catatan, dan analisis disusun AI dari data agregat dan dokumen resmi, lalu diperiksa guru dan disetujui kepala sekolah. Data pribadi siswa tidak dikirim ke penyedia AI.
-5. **Kesinambungan dan akuntabilitas data terjaga.** Riwayat rombel per semester, kunci semester, jejak audit hanya-tambah, pencadangan terverifikasi, dan dokumen resmi yang dapat diverifikasi publik menjaga data dari kelas 1 hingga lulus.
-6. **Pengembangan iteratif dengan gerbang tes efektif.** Sebanyak 27 fase dikembangkan dengan tes otomatis yang wajib lulus sebelum setiap rilis, dan uji coba lapangan mencapai 17 dari 21 tugas mandiri tanpa temuan kritis.
+5. **Kesinambungan dan akuntabilitas data terjaga.** Riwayat rombel per semester, kunci semester, jejak audit hanya-tambah, pencadangan terverifikasi, dan dokumen resmi yang dapat diverifikasi publik menjaga data dari kelas 1 hingga lulus. Pengesahan elektronik ber-PIN dengan identitas, goresan, dan cap yang dibekukan membuat setiap tanda tangan dapat ditelusuri tanpa unggah gambar tanda tangan.
+6. **Pengembangan iteratif dengan gerbang tes efektif.** Sebanyak 31 fase dikembangkan dengan tes otomatis yang wajib lulus sebelum setiap rilis, dan uji coba lapangan mencapai 17 dari 21 tugas mandiri tanpa temuan kritis.
 
 ## 7.2 Keterbatasan
 
@@ -20,6 +20,9 @@
 | Pembayaran daring belum terhubung | Pembayaran dicatat manual dengan tujuan bayar | Gateway QRIS/VA belum dipilih |
 | Mutu AI bergantung penyedia | Hasil dapat berbeda antar penyedia | Persetujuan manusia, cadangan heuristik, rujukan pustaka |
 | Uji lapangan berskala kecil | Generalisasi ke sekolah lain terbatas | Dasbor pemakaian memantau adopsi secara berkelanjutan |
+| Tanda tangan elektronik tidak tersertifikasi | Sah menurut UU ITE dan PP 71/2019, tetapi kekuatan pembuktiannya di bawah TTE tersertifikasi | PIN pribadi, pengesahan berkode, verifikasi publik, pencabutan tercatat |
+| Nomor halaman rapor bergantung peramban | Kaki halaman tercetak tanpa nomor di Firefox dan Safari | Chrome dan Edge memasang "Halaman x dari y" di margin kertas |
+| NISN belum resmi | NISN tidak dapat dicetak di dokumen | Sakelar NISN mati sampai NISN resmi diisi |
 
 ## 7.3 Saran Pengembangan
 
@@ -28,7 +31,8 @@
 3. **Integrasi tes pihak ketiga** (QTI, API/webhook, LTI 1.3) agar nilai dari platform ujian luar masuk ke Input Nilai per TP.
 4. **Multi-sekolah dan penyimpanan objek** (R2/S3) bila sistem dipakai lebih dari satu sekolah.
 5. **Gateway pembayaran** QRIS/VA untuk keuangan sekolah.
-6. **Penelitian lanjutan** tentang validitas model STNKM: korelasi skor jurnal dengan capaian akademik, konsistensi antar-penilai, dan dampaknya terhadap ketuntasan siswa dalam beberapa tahun ajaran.
+6. **Tanda tangan elektronik tersertifikasi** melalui penyelenggara sertifikasi elektronik (misalnya BSrE) bila dokumen sekolah perlu kekuatan pembuktian lebih tinggi.
+7. **Penelitian lanjutan** tentang validitas model STNKM: korelasi skor jurnal dengan capaian akademik, konsistensi antar-penilai, dan dampaknya terhadap ketuntasan siswa dalam beberapa tahun ajaran.
 
 ## 7.4 Daftar Pustaka
 

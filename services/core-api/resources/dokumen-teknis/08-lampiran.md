@@ -42,7 +42,11 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | 24 | CBT & variasi soal | Sesi ujian, token, pengawas, stimulus AKM, varian soal AI | Selesai |
 | 25 | Integrasi tes pihak ketiga | QTI, webhook, LTI 1.3 | Belum mulai |
 | 26 | Administrasi sekolah | Operator, SPMB, keuangan, surat & arsip ber-QR, inventaris | Selesai (pembayaran daring belum) |
-| 27 | Penyempurnaan dari pemakaian | Prota/Promes, Peta Tema, pembinaan presensi, peta kerja, peringatan dini, Ctrl+K, kartu QR, pesan orang tua, pergantian semester & kenaikan, analitik lintas semester, rapor terverifikasi, e-portofolio, offline tahap 2, pindah lembar nilai, Laporan STNKM bersumber ganda, kirim akses WhatsApp | Selesai |
+| 27 | Penyempurnaan dari pemakaian | Prota/Promes, Peta Tema, pembinaan presensi, peta kerja, peringatan dini, Ctrl+K, kartu QR, pesan orang tua, pergantian semester & kenaikan, analitik lintas semester, rapor terverifikasi, e-portofolio, offline tahap 2, pindah lembar nilai, Laporan STNKM bersumber ganda, kirim akses WhatsApp, tanda tangan privat & verifikasi rapor bertingkat, sakelar NIP, leger kelas, STNKM per IKTP, pengaturan rapor semester & arsip rapor final, ringkasan penilaian di Materi, rekap penilaian kelas, halaman IKTP & Ketuntasan | Selesai |
+| 28 | Kalender Akademik | Kaldik sumber tunggal, tampilan Tahun/Bulan dengan seret-ubah dan simulasi dampak, penetapan bernomor SK, ekspor PDF/XLSX/PNG, portal & notifikasi, salin ke tahun berikutnya | Selesai (30 Nov 2026) |
+| 29 | Tanda Tangan Digital | Goresan atau blok TTE per orang, PIN 6 angka, pengesahan berkode untuk rapor, kenaikan, surat, Kaldik, dan ekspor laporan; cap sekolah otomatis atau unggahan dengan sakelar | Selesai (1 Des 2026) |
+| 30 | Sakelar NISN | NISN belum resmi tidak dicetak di dokumen dan tidak dikirim ke portal sampai admin menyalakannya | Selesai (1 Des 2026) |
+| 31 | Kaki halaman rapor | Nomor SK kepala sekolah, kode verifikasi, tanggal terbit/sah, Halaman x dari y di setiap halaman kecuali sampul | Selesai (1 Des 2026) |
 
 ## Lampiran D. Glosarium
 
@@ -51,22 +55,26 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | ATP | Alur Tujuan Pembelajaran: urutan TP dalam satu fase/semester |
 | Audit trail | Catatan tindakan pengguna dan perubahan data yang tidak dapat diubah |
 | CBT | *Computer Based Test*: ujian berbasis komputer/HP dengan sesi, token, dan pengawas |
+| Cap sekolah | Stempel pada tanda tangan elektronik kepala sekolah, dibuat dari logo atau diunggah dari cap basah |
 | CP | Capaian Pembelajaran per mata pelajaran, fase, dan elemen |
 | Diagram use case | Gambar yang menunjukkan siapa (aktor) memakai fungsi apa dari sistem |
 | Diagram urutan | Gambar urutan pesan antarbagian sistem dalam satu proses |
 | ERD | *Entity Relationship Diagram*: gambar tabel data dan hubungannya |
 | Fase A/B/C | Pembagian jenjang SD: kelas 1–2, 3–4, 5–6 |
 | IKTP | Indikator Ketercapaian Tujuan Pembelajaran |
+| Kaldik | Kalender Akademik: tanggal semester, libur, kegiatan, dan minggu efektif satu tahun ajaran |
 | KKM | Kriteria Ketuntasan Minimal per mata pelajaran |
 | KKTP | Kriteria Ketercapaian Tujuan Pembelajaran; di SAPrapor pita predikat Cukup/Baik/Sangat Baik |
 | Middleware | Lapisan pemeriksa di server yang dijalankan sebelum permintaan diproses (login, peran, batas laju) |
 | Offline-first | Data disimpan dulu di perangkat lalu disinkronkan saat koneksi tersedia |
+| PIN tanda tangan | Enam angka rahasia milik penanda tangan untuk mengonfirmasi setiap tanda tangan elektronik |
 | PWA | *Progressive Web App*: situs yang dapat dipasang seperti aplikasi |
 | RPM | Perencanaan Pembelajaran Mendalam, format modul ajar 2025 |
 | Sanctum | Mekanisme token login Laravel |
 | STNKM | Skill, Teori, Nalar, Karakter, Minat: lima dimensi perkembangan siswa |
 | TP | Tujuan Pembelajaran; di SAPrapor disimpan sebagai Materi |
-| TTE | Tanda tangan elektronik |
+| SK | Surat Keputusan kepala sekolah; nomornya dicetak di kaki halaman rapor dan pada penetapan Kaldik |
+| TTE | Tanda tangan elektronik; di SAPrapor tidak tersertifikasi, dikonfirmasi PIN, dan dapat diverifikasi lewat kode |
 | TWA | *Trusted Web Activity*: aplikasi Android yang membuka situs web layar penuh |
 
 ## Lampiran E. Cara Memperbarui Dokumen Ini
