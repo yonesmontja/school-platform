@@ -31,6 +31,8 @@ Artisan::command('jadwal:status-otomatis', function () {
     if ($n) $this->info("{$n} status sesi diperbarui.");
 })->purpose('Selaraskan status sesi jadwal dengan waktu sekarang');
 Schedule::command('jadwal:status-otomatis')->everyMinute()->withoutOverlapping();
+// Gladi Tutup Semester yang diantrekan dari aplikasi (cadangan bila proses latar belakang tidak sempat berjalan)
+Schedule::command('semester:gladi-antrean')->everyMinute()->withoutOverlapping(40)->runInBackground();
 
 // Pemantau uptime (Fase 11): situs publik diperiksa tiap 5 menit; WA ke admin bila mati > ± 10 menit dan saat pulih
 Schedule::command('situs:pantau')->everyFiveMinutes()->withoutOverlapping();

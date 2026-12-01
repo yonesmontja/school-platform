@@ -202,6 +202,11 @@ class TutupSemesterController extends Controller
         $sesi = TransJadwal::where('id_periode', $p->id_periode)->where('status_sesi', 'Menunggu')->where('selesai', '<', now())->count();
         if ($sesi) $item[] = ['jenis' => 'jadwal', 'tingkat' => 'info', 'judul' => "{$sesi} sesi jadwal yang sudah lewat belum ditandai Selesai/Batal", 'href' => '/dashboard/jadwal'];
 
+        // Gladi pada salinan data: dianjurkan ada yang lulus dalam 7 hari terakhir (peringatan, tidak melarang)
+        if (!\App\Models\GladiSemester::where('id_periode_asal', $p->id_periode)->where('status', 'LULUS')->where('selesai_pada', '>=', now()->subDays(7))->exists()) {
+            $item[] = ['jenis' => 'gladi', 'tingkat' => 'peringatan', 'judul' => 'Belum ada gladi Tutup Semester yang lulus dalam 7 hari terakhir', 'href' => '/dashboard/gladi-semester'];
+        }
+
         return $item;
     }
 

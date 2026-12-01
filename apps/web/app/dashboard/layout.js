@@ -108,6 +108,7 @@ const MENU_GROUPS = [
     id: "referensi", label: "Referensi", icon: "bi-sliders2",
     items: [
       { href: "/dashboard/master-periode", label: "Semester", icon: "bi-calendar-week", peran: PENGELOLA },
+      { href: "/dashboard/gladi-semester", label: "Gladi Tutup Semester", icon: "bi-clipboard2-check", peran: ["admin", "kepsek"] },
       { href: "/dashboard/hari-libur", label: "Hari Libur", icon: "bi-calendar-x" },
       { href: "/dashboard/master-kategori", label: "High Level", icon: "bi-tags" },
       { href: "/dashboard/master-mbk", label: "Aktivitas", icon: "bi-list-check" },

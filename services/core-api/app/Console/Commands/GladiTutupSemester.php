@@ -19,20 +19,27 @@ use Illuminate\Support\Facades\DB;
  * lalu periksa hasilnya: periode, rombel & wali, pengampu, jadwal, data semester lama utuh & terkunci,
  * dan halaman penting tetap terbuka untuk tiap peran.
  *
- * Hanya mau berjalan bila nama database berakhiran "_gladi". Dipanggil oleh infra/gladi-tutup-semester.sh,
- * yang membuat salinan dari dump terbaru lalu menghapusnya kembali.
+ * Hanya mau berjalan bila nama database berakhiran "_gladi". Dipanggil oleh menu Gladi Tutup Semester (perintah
+ * semester:gladi-antrean, yang membuat salinan lalu menghapusnya) atau infra/gladi-tutup-semester.sh. Dengan --keluaran,
+ * setiap pemeriksaan (bagian, status, pesan, rincian, tautan) dan potret angka ditulis sebagai JSON.
  */
 class GladiTutupSemester extends Command
 {
     protected $signature = 'semester:gladi
         {--tanggal-mulai= : Tanggal mulai semester tujuan (Y-m-d); kosong = tanggal di data/perkiraan}
         {--tanggal-selesai= : Tanggal selesai semester tujuan (Y-m-d)}
-        {--tanpa-jadwal : Jangan salin pola jadwal mingguan}';
+        {--tanpa-jadwal : Jangan salin pola jadwal mingguan}
+        {--keluaran= : Tulis hasil terstruktur (JSON) ke berkas ini}';
 
     protected $description = 'Gladi Tutup Semester pada salinan database (nama database harus berakhiran _gladi)';
 
     private array $token = [];
     private array $masalah = [];
+    private string $bagian = 'Persiapan';
+    private array $hasil = [];
+    private array $potret = ['sebelum' => [], 'sesudah' => []];
+    private array $tujuan = [];
+    private ?array $ringkasanTutup = null;
 
     public function handle(): int
     {
@@ -49,7 +56,8 @@ class GladiTutupSemester extends Command
         $lama = MasterPeriode::where('status_aktif', 'AKTIF')->first();
         if (! $admin || ! $lama) {
             $this->error('Butuh akun admin dan semester aktif.');
-            return self::FAILURE;
+            $this->cek(false, 'Butuh akun admin dan semester aktif untuk menjalankan gladi.');
+            return $this->selesai();
         }
         $this->line("Semester aktif: {$lama->tahun_ajaran} {$lama->semester} ({$lama->id_periode})");
 
@@ -57,26 +65,40 @@ class GladiTutupSemester extends Command
         $this->judul('Daftar periksa (seperti di layar wizard)');
         [$s, $periksa] = $this->panggil($admin, 'GET', '/semester/tutup');
         $this->cek($s === 200, "daftar periksa terbuka ({$s})");
-        foreach ($periksa['periksa'] ?? [] as $i) {
+        foreach (array_filter($periksa['periksa'] ?? [], fn ($i) => ($i['jenis'] ?? null) !== 'gladi') as $i) {
             $this->line("   - [{$i['tingkat']}] {$i['judul']}" . (isset($i['rincian']) ? " ({$i['rincian']})" : ''));
+            $this->catat($i['tingkat'] === 'peringatan' ? 'PERHATIAN' : 'INFO', $i['judul'], isset($i['rincian']) ? ['keterangan' => $i['rincian'], 'jenis' => $i['jenis'] ?? null] : ['jenis' => $i['jenis'] ?? null], $i['href'] ?? null);
         }
-        if (empty($periksa['periksa'])) $this->line('   (tidak ada catatan)');
+        if (empty($periksa['periksa'])) { $this->line('   (tidak ada catatan)'); $this->catat('OK', 'Daftar periksa wizard tidak mencatat kekurangan'); }
         $this->line('   Akan disalin: ' . json_encode($periksa['salin'] ?? null));
+        $this->catat('INFO', 'Data yang akan disalin ke semester berikutnya', $periksa['salin'] ?? null);
 
         $kelas = Classes::aktifSemester($lama->id_periode)->orderBy('nama_kelas')->get();
         $anggotaLama = $kelas->mapWithKeys(fn ($k) => [$k->id_kelas => $this->anggota($k->id_kelas, $lama->id_periode)]);
         $raporLama = [];
         foreach ($kelas as $k) {
             [$s, $r] = $this->panggil($admin, 'GET', "/rapor/data?id_kelas={$k->id_kelas}&id_periode={$lama->id_periode}");
-            $raporLama[$k->id_kelas] = [$s, $this->sidik($r)];
+            $raporLama[$k->id_kelas] = [$s, $this->sidik($r), $this->bersih($r)];
         }
         $nilaiLama = DB::table('trans_nilai')->where('id_periode', $lama->id_periode)->count();
         $pengampuLama = $this->pengampu($lama->id_periode);
         $waliLama = Classes::pluck('wali_kelas', 'id_kelas')->all();
         $contohNilai = DB::table('trans_nilai')->where('id_periode', $lama->id_periode)->first();
+        $guruNama = DB::table('teachers')->pluck('nama_guru', 'id_guru');
+        $this->potret['sebelum'] = [
+            'semester' => "{$lama->tahun_ajaran} {$lama->semester}", 'id_periode' => $lama->id_periode,
+            'kelas' => $kelas->map(fn ($k) => ['id_kelas' => $k->id_kelas, 'nama_kelas' => $k->nama_kelas, 'siswa' => count($anggotaLama[$k->id_kelas]), 'wali' => $guruNama[$k->wali_kelas] ?? null])->values()->all(),
+            'siswa' => array_sum(array_map('count', $anggotaLama->all())),
+            'nilai' => $nilaiLama, 'pengampu' => count($pengampuLama),
+            'rapor_terbit' => DB::table('trans_rapor_terbit')->where('id_periode', $lama->id_periode)->where('status', 'BERLAKU')->count(),
+            'rapor_disahkan' => DB::table('trans_rapor_terbit')->where('id_periode', $lama->id_periode)->where('status', 'BERLAKU')->whereNotNull('disahkan_pada')->count(),
+            'catatan_wali' => DB::table('trans_catatan_wali')->where('id_periode', $lama->id_periode)->count(),
+            'sesi_jadwal' => DB::table('trans_jadwal')->where('id_periode', $lama->id_periode)->count(),
+        ];
 
         // ===== TUTUP SEMESTER =====
         $usulan = $periksa['usulan'] ?? [];
+        $this->tujuan = ['id_periode' => $usulan['id_periode'] ?? null, 'label' => trim(($usulan['tahun_ajaran'] ?? '') . ' ' . ($usulan['semester'] ?? '')) ?: null];
         $denganJadwal = ! $this->option('tanpa-jadwal');
         $this->judul('Menjalankan Tutup Semester (opsi bawaan' . ($denganJadwal ? ' + salin jadwal' : '') . ')');
         $mulai = microtime(true);
@@ -90,7 +112,8 @@ class GladiTutupSemester extends Command
         $this->cek($s === 200, "Tutup Semester berhasil ({$s}) dalam " . round(microtime(true) - $mulai, 1) . ' detik');
         $this->line('   ' . ($hasil['message'] ?? json_encode($hasil)));
         $this->line('   Ringkasan: ' . json_encode($hasil['ringkasan'] ?? null));
-        if ($s !== 200) return $this->selesai();
+        $this->ringkasanTutup = $hasil['ringkasan'] ?? null;
+        if ($s !== 200) { $this->catat('INFO', 'Pesan dari wizard Tutup Semester', ['pesan' => $hasil['message'] ?? null, 'galat' => $hasil['errors'] ?? null]); return $this->selesai(); }
 
         // ===== SESUDAH =====
         $lama->refresh();
@@ -104,7 +127,8 @@ class GladiTutupSemester extends Command
         [$awal, $akhir] = $baru->rentang();
         $this->line("   Rentang semester baru: {$awal->toDateString()} s.d. {$akhir->toDateString()}"
             . ($baru->tanggal_mulai ? '' : ' (PERKIRAAN: tanggal belum diisi di menu Periode)'));
-        if (! $baru->tanggal_mulai) $this->peringatan('Tanggal semester baru belum diisi; isi di menu Periode atau di wizard sebelum menutup sungguhan.');
+        $this->catat('INFO', "Rentang semester baru {$awal->toDateString()} s.d. {$akhir->toDateString()}" . ($baru->tanggal_mulai ? '' : ' (perkiraan)'));
+        if (! $baru->tanggal_mulai) $this->peringatan('Tanggal semester baru belum diisi; isi di menu Periode atau di wizard sebelum menutup sungguhan.', null, '/dashboard/master-periode');
 
         $this->judul('Rombel, wali, pengampu');
         $kelasBaru = Classes::aktifSemester($baru->id_periode)->orderBy('nama_kelas')->get();
@@ -126,24 +150,44 @@ class GladiTutupSemester extends Command
             $this->cek($this->pengampu($baru->id_periode) === $pengampuLama, 'pembagian mengajar disalin sama (' . count($pengampuLama) . ' baris)');
         }
         $this->line('   Pengampu semester lama dibekukan: ' . DB::table('pengampu_mapel')->where('id_periode', $lama->id_periode)->count() . ' pasangan kelas×mapel');
+        $this->catat('INFO', 'Pengampu semester lama dibekukan: ' . DB::table('pengampu_mapel')->where('id_periode', $lama->id_periode)->count() . ' pasangan kelas × mapel');
 
         $this->judul('Jadwal semester baru');
-        $sesi = DB::table('trans_jadwal')->where('id_periode', $baru->id_periode)->get(['mulai', 'id_kelas']);
+        $sesi = DB::table('trans_jadwal')->where('id_periode', $baru->id_periode)->get(['mulai', 'id_kelas', 'id_mapel']);
+        $namaMapel = DB::table('subjects')->pluck('nama_mapel', 'id_mapel');
         $this->line("   {$sesi->count()} sesi dibuat" . ($sesi->count() ? ' (' . $sesi->min('mulai') . ' s.d. ' . $sesi->max('mulai') . ')' : ''));
+        $this->catat('INFO', "{$sesi->count()} sesi jadwal dibuat untuk semester baru" . ($sesi->count() ? ' (' . substr($sesi->min('mulai'), 0, 10) . ' s.d. ' . substr($sesi->max('mulai'), 0, 10) . ')' : ''));
         if (! $sesi->count() && ($periksa['salin']['jadwal_seri'] ?? 0) === 0 && $denganJadwal) {
-            $this->peringatan('Semester lama tidak punya pola jadwal berulang untuk disalin; buat jadwal semester baru lewat Peta Tema → Buat Jadwal atau menu Jadwal.');
+            $this->peringatan('Semester lama tidak punya pola jadwal berulang untuk disalin; buat jadwal semester baru lewat Peta Tema → Buat Jadwal atau menu Jadwal.', null, '/dashboard/jadwal');
         }
+        $this->potret['sesudah'] = [
+            'semester' => "{$baru->tahun_ajaran} {$baru->semester}", 'id_periode' => $baru->id_periode,
+            'rentang' => [$awal->toDateString(), $akhir->toDateString()], 'tanggal_perkiraan' => ! $baru->tanggal_mulai,
+            'kelas' => $kelasBaru->count(), 'pengampu' => DB::table('pengampu_mapel')->where('id_periode', $baru->id_periode)->count(),
+            'sesi_jadwal' => $sesi->count(), 'sesi_awal' => $sesi->count() ? substr($sesi->min('mulai'), 0, 10) : null, 'sesi_akhir' => $sesi->count() ? substr($sesi->max('mulai'), 0, 10) : null,
+            'siswa' => $kelasBaru->sum(fn ($k) => count($this->anggota($k->id_kelas, $baru->id_periode))),
+        ];
         $tgl = fn ($j) => Carbon::parse($j->mulai);
         $this->cek($sesi->filter(fn ($j) => HariLibur::namaPada($tgl($j)))->isEmpty(), 'tidak ada sesi di hari libur');
         $this->cek($sesi->filter(fn ($j) => $tgl($j)->isWeekend())->isEmpty(), 'tidak ada sesi Sabtu/Minggu');
         $this->cek($sesi->filter(fn ($j) => $tgl($j)->lt($awal) || $tgl($j)->gt($akhir))->isEmpty(), 'semua sesi di dalam rentang semester baru');
-        $this->cek($sesi->groupBy(fn ($j) => $j->id_kelas . '|' . $j->mulai)->filter(fn ($g) => $g->count() > 1)->isEmpty(), 'tidak ada dua sesi kelas yang sama pada jam yang sama');
+        // Mapel agama paralel (Kristen, Katolik, ... pada jam yang sama untuk siswa berbeda agama) bukan bentrok
+        $bentrok = $sesi->groupBy(fn ($j) => $j->id_kelas . '|' . $j->mulai)->filter(function ($g) use ($namaMapel) {
+            $agama = $g->filter(fn ($j) => preg_match('/agama/i', (string) ($namaMapel[$j->id_mapel] ?? '')));
+            $mapelKembar = $g->whereNotNull('id_mapel')->groupBy('id_mapel')->filter(fn ($x) => $x->count() > 1)->isNotEmpty();
+            return $mapelKembar || ($g->count() - $agama->count() + ($agama->isNotEmpty() ? 1 : 0)) > 1;
+        });
+        $this->cek($bentrok->isEmpty(), 'tidak ada dua sesi kelas yang sama pada jam yang sama (mapel agama paralel diperbolehkan)',
+            $bentrok->isEmpty() ? null : ['bentrok' => $bentrok->take(15)->map(fn ($g) => ['kelas' => $g->first()->id_kelas, 'mulai' => $g->first()->mulai,
+                'mapel' => $g->map(fn ($j) => $namaMapel[$j->id_mapel] ?? ($j->id_mapel ?: 'tanpa mapel'))->values()->all()])->values()->all(), 'jumlah' => $bentrok->count()], '/dashboard/jadwal');
 
         $this->judul('Data semester lama utuh & terkunci');
         $this->cek(DB::table('trans_nilai')->where('id_periode', $lama->id_periode)->count() === $nilaiLama, "nilai semester lama tetap {$nilaiLama} baris");
         foreach ($kelas as $k) {
             [$s, $r] = $this->panggil($admin, 'GET', "/rapor/data?id_kelas={$k->id_kelas}&id_periode={$lama->id_periode}");
-            $this->cek($s === $raporLama[$k->id_kelas][0] && $this->sidik($r) === $raporLama[$k->id_kelas][1], "{$k->nama_kelas}: data rapor sama persis seperti sebelum ditutup ({$s})");
+            $sama = $s === $raporLama[$k->id_kelas][0] && $this->sidik($r) === $raporLama[$k->id_kelas][1];
+            $this->cek($sama, "{$k->nama_kelas}: data rapor sama persis seperti sebelum ditutup ({$s})",
+                $sama ? null : ['bagian_berubah' => $this->beda($raporLama[$k->id_kelas][2], $this->bersih($r))]);
         }
         if ($contohNilai) {
             // Guru pengampu mapel itu di semester lama, agar yang diuji memang kunci semester (bukan hak akses mapel)
@@ -179,7 +223,7 @@ class GladiTutupSemester extends Command
                 // 403/422 = memang bukan haknya atau parameter tidak berlaku untuk peran itu; yang dicari galat server & rusak
                 if ($s >= 500 || ($s >= 400 && ! in_array($s, [403, 422], true))) $gagal[] = "{$uri} → {$s} " . substr(json_encode($r['message'] ?? $r), 0, 160);
             }
-            $this->cek(! $gagal, "{$u->role} {$u->name}: " . count($daftar) . ' halaman tanpa galat' . ($gagal ? "\n        " . implode("\n        ", $gagal) : ''));
+            $this->cek(! $gagal, "{$u->role} {$u->name}: " . count($daftar) . ' halaman tanpa galat' . ($gagal ? "\n        " . implode("\n        ", $gagal) : ''), $gagal ? ['halaman_galat' => $gagal] : null);
         }
         $siswa1 = $anggotaLama->flatten()->first();
         if ($siswa1) {
@@ -220,40 +264,72 @@ class GladiTutupSemester extends Command
             ->get(['id_kelas', 'id_mapel', 'id_guru'])->map(fn ($r) => "{$r->id_kelas}|{$r->id_mapel}|{$r->id_guru}")->all();
     }
 
-    /** Sidik jari isi rapor tanpa bidang yang wajar berubah saat semester dikunci (status, waktu, tautan bertanda tangan). */
+    /**
+     * Isi rapor tanpa bidang yang wajar berubah saat semester dikunci: status, waktu, tautan bertanda tangan, serta
+     * arsip rapor final & keterangan "tertutup" yang memang baru muncul setelah pengaturan semester tetap.
+     */
+    private function bersih($v)
+    {
+        if (! is_array($v)) return $v;
+        $o = [];
+        foreach ($v as $k => $x) {
+            if (is_string($k) && preg_match('/terkunci|dikunci_pada|status_aktif|updated_at|created_at|url|_pada$|waktu|token|kode|^arsip$|tertutup|batas_ubah/', $k)) continue;
+            $o[$k] = $this->bersih($x);
+        }
+        return $o;
+    }
+
     private function sidik($v): string
     {
-        $bersih = function ($v) use (&$bersih) {
-            if (! is_array($v)) return $v;
-            $o = [];
-            foreach ($v as $k => $x) {
-                if (is_string($k) && preg_match('/terkunci|dikunci_pada|status_aktif|updated_at|created_at|url|_pada$|waktu|token|kode/', $k)) continue;
-                $o[$k] = $bersih($x);
-            }
-            return $o;
-        };
-        return md5(json_encode($bersih($v)));
+        return md5(json_encode($this->bersih($v)));
+    }
+
+    /** Jalur kunci yang isinya berbeda (paling banyak 12), untuk rincian temuan. */
+    private function beda($a, $b, string $jalur = ''): array
+    {
+        if (! is_array($a) || ! is_array($b)) return $a === $b ? [] : [$jalur ?: '(akar)'];
+        $hasil = [];
+        foreach (array_unique(array_merge(array_keys($a), array_keys($b))) as $k) {
+            $j = $jalur === '' ? (string) $k : "{$jalur}.{$k}";
+            if (! array_key_exists($k, $a) || ! array_key_exists($k, $b)) { $hasil[] = $j; continue; }
+            if (json_encode($a[$k]) !== json_encode($b[$k])) $hasil = array_merge($hasil, is_array($a[$k]) && is_array($b[$k]) && substr_count($j, '.') < 3 ? $this->beda($a[$k], $b[$k], $j) : [$j]);
+            if (count($hasil) >= 12) break;
+        }
+        return array_slice($hasil, 0, 12);
     }
 
     private function judul(string $t): void
     {
         $this->newLine();
         $this->line("== {$t}");
+        $this->bagian = $t;
     }
 
-    private function cek(bool $ok, string $pesan): void
+    /** Catat satu hasil terstruktur untuk --keluaran (bagian = judul terakhir). */
+    private function catat(string $status, string $pesan, ?array $rincian = null, ?string $href = null): void
+    {
+        $this->hasil[] = ['bagian' => $this->bagian, 'status' => $status, 'pesan' => preg_replace('/\s+/', ' ', strtok($pesan, "\n")), 'rincian' => $rincian ?: null, 'href' => $href];
+    }
+
+    private function cek(bool $ok, string $pesan, ?array $rincian = null, ?string $href = null): void
     {
         $this->line(($ok ? '  <info>OK</info>    ' : '  <error>GAGAL</error> ') . $pesan);
         if (! $ok) $this->masalah[] = $pesan;
+        $this->catat($ok ? 'OK' : 'GAGAL', $pesan, $rincian, $href);
     }
 
-    private function peringatan(string $pesan): void
+    private function peringatan(string $pesan, ?array $rincian = null, ?string $href = null): void
     {
         $this->line("  <comment>PERHATIAN</comment> {$pesan}");
+        $this->catat('PERHATIAN', $pesan, $rincian, $href);
     }
 
     private function selesai(): int
     {
+        if ($f = $this->option('keluaran')) {
+            file_put_contents($f, json_encode(['lulus' => ! $this->masalah, 'hasil' => $this->hasil, 'potret' => $this->potret,
+                'tujuan' => $this->tujuan, 'ringkasan_tutup' => $this->ringkasanTutup], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        }
         $this->newLine();
         if (! $this->masalah) {
             $this->info('== HASIL: semua pemeriksaan lulus. Tutup Semester aman dijalankan di data asli.');

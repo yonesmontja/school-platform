@@ -74,6 +74,7 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/master-periode", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/pengampu", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/tutup-semester", peran: ["admin"] },
+  { awalan: "/dashboard/gladi-semester", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/pemetaan-rombel", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/kenaikan", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/pantauan-kenaikan", peran: ["admin", "kepsek", "guru"] },

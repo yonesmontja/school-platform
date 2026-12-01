@@ -386,6 +386,15 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/{id}/selesai', [UjianController::class, 'selesai']);
     });
 
+    // Gladi Tutup Semester pada salinan data (admin & kepala sekolah); berita acara disahkan kepala sekolah
+    Route::middleware('role:admin,kepsek')->prefix('gladi-semester')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\GladiSemesterController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Api\GladiSemesterController::class, 'store'])->middleware('throttle:6,1');
+        Route::get('/{id}', [\App\Http\Controllers\Api\GladiSemesterController::class, 'show'])->whereNumber('id');
+        Route::patch('/{id}/item/{item}', [\App\Http\Controllers\Api\GladiSemesterController::class, 'tindakLanjut'])->whereNumber(['id', 'item']);
+        Route::post('/{id}/sahkan', [\App\Http\Controllers\Api\GladiSemesterController::class, 'sahkan'])->whereNumber('id')->middleware('throttle:10,1');
+    });
+
     // ===== KHUSUS ADMIN: master data inti, pengaturan sistem, akun pengguna =====
     Route::middleware('role:admin')->group(function () {
         Route::post('/settings', [SchoolSettingController::class, 'update']);
