@@ -80,7 +80,7 @@ Tahapan tersebut dijalankan berulang dalam 35 fase (riwayat lengkap di Lampiran 
 3. **Kesiapan produksi dan uji lapangan (fase 11–15):** mode produksi, cadangan, batas laju, uji coba pengguna, panduan, tampilan, offline.
 4. **Perluasan pembelajaran (fase 16–24):** bank soal dan tes online, perangkat ajar AI, video belajar, kalender, Android, notebook AI, CBT.
 5. **Administrasi dan penyempurnaan (fase 26–27):** SPMB, keuangan, surat, inventaris, serta perbaikan dari pemakaian nyata seperti pergantian semester, kenaikan kelas, e-portofolio, dan rapor terverifikasi.
-6. **Legalitas dokumen dan kesiapan semester (fase 28–34):** Kalender Akademik yang ditetapkan kepala sekolah, tanda tangan digital ber-PIN dengan cap sekolah, sakelar NISN untuk nomor yang belum resmi, kaki halaman rapor bernomor SK, muatan lokal di rapor, riwayat cetak rapor per siswa, dan gladi Tutup Semester dari aplikasi; fase 35 menambahkan penilaian karya berbantuan AI dengan rubrik STNKM serta lembar jawaban bulatan (LJK) yang dipindai kamera HP.
+6. **Legalitas dokumen dan kesiapan semester (fase 28–34):** Kalender Akademik yang ditetapkan kepala sekolah, tanda tangan digital ber-PIN dengan cap sekolah, sakelar NISN untuk nomor yang belum resmi, kaki halaman rapor bernomor SK, muatan lokal di rapor, riwayat cetak rapor per siswa, dan gladi Tutup Semester dari aplikasi; fase 35 menambahkan penilaian karya berbantuan AI dengan rubrik STNKM lembar jawaban bulatan (LJK) yang dipindai kamera HP, serta kartu jawaban kelas (mirip Plickers) yang dibaca sekaligus untuk satu kelas.
 
 ## 1.7 Sistematika Dokumen
 
