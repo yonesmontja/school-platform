@@ -627,6 +627,23 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "penilaian-karya", kelompok: "guru", judul: "Penilaian karya dengan AI dan rubrik STNKM", icon: "bi-camera",
+    href: "/dashboard/penilaian-karya", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Buka Asesmen → Penilaian Karya (AI), tekan Penilaian baru, lalu isi judul tugas, kelas, mapel, materi (TP), jenis penilaian, dan tanggal.",
+      "Tekan Rubrik baru: pilih jenis karya, tulis deskripsi tugas, lalu Buat rubrik dengan AI. AI menyusun kriteria umum (lima dimensi S-T-N-K-M) dan kriteria spesifik dari TP dan IKTP materi, masing-masing 4 level berdeskriptor. Sunting bila perlu, lalu Simpan rubrik. Rubrik tersimpan bisa dipakai lagi lewat Pakai rubrik tersimpan.",
+      "Di baris tiap siswa tekan Foto: di HP kamera langsung terbuka; di komputer pilih berkas. Satu siswa boleh sampai 4 foto (tulisan, gambar, prakarya, atau lembar jawaban uraian).",
+      "Tekan Baca AI (atau Baca semua dengan AI). AI mengusulkan level setiap kriteria beserta alasannya, menyalin tulisan siswa, dan menulis umpan balik. Foto dikirim tanpa nama siswa.",
+      "Tekan Periksa: ubah level yang kurang tepat, perbaiki umpan balik, lalu Setujui. Nilai = jumlah level / (4 × banyak kriteria) × 100; poin S-T-N-K-M = rata-rata level kriteria berdimensi itu × 25.",
+      "Tekan Kirim ke Input Nilai untuk memasukkan nilai yang disetujui (metode STNKM manual) ke materi dan tanggal itu. Ikon portofolio menyimpan karya siswa ke e-portofolionya; ikon PDF/Excel mengunduh rekap resmi beserta rubriknya.",
+    ],
+    tips: [
+      "Usulan AI hanya bantuan: nilai baru dihitung dan dikirim setelah guru menyetujui. Membaca foto memakai Gemini atau Claude; menyusun rubrik bisa dengan penyedia mana pun.",
+      "Foto karya disimpan tertutup dan hanya bisa dibuka guru pengampu, kepala sekolah, dan admin.",
+      "Mengganti rubrik mengosongkan usulan dan nilai yang sudah ada, karena kriterianya berbeda.",
+    ],
+  },
+  {
     id: "portofolio", kelompok: "wali", judul: "E-portofolio karya siswa", icon: "bi-images",
     href: "/dashboard/portofolio",
     langkah: [

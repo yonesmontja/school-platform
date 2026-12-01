@@ -386,6 +386,26 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/{id}/selesai', [UjianController::class, 'selesai']);
     });
 
+    // Penilaian karya & uraian berbantuan AI dengan rubrik STNKM (guru pengampu, kepala sekolah, admin; dicek di controller)
+    Route::middleware('role:admin,kepsek,guru')->prefix('penilaian-karya')->group(function () {
+        Route::get('/rubrik', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'rubrik']);
+        Route::post('/rubrik', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'simpanRubrik']);
+        Route::put('/rubrik/{id}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'simpanRubrik'])->whereNumber('id');
+        Route::post('/rubrik/ai', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'rubrikAI'])->middleware('throttle:20,1');
+        Route::get('/', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'store']);
+        Route::get('/{id}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'show'])->whereNumber('id');
+        Route::put('/{id}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'destroy'])->whereNumber('id');
+        Route::post('/{id}/kirim', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'kirim'])->whereNumber('id');
+        Route::post('/{id}/siswa/{idSiswa}/foto', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'unggahFoto'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::get('/{id}/siswa/{idSiswa}/foto/{n}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'foto'])->whereNumber(['id', 'n']);
+        Route::delete('/{id}/siswa/{idSiswa}/foto/{n}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'hapusFoto'])->whereNumber(['id', 'n']);
+        Route::post('/{id}/siswa/{idSiswa}/baca', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'baca'])->whereNumber('id')->middleware('throttle:40,1');
+        Route::put('/{id}/siswa/{idSiswa}', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'simpanNilai'])->whereNumber('id');
+        Route::post('/{id}/siswa/{idSiswa}/portofolio', [\App\Http\Controllers\Api\PenilaianKaryaController::class, 'portofolio'])->whereNumber('id');
+    });
+
     // Gladi Tutup Semester pada salinan data (admin & kepala sekolah); berita acara disahkan kepala sekolah
     Route::middleware('role:admin,kepsek')->prefix('gladi-semester')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\GladiSemesterController::class, 'index']);
