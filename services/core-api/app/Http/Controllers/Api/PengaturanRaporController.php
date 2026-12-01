@@ -44,6 +44,7 @@ class PengaturanRaporController extends Controller
             'bobot' => 'nullable|array',
             'bobot.*' => 'numeric|min:0|max:1',
             'tampilan_kokurikuler' => ['required', Rule::in(PengaturanRaporService::TAMPILAN)],
+            'nomor_sk' => 'nullable|string|max:100',
             'alasan' => 'nullable|string|max:500',
         ]);
         if ($periode->tanggal_mulai && $request->tanggal_rapor < $periode->tanggal_mulai->toDateString()) {
@@ -58,16 +59,23 @@ class PengaturanRaporController extends Controller
         if ($bobot !== null && array_sum($bobot) <= 0) abort(422, 'Bobot S-T-N-K-M tidak boleh semuanya nol.');
 
         $lama = PengaturanRapor::find($idPeriode);
-        $baru = ['tanggal_rapor' => $request->tanggal_rapor, 'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tampilan_kokurikuler' => $request->tampilan_kokurikuler];
+        $sk = trim((string) $request->input('nomor_sk', $lama?->nomor_sk ?? '')) ?: null;
+        $baru = ['tanggal_rapor' => $request->tanggal_rapor, 'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tampilan_kokurikuler' => $request->tampilan_kokurikuler, 'nomor_sk' => $sk];
         $berubah = [];
+        $hanyaIsiSk = false;
+        $isiPokok = false;
         if ($lama) {
             if ($lama->tanggal_rapor?->toDateString() !== $baru['tanggal_rapor']) $berubah[] = 'tanggal ' . ($lama->tanggal_rapor?->toDateString() ?? '-') . ' → ' . $baru['tanggal_rapor'];
             if ($lama->mode_kalkulasi !== $baru['mode_kalkulasi']) $berubah[] = 'kalkulasi ' . self::LABEL_MODE[$lama->mode_kalkulasi] . ' → ' . self::LABEL_MODE[$baru['mode_kalkulasi']];
             if ($lama->bobot != $baru['bobot']) $berubah[] = 'bobot STNKM';
             if ($lama->tampilan_kokurikuler !== $baru['tampilan_kokurikuler']) $berubah[] = 'kokurikuler ' . self::LABEL_TAMPILAN[$lama->tampilan_kokurikuler] . ' → ' . self::LABEL_TAMPILAN[$baru['tampilan_kokurikuler']];
+            $isiPokok = count($berubah) > 0;
+            if ($lama->nomor_sk !== $sk) $berubah[] = 'nomor SK ' . ($lama->nomor_sk ?? '-') . ' → ' . ($sk ?? '-');
+            // Mengisi nomor SK yang sebelumnya kosong tidak perlu alasan; mengganti atau menghapusnya perlu
+            $hanyaIsiSk = !$isiPokok && $lama->nomor_sk === null && $sk !== null;
             if (!$berubah) return response()->json(['message' => 'Tidak ada perubahan.', 'data' => PengaturanRaporService::untuk($periode)]);
             // Pengaturan yang sudah ditetapkan hanya diubah dengan alasan yang tercatat
-            if (mb_strlen(trim((string) $request->alasan)) < 5) abort(422, 'Tulis alasan perubahan (minimal 5 karakter); alasan tercatat di Log Aktivitas.');
+            if (!$hanyaIsiSk && mb_strlen(trim((string) $request->alasan)) < 5) abort(422, 'Tulis alasan perubahan (minimal 5 karakter); alasan tercatat di Log Aktivitas.');
         }
 
         $simpan = $baru + ['diubah_oleh' => $request->user()->id];
@@ -78,13 +86,13 @@ class PengaturanRaporController extends Controller
         AuditTrail::catat([
             'aksi' => $lama ? 'UBAH_PENGATURAN_RAPOR' : 'TETAPKAN_PENGATURAN_RAPOR', 'kategori' => 'UBAH', 'modul' => 'Rapor',
             'deskripsi' => ($lama ? 'Mengubah' : 'Menetapkan') . " pengaturan rapor {$periode->tahun_ajaran} {$periode->semester}: "
-                . ($lama ? implode('; ', $berubah) . '. Alasan: ' . trim($request->alasan)
+                . ($lama ? implode('; ', $berubah) . ($hanyaIsiSk ? '' : '. Alasan: ' . trim($request->alasan))
                     : "tanggal {$baru['tanggal_rapor']}, " . self::LABEL_MODE[$baru['mode_kalkulasi']] . ', kokurikuler ' . self::LABEL_TAMPILAN[$baru['tampilan_kokurikuler']]),
-            'meta' => ['id_periode' => $idPeriode, 'sebelumnya' => $lama?->only(['tanggal_rapor', 'mode_kalkulasi', 'bobot', 'tampilan_kokurikuler']), 'baru' => $baru, 'alasan' => $request->alasan],
+            'meta' => ['id_periode' => $idPeriode, 'sebelumnya' => $lama?->only(['tanggal_rapor', 'mode_kalkulasi', 'bobot', 'tampilan_kokurikuler', 'nomor_sk']), 'baru' => $baru, 'alasan' => $request->alasan],
         ]);
 
         $pesan = ($lama ? 'Pengaturan rapor diubah.' : 'Pengaturan rapor semester ditetapkan.')
-            . ($lama && $terbit ? " {$terbit} rapor yang sudah terbit kini bertanda berubah dan perlu diterbitkan ulang oleh wali kelas." : '');
+            . ($lama && $terbit && $isiPokok ? " {$terbit} rapor yang sudah terbit kini bertanda berubah dan perlu diterbitkan ulang oleh wali kelas." : '');
         return response()->json(['message' => $pesan, 'data' => PengaturanRaporService::untuk($periode)]);
     }
 }

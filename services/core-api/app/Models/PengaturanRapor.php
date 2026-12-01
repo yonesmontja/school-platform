@@ -13,7 +13,7 @@ class PengaturanRapor extends Model
     public $incrementing = false;
     protected $keyType = 'string';
 
-    protected $fillable = ['id_periode', 'tanggal_rapor', 'mode_kalkulasi', 'bobot', 'tampilan_kokurikuler', 'ditetapkan_oleh', 'tanggal_ditetapkan_pada', 'diubah_oleh'];
+    protected $fillable = ['id_periode', 'tanggal_rapor', 'mode_kalkulasi', 'bobot', 'tampilan_kokurikuler', 'nomor_sk', 'ditetapkan_oleh', 'tanggal_ditetapkan_pada', 'diubah_oleh'];
     protected $casts = ['tanggal_rapor' => 'date:Y-m-d', 'bobot' => 'array', 'tanggal_ditetapkan_pada' => 'datetime'];
 
     public function periode(): BelongsTo { return $this->belongsTo(MasterPeriode::class, 'id_periode', 'id_periode'); }

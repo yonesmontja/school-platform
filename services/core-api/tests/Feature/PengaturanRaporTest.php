@@ -174,4 +174,30 @@ class PengaturanRaporTest extends TestCase
         // Portal & staf lain tidak bisa membaca endpoint pengaturan langsung (portal memakai data rapor)
         $this->sebagai($s->siswa)->getJson('/api/rapor/pengaturan?id_periode=PER-T')->assertForbidden();
     }
+
+    public function test_nomor_sk_dibekukan_saat_terbit_atau_disahkan(): void
+    {
+        $s = $this->sekolah;
+        $this->sebagai($s->kepsek)->atur()->assertOk()->assertJsonPath('data.nomor_sk', null);
+        // Terbit sebelum nomor SK diisi: tanpa nomor SK
+        $this->sebagai($s->guruA)->terbit()->assertOk();
+        $this->assertNull(\App\Models\TransRaporTerbit::berlaku()->value('nomor_sk'));
+
+        // Mengisi nomor SK yang kosong tidak perlu alasan dan tidak menandai rapor berubah
+        $this->sebagai($s->kepsek)->atur(['nomor_sk' => ' 421.2/015/SAP/VI/2030 '])->assertOk()
+            ->assertJsonPath('data.nomor_sk', '421.2/015/SAP/VI/2030')->assertJsonPath('message', 'Pengaturan rapor diubah.');
+        $this->getJson('/api/rapor/terbit?id_kelas=KLS-A&id_periode=PER-T')->assertJsonPath('ringkas.berubah', 0);
+        // Disahkan: rapor yang terbit tanpa nomor SK mendapat nomor SK saat itu
+        $this->postJson('/api/rapor/terbit/sahkan', ['id_kelas' => 'KLS-A', 'id_periode' => 'PER-T'])->assertOk();
+        $this->getJson('/api/rapor/terbit?id_kelas=KLS-A&id_periode=PER-T')->assertJsonPath('data.0.terbit.nomor_sk', '421.2/015/SAP/VI/2030');
+
+        // Mengganti nomor SK perlu alasan; rapor yang sudah punya nomor SK tidak berubah
+        $this->atur(['nomor_sk' => '421.2/099/SAP/VI/2030'])->assertStatus(422);
+        $this->atur(['nomor_sk' => '421.2/099/SAP/VI/2030', 'alasan' => 'salah ketik nomor SK'])->assertOk();
+        $t = \App\Models\TransRaporTerbit::berlaku()->first();
+        $this->assertSame('421.2/015/SAP/VI/2030', $t->nomor_sk);
+        $this->getJson('/api/verifikasi-rapor/' . $t->kode_verifikasi)->assertOk()->assertJsonPath('data.nomor_sk', '421.2/015/SAP/VI/2030');
+        // Pengaturan tanpa field nomor_sk (formulir lama) tidak menghapus nomor SK
+        $this->atur()->assertOk()->assertJsonPath('message', 'Tidak ada perubahan.');
+    }
 }

@@ -589,6 +589,7 @@ export const BAGIAN = [
       "Kepala sekolah atau admin, siapa pun yang lebih dulu, menekan Tetapkan, mengisi ketiganya, lalu menyimpan. Sejak itu wali kelas dan peran lain hanya mengikuti; rapor resmi baru bisa diterbitkan setelah tanggal rapor ditetapkan.",
       "Untuk mengubah, tekan Ubah dan tulis alasannya (tercatat di Log Aktivitas). Rapor yang sudah terbit bertanda berubah dan perlu diterbitkan ulang wali kelas.",
       "Pengaturan masih bisa diubah sampai akhir bulan terakhir semester (mis. semester selesai 5 Desember: sampai 31 Desember) dan selama semester belum dikunci. Sesudah itu pengaturan semester itu tetap selamanya.",
+      "Isi Nomor SK Kepala Sekolah tentang rapor semester itu (mis. 421.2/015/SAP/XII/2026). Mengisi nomor yang masih kosong tidak perlu alasan; menggantinya perlu alasan. Nomor SK dicetak di kaki setiap halaman rapor dan dibekukan saat rapor diterbitkan, atau saat disahkan bila waktu terbit belum diisi.",
     ],
     tips: [
       "Semester baru otomatis memakai kalkulasi dan kokurikuler semester sebelumnya sebagai draf; kepala sekolah atau admin tinggal menetapkan tanggal rapornya.",
@@ -666,6 +667,7 @@ export const BAGIAN = [
       "Periksa pratinjau: nilai akhir, deskripsi capaian (disusun otomatis dari indikator), kehadiran, dan kokurikuler.",
       "Tekan Catatan Wali. Tulis sendiri atau buat dengan AI, sunting, lalu simpan.",
       "Pilih Jenis Dokumen, lalu tekan Cetak PDF (tanggal rapor mengikuti pengaturan rapor semester). Di jendela cetak, pilih printer atau Simpan sebagai PDF.",
+      "Setiap halaman rapor kecuali sampul memuat kaki halaman: nomor SK kepala sekolah, kode verifikasi, tanggal terbit dan disahkan, serta Halaman x dari y (sampul ikut terhitung tetapi tidak bernomor). Rapor yang belum diterbitkan bertuliskan Rapor sementara. Nomor halaman tercetak bila memakai Chrome atau Edge.",
       "Gunakan panah siswa sebelumnya/berikutnya untuk berpindah siswa tanpa memilih ulang.",
       "Bila diminta, tekan e-Rapor untuk mengunduh rekap satu kelas (Excel) yang disalin ke aplikasi e-Rapor Dinas.",
       "Rapor semester Genap memuat bagian D. Keputusan (naik ke kelas …, tinggal di kelas …, atau lulus) setelah kepala sekolah mengesahkan keputusan di Laporan → Kenaikan Kelas.",

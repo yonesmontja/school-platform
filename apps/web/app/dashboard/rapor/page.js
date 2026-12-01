@@ -7,7 +7,7 @@ import { PESAN_PULIH, bacaPulih, hapusPulih, simpanPulih } from "@/app/lib/pulih
 
 const getToken = () => localStorage.getItem("token");
 import {
-  DIMENSI, FRASA_POSITIF, FRASA_BIMBINGAN, MODE_KALKULASI, JENIS_DOKUMEN, AI_MODES, PREDIKAT, CATATAN_DEFAULT, CATATAN_P5_DEFAULT, num, rata, todayYmd, tanggalPanjang, formatNomorWA, labelKelasResmi, mapelBerlaku, hitungRapor, arsipRapor, raporDariArsip, susunPesanWA, RAPOR_CSS, PREVIEW_CSS, KopIdentitas, TandaTangan, HalamanBerkop, Sampul, Biodata, Akademik, RaporP5, TAMPILAN_KOKURIKULER,
+  DIMENSI, FRASA_POSITIF, FRASA_BIMBINGAN, MODE_KALKULASI, JENIS_DOKUMEN, AI_MODES, PREDIKAT, CATATAN_DEFAULT, CATATAN_P5_DEFAULT, num, rata, todayYmd, tanggalPanjang, formatNomorWA, labelKelasResmi, mapelBerlaku, hitungRapor, arsipRapor, raporDariArsip, susunPesanWA, RAPOR_CSS, PREVIEW_CSS, cssKakiRapor, KopIdentitas, TandaTangan, HalamanBerkop, Sampul, Biodata, Akademik, RaporP5, TAMPILAN_KOKURIKULER,
 } from "@/components/rapor/raporDokumen";
 import { API_URL } from "@/app/lib/config";
 import { ttdDataUrl } from "@/app/lib/ttd";
@@ -262,6 +262,7 @@ export default function CetakRaporPage() {
       * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { margin: 0; }
       ${RAPOR_CSS}
+      ${cssKakiRapor(rapor)}
     </style></head><body>${previewRef.current.innerHTML}</body></html>`);
     win.document.close();
     win.focus();

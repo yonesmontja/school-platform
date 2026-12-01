@@ -68,6 +68,8 @@ class PengaturanRaporService
             'mode_kalkulasi' => $dasar?->mode_kalkulasi ?? '2',
             'bobot' => ($dasar?->mode_kalkulasi ?? '2') === '3' ? array_merge(self::BOBOT_BAWAAN, $dasar->bobot ?? []) : null,
             'tampilan_kokurikuler' => $dasar?->tampilan_kokurikuler ?? 'deskripsi',
+            // Nomor SK kepala sekolah untuk rapor semester ini (tidak diwarisi dari semester sebelumnya)
+            'nomor_sk' => $row?->nomor_sk,
             'ditetapkan_oleh' => $row?->penetap?->name,
             'tanggal_ditetapkan_pada' => $row?->tanggal_ditetapkan_pada,
             'diubah_oleh' => $row?->pengubah?->name,

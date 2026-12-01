@@ -55,7 +55,7 @@ class RaporTerbitController extends Controller
                 'id_siswa' => $s->id_siswa, 'nama_siswa' => $s->nama_siswa,
                 'terbit' => ($t = $terbit->get($s->id_siswa)) ? [
                     'id' => $t->id, 'versi' => $t->versi, 'kode_verifikasi' => $t->kode_verifikasi, 'tanggal_rapor' => $t->tanggal_rapor?->toDateString(),
-                    'mode_kalkulasi' => $t->mode_kalkulasi, 'bobot' => $t->bobot,
+                    'mode_kalkulasi' => $t->mode_kalkulasi, 'bobot' => $t->bobot, 'nomor_sk' => $t->nomor_sk,
                     'diterbitkan_pada' => $t->diterbitkan_pada, 'nama_wali' => $t->nama_wali,
                     'disahkan_pada' => $t->disahkan_pada, 'nama_kepsek' => $t->nama_kepsek,
                     'diterima_pada' => $t->diterima_pada, 'penerima' => $t->penerima ? ['name' => $t->penerima->name, 'role' => $t->penerima->role] : null,
@@ -139,7 +139,9 @@ class RaporTerbitController extends Controller
         $hitung = ['baru' => 0, 'ulang' => 0, 'tetap' => 0];
 
         $dibuat = [];
-        DB::transaction(function () use ($kiriman, $anggota, $kelas, $periode, $wali, $sidik, $tambahan, $bobot, $request, $terkunci, $u, $profilTtd, &$hitung, &$dibuat) {
+        // Nomor SK kepala sekolah (Pengaturan Rapor Semester) dibekukan pada rapor yang terbit
+        $nomorSk = \App\Models\PengaturanRapor::whereKey($periode->id_periode)->value('nomor_sk');
+        DB::transaction(function () use ($kiriman, $anggota, $kelas, $periode, $wali, $sidik, $tambahan, $bobot, $request, $terkunci, $u, $profilTtd, $nomorSk, &$hitung, &$dibuat) {
             foreach ($kiriman as $id => $k) {
                 $s = $anggota[$id];
                 $ringkasan = [
@@ -156,6 +158,8 @@ class RaporTerbitController extends Controller
                     && ($arsip === null || $lama->arsip === null || $lama->arsip == $arsip)) {
                     // Rapor lama yang belum punya arsip dilengkapi arsipnya tanpa versi baru (kode QR tetap)
                     if ($arsip !== null && $lama->arsip === null) $lama->update(['arsip' => $arsip]);
+                    // Nomor SK yang baru diisi sesudah terbit dilengkapkan tanpa versi baru
+                    if ($nomorSk && !$lama->nomor_sk) $lama->update(['nomor_sk' => $nomorSk]);
                     $hitung['tetap']++;
                     continue;
                 }
@@ -163,7 +167,7 @@ class RaporTerbitController extends Controller
                 $dibuat[] = TransRaporTerbit::create([
                     'id_siswa' => $id, 'id_kelas' => $kelas->id_kelas, 'id_periode' => $periode->id_periode,
                     'versi' => ($lama?->versi ?? 0) + 1, 'kode_verifikasi' => TransRaporTerbit::kodeBaru(), 'status' => 'BERLAKU',
-                    'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tanggal_rapor' => $request->tanggal_rapor,
+                    'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tanggal_rapor' => $request->tanggal_rapor, 'nomor_sk' => $nomorSk,
                     'ringkasan' => $ringkasan, 'sidik' => $sidik[$id], 'arsip' => $arsip,
                     'alasan_ganti' => $terkunci ? trim($request->alasan) : null,
                     'diterbitkan_oleh' => $request->user()->id, 'nama_wali' => $wali, 'diterbitkan_pada' => now(),
@@ -222,6 +226,9 @@ class RaporTerbitController extends Controller
                         hash('sha256', $sasaran->map(fn($r) => $r->kode_verifikasi . ':' . $r->sidik)->sort()->implode('|')),
                         ['meta' => ['rapor' => $sasaran->pluck('kode_verifikasi')->all()]])->id;
                 }
+                // Rapor yang terbit sebelum nomor SK diisi mendapat nomor SK saat disahkan
+                $sk = \App\Models\PengaturanRapor::whereKey($request->id_periode)->value('nomor_sk');
+                if ($sk) TransRaporTerbit::whereIn('id', $sasaran->pluck('id'))->whereNull('nomor_sk')->update(['nomor_sk' => $sk]);
                 return TransRaporTerbit::whereIn('id', $sasaran->pluck('id'))->update($ubah);
             });
         }
@@ -305,7 +312,7 @@ class RaporTerbitController extends Controller
             'perlu_inisial' => !$cocok, 'inisial_salah' => is_string($inisial) && $inisial !== '' && !$cocok,
             'mapel' => $cocok ? ($r['mapel'] ?? []) : [], 'rata_umum' => $cocok ? ($r['rata_umum'] ?? null) : null,
             'kenaikan' => $cocok ? ($r['kenaikan'] ?? null) : null,
-            'tanggal_rapor' => $t->tanggal_rapor?->toDateString(),
+            'tanggal_rapor' => $t->tanggal_rapor?->toDateString(), 'nomor_sk' => $t->nomor_sk,
             'nama_wali' => $t->nama_wali, 'diterbitkan_pada' => $t->diterbitkan_pada?->toIso8601String(),
             'nama_kepsek' => $t->nama_kepsek, 'disahkan_pada' => $t->disahkan_pada?->toIso8601String(),
             // Kode tanda tangan elektronik (tanpa berkas goresan) untuk dicek di /verifikasi/tte/{kode}

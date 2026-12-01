@@ -153,7 +153,7 @@ class RaporController extends Controller
             // Rapor resmi yang berlaku (kode QR, tanda tangan elektronik, pengaturan saat terbit, tanda terima orang tua)
             // Semester yang pengaturannya sudah tetap: arsip rapor final ikut dikirim, rapor ditampilkan dari arsip itu
             'terbit' => \App\Services\TteService::lampirkanRapor(\App\Models\TransRaporTerbit::berlaku()->where('id_periode', $idPeriode)->whereIn('id_siswa', $idSiswa)
-                ->get(['id', 'id_siswa', 'versi', 'kode_verifikasi', 'mode_kalkulasi', 'bobot', 'tanggal_rapor', 'nama_wali', 'diterbitkan_pada', 'nama_kepsek', 'disahkan_pada', 'diterima_pada', 'tanggapan_ortu', 'arsip', 'alasan_ganti', 'id_tte_wali', 'id_tte_kepsek'])
+                ->get(['id', 'id_siswa', 'versi', 'kode_verifikasi', 'mode_kalkulasi', 'bobot', 'tanggal_rapor', 'nomor_sk', 'nama_wali', 'diterbitkan_pada', 'nama_kepsek', 'disahkan_pada', 'diterima_pada', 'tanggapan_ortu', 'arsip', 'alasan_ganti', 'id_tte_wali', 'id_tte_kepsek'])
                 ->each(function ($t) use ($periode) {
                     if ($periode && \App\Services\PengaturanRaporService::alasanTertutup($periode)) $t->makeVisible('arsip');
                     // Arsip menyimpan NISN seperti saat terbit; akun portal tidak menerimanya selama sakelar NISN mati

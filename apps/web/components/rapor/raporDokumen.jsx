@@ -402,6 +402,7 @@ export const RAPOR_CSS = `
 .rp-ttd-space img.rp-tte-cap, .rp-tte-cap { position: absolute; left: -26px; top: -9px; width: 84px; height: 84px; max-width: none; max-height: none; object-fit: contain; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
 .rp-tte-ber-pin { position: relative; z-index: 1; }
 .rp-ttd-el { font-size: 10px; font-style: italic; color: #555; border: 1px solid #bbb; border-radius: 4px; padding: 2px 6px; }
+.rp-kaki { margin-top: 10px; padding-top: 4px; border-top: 1px solid #d1d5db; font: 7.5pt Arial, sans-serif; color: #4b5563; }
 .rp-cover { text-align: center; padding: 30mm 15mm; border: 4px double #000; min-height: 255mm; box-sizing: border-box; }
 .rp-cover-box { border: 2px solid #000; padding: 15px; width: 75%; margin: 25mm auto; border-radius: 6px; }
 .rp-bio { width: 100%; font-size: 13px; line-height: 1.9; border-collapse: collapse; }
@@ -460,13 +461,42 @@ export const HalamanBerkop = ({ r, tanggal, pecah, children, footer }) => (
       <tbody><tr><td>{children}</td></tr></tbody>
       <tfoot><tr><td style={{ paddingTop: 12 }}>{footer}<TandaTangan r={r} tanggal={tanggal} /></td></tr></tfoot>
     </table>
+    <KakiRapor r={r} />
   </div>
 );
 
+// Kaki setiap halaman rapor kecuali sampul: nomor SK kepala sekolah, kode verifikasi, tanggal terbit & sah, dan
+// "Halaman x dari y". Saat dicetak dipasang di margin kertas (@page, Chrome/Edge) sehingga lembar luberan ikut bernomor;
+// di layar tampil sebagai baris di bawah setiap halaman (tanpa nomor).
+const tglKaki = (v) => (v ? new Date(v).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "");
+export function teksKakiRapor(r) {
+  const t = r?.terbit;
+  if (!t) return "Rapor sementara, belum diterbitkan";
+  return [
+    "Rapor resmi",
+    t.nomor_sk ? `SK Kepala Sekolah No. ${t.nomor_sk}` : null,
+    t.kode_verifikasi ? `Kode ${t.kode_verifikasi}${t.versi > 1 ? ` (versi ${t.versi})` : ""}` : null,
+    t.diterbitkan_pada ? `Diterbitkan ${tglKaki(t.diterbitkan_pada)}` : null,
+    t.disahkan_pada ? `Disahkan ${tglKaki(t.disahkan_pada)}` : "Menunggu pengesahan kepala sekolah",
+  ].filter(Boolean).join(" · ");
+}
+const cssTeks = (s) => `"${String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ")}"`;
+/** CSS cetak kaki halaman rapor: teks legalitas di kiri, "Halaman x dari y" di kanan; sampul tanpa kaki. */
+export function cssKakiRapor(r) {
+  const gaya = "font-family: Arial, sans-serif; font-size: 7.5pt; color: #4b5563; vertical-align: top; padding-top: 3mm;";
+  return `@page { size: A4 portrait; margin: 15mm 15mm 17mm 15mm;
+    @bottom-left { content: ${cssTeks(teksKakiRapor(r))}; ${gaya} width: 78%; }
+    @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); ${gaya} white-space: nowrap; } }
+  @page sampul { @bottom-left { content: none; } @bottom-right { content: none; } }
+  .rp-sampul { page: sampul; }
+  .rp-kaki { display: none !important; }`;
+}
+export const KakiRapor = ({ r }) => <div className="rp-kaki" data-kaki-rapor>{teksKakiRapor(r)}</div>;
+
 export const Sampul = ({ r, pecah }) => (
-  <div className={`rp-page${pecah ? " rp-break" : ""}`}>
+  <div className={`rp-page rp-sampul${pecah ? " rp-break" : ""}`}>
     <div className="rp-cover">
-      <div style={{ fontSize: 22, fontWeight: "bold", marginBottom: 8 }}>LAPORAN HASIL CAPAIAN KOMPETENSI PESERTA DIDIK</div>
+      <div style={{ fontSize: 22, fontWeight: "bold", marginBottom: 8, textAlign: "center", lineHeight: 1.35 }} data-judul-sampul>LAPORAN<br />HASIL CAPAIAN KOMPETENSI<br />PESERTA DIDIK</div>
       <div style={{ fontSize: 17, fontWeight: "bold" }}>{String(r.sek.nama_sekolah || "").toUpperCase()}</div>
       <div className="rp-cover-box">
         <div style={{ fontSize: 13, marginBottom: 6 }}>NAMA PESERTA DIDIK:</div>
@@ -514,6 +544,7 @@ export const Biodata = ({ r, tanggal, pecah }) => {
           <strong>{r.sek.nama_kepsek || "-"}</strong>{nipAktif(r.sek) && <><br />NIP. {r.sek.nip_kepsek || "-"}</>}
         </td>
       </tr></tbody></table>
+      <KakiRapor r={r} />
     </div>
   );
 };

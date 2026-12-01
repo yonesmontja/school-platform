@@ -9,7 +9,7 @@ import { ATAS_ISI, gayaTabelResmi, kopPdf, muatSekolah, selesaikanPdf, teksPdf, 
 import autoTable from "jspdf-autotable";
 import { API_URL, authHeaders, useAkses } from "@/app/lib/akses";
 import {
-  DIMENSI, RAPOR_CSS, PREVIEW_CSS, hitungRapor, raporDariArsip, tanggalPanjang, todayYmd, deskripsiIndikator,
+  DIMENSI, RAPOR_CSS, PREVIEW_CSS, cssKakiRapor, hitungRapor, raporDariArsip, tanggalPanjang, todayYmd, deskripsiIndikator,
   Sampul, Biodata, Akademik, RaporP5,
 } from "@/components/rapor/raporDokumen";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
@@ -416,6 +416,7 @@ function PortalPage() {
       * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { margin: 0; }
       ${RAPOR_CSS}
+      ${cssKakiRapor(rapor)}
     </style></head><body>${previewRef.current.innerHTML}</body></html>`);
     win.document.close();
     win.focus();
