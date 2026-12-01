@@ -78,7 +78,7 @@ Sebelum SAPrapor, siklus akademik sekolah berjalan di beberapa tempat terpisah. 
 | KF-09 | Remedial per indikator dengan rencana, jadwal, hasil, dan kabar orang tua | Guru |
 | KF-10 | Bank soal, kisi-kisi, paket soal, koreksi, analisis butir, tes online, sesi CBT | Guru, siswa |
 | KF-11 | Rapor: deskripsi capaian otomatis, catatan wali, kokurikuler, rapor resmi ber-QR, pengaturan rapor resmi per semester (tanggal, kalkulasi, kokurikuler, nomor SK kepala sekolah), arsip rapor final, leger dan rekap penilaian kelas, kaki halaman legalitas bernomor halaman, kelompok Mata Pelajaran Umum dan Muatan Lokal dengan jumlah dan rata-rata per kelompok, riwayat cetak rapor per siswa, ekspor e-Rapor | Wali kelas, kepala sekolah |
-| KF-12 | Pergantian semester, kunci semester, pembagian mengajar, kenaikan kelas, rekam jejak | Admin, wali kelas, kepala sekolah |
+| KF-12 | Pergantian semester, kunci semester, pembagian mengajar, kenaikan kelas, rekam jejak, gladi Tutup Semester pada salinan data dengan berita acara | Admin, wali kelas, kepala sekolah |
 | KF-13 | Laporan STNKM, dasbor, analitik lintas semester, peringatan dini, pantauan kenaikan | Pengelola, guru |
 | KF-14 | Portal siswa dan orang tua, pesan dua arah, rapor berjalan, e-portofolio | Siswa, orang tua, wali kelas |
 | KF-15 | Pusat notifikasi Perlu Tindakan yang dihitung dari data | Semua |
@@ -262,8 +262,8 @@ Diagram berikut memperlihatkan fungsi utama per kelompok aktor. Relasi «include
 | Unsur | Uraian |
 |---|---|
 | Aktor | Admin |
-| Prasyarat | Semester aktif berjalan; backup terbaru tersedia |
-| Alur utama | 1) Admin membuka wizard Tutup Semester. 2) Sistem memeriksa kelengkapan: catatan wali, mapel tanpa nilai, remedial terbuka, sesi jadwal, keputusan kenaikan. 3) Admin memilih semester berikutnya. 4) Sistem menyalin status rombel, pembagian mengajar, dan pola jadwal mingguan (melewati hari libur). 5) Pada pergantian tahun ajaran, keputusan kenaikan diterapkan (naik, tinggal, lulus) dengan pemetaan rombel bila perlu. 6) Semester lama dikunci menjadi hanya-baca. |
+| Prasyarat | Semester aktif berjalan; backup terbaru tersedia; dianjurkan ada gladi Tutup Semester yang lulus dalam 7 hari terakhir |
+| Alur utama | 0) Admin atau kepala sekolah menjalankan Gladi Tutup Semester: wizard dijalankan pada salinan data, setiap pemeriksaan dan temuan tersimpan, temuan dibenahi dan ditandai, berita acara disahkan kepala sekolah. 1) Admin membuka wizard Tutup Semester. 2) Sistem memeriksa kelengkapan: catatan wali, mapel tanpa nilai, remedial terbuka, sesi jadwal, keputusan kenaikan. 3) Admin memilih semester berikutnya. 4) Sistem menyalin status rombel, pembagian mengajar, dan pola jadwal mingguan (melewati hari libur). 5) Pada pergantian tahun ajaran, keputusan kenaikan diterapkan (naik, tinggal, lulus) dengan pemetaan rombel bila perlu. 6) Semester lama dikunci menjadi hanya-baca. |
 | Alur alternatif | 2a) Ada kekurangan: admin dapat menunda atau melanjutkan dengan catatan. 6a) Perlu koreksi: admin membuka kunci di menu Semester. |
 | Pascakondisi | Semester baru aktif; rapor dan laporan semester lama tetap utuh melalui riwayat rombel |
 

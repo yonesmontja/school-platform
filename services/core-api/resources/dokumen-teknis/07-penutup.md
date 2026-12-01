@@ -7,7 +7,7 @@
 3. **Arsitektur offline-first membuat sistem layak dipakai di kelas.** Antrean per akun, penyiapan halaman, dan deteksi bentrok memungkinkan guru mengisi nilai, jurnal, presensi, dan portofolio tanpa sinyal, tanpa kehilangan maupun menimpa data orang lain.
 4. **AI dimanfaatkan sebagai asisten yang akuntabel.** Draf perangkat ajar, soal, catatan, dan analisis disusun AI dari data agregat dan dokumen resmi, lalu diperiksa guru dan disetujui kepala sekolah. Data pribadi siswa tidak dikirim ke penyedia AI.
 5. **Kesinambungan dan akuntabilitas data terjaga.** Riwayat rombel per semester, kunci semester, jejak audit hanya-tambah, pencadangan terverifikasi, dan dokumen resmi yang dapat diverifikasi publik menjaga data dari kelas 1 hingga lulus. Pengesahan elektronik ber-PIN dengan identitas, goresan, dan cap yang dibekukan membuat setiap tanda tangan dapat ditelusuri tanpa unggah gambar tanda tangan.
-6. **Pengembangan iteratif dengan gerbang tes efektif.** Sebanyak 33 fase dikembangkan dengan tes otomatis yang wajib lulus sebelum setiap rilis, dan uji coba lapangan mencapai 17 dari 21 tugas mandiri tanpa temuan kritis.
+6. **Pengembangan iteratif dengan gerbang tes efektif.** Sebanyak 34 fase dikembangkan dengan tes otomatis yang wajib lulus sebelum setiap rilis, dan uji coba lapangan mencapai 17 dari 21 tugas mandiri tanpa temuan kritis.
 
 ## 7.2 Keterbatasan
 

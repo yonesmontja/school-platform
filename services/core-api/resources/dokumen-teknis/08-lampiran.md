@@ -49,6 +49,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | 31 | Kaki halaman rapor | Nomor SK kepala sekolah, kode verifikasi, tanggal terbit/sah, Halaman x dari y di setiap halaman kecuali sampul | Selesai (1 Des 2026) |
 | 32 | Muatan lokal di rapor | Kelompok Mata Pelajaran Umum dan Muatan Lokal (Komunitas Sosial, Bahasa Inggris kelas 1–2), jumlah dan rata-rata per kelompok dan seluruhnya | Selesai (1 Des 2026) |
 | 33 | Riwayat cetak rapor | Setiap cetak rapor tercatat per siswa; kartu di Pusat Rapor, halaman riwayat dengan saringan, ekspor PDF dan Excel | Selesai (1 Des 2026) |
+| 34 | Gladi Tutup Semester di aplikasi | Gladi pada salinan data dari menu admin & kepala sekolah, pemeriksaan tersimpan dengan tindak lanjut, berita acara resmi bertanda tangan | Selesai (1 Des 2026) |
 
 ## Lampiran D. Glosarium
 
@@ -63,6 +64,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | Diagram urutan | Gambar urutan pesan antarbagian sistem dalam satu proses |
 | ERD | *Entity Relationship Diagram*: gambar tabel data dan hubungannya |
 | Fase A/B/C | Pembagian jenjang SD: kelas 1–2, 3–4, 5–6 |
+| Gladi | Uji coba sebuah proses (di SAPrapor: Tutup Semester) pada salinan data, sehingga data asli tidak berubah |
 | IKTP | Indikator Ketercapaian Tujuan Pembelajaran |
 | Kaldik | Kalender Akademik: tanggal semester, libur, kegiatan, dan minggu efektif satu tahun ajaran |
 | KKM | Kriteria Ketuntasan Minimal per mata pelajaran |
