@@ -72,7 +72,7 @@ const tglTte = (v) => (v ? new Date(v).toLocaleDateString("id-ID", { day: "numer
 export const TteDiRapor = ({ t }) => (
   <span className="rp-tte-ruang" data-tte-rapor={t.kode}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {t.stempelGambar && <img className="rp-tte-cap" src={t.stempelGambar} alt="Stempel sekolah" />}
+    {t.stempelGambar && <img className="rp-tte-cap" data-tte-cap src={t.stempelGambar} alt="Stempel sekolah" />}
     {t.bentuk === "GORESAN" && t.gambar
       // eslint-disable-next-line @next/next/no-img-element
       ? <img className="rp-tte-gores" src={t.gambar} alt="" />
@@ -397,9 +397,10 @@ export const RAPOR_CSS = `
 .rp-tte-judul { font-weight: 700; font-size: 10.5px; }
 .rp-tte-tunggu { color: #6b7280; border-color: #c7cbd1; background: #f9fafb; font-style: italic; }
 .rp-tte-ruang { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 120px; height: 66px; }
-.rp-tte-gores { max-height: 62px; max-width: 160px; position: relative; }
-.rp-tte-cap { position: absolute; left: -22px; top: -8px; width: 92px; height: 92px; pointer-events: none; z-index: 1; }
-.rp-tte-ber-pin { position: relative; }
+.rp-tte-gores { max-height: 62px; max-width: 160px; position: relative; z-index: 1; }
+/* Cap bulat utuh: dikecualikan dari batas tinggi gambar ruang tanda tangan, di atas tanda tangan, tinta menembus (multiply) */
+.rp-ttd-space img.rp-tte-cap, .rp-tte-cap { position: absolute; left: -26px; top: -9px; width: 84px; height: 84px; max-width: none; max-height: none; object-fit: contain; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
+.rp-tte-ber-pin { position: relative; z-index: 1; }
 .rp-ttd-el { font-size: 10px; font-style: italic; color: #555; border: 1px solid #bbb; border-radius: 4px; padding: 2px 6px; }
 .rp-cover { text-align: center; padding: 30mm 15mm; border: 4px double #000; min-height: 255mm; box-sizing: border-box; }
 .rp-cover-box { border: 2px solid #000; padding: 15px; width: 75%; margin: 25mm auto; border-radius: 6px; }

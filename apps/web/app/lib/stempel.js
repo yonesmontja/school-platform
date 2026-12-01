@@ -151,3 +151,58 @@ export async function buatStempel({ namaSekolah, teks, warna = "#1e3a8a", logoDa
   ak.drawImage(kanvas, -c, -c);
   return akhir.toDataURL("image/png");
 }
+
+/** Muat berkas gambar (File) menjadi elemen Image. */
+export function muatBerkasGambar(berkas) {
+  return new Promise((ok, gagal) => {
+    const url = URL.createObjectURL(berkas);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); gagal(new Error("Berkas bukan gambar yang bisa dibaca.")); };
+    img.src = url;
+  });
+}
+
+/**
+ * Olah foto/pindaian cap basah menjadi PNG persegi berlatar transparan: piksel terang dan pucat (kertas) dihapus
+ * sesuai ambang 0-100 (makin tinggi makin banyak latar terhapus, tepinya halus), lalu dipotong persegi di sekitar
+ * tinta cap dan diperkecil ke ukuran x ukuran. Tinta tetap berwarna aslinya.
+ */
+export function olahGambarCap(img, ambang = 50, ukuran = 600) {
+  const maks = 1400;
+  const skala = Math.min(1, maks / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const w = Math.max(1, Math.round((img.naturalWidth || img.width) * skala));
+  const h = Math.max(1, Math.round((img.naturalHeight || img.height) * skala));
+  const k = document.createElement("canvas");
+  k.width = w; k.height = h;
+  const ctx = k.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const data = ctx.getImageData(0, 0, w, h);
+  const p = data.data;
+  const batas = 250 - ambang * 1.3; // kecerahan di atas ini dianggap kertas
+  const lunak = 28;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], g = p[i + 1], b = p[i + 2];
+    const terang = 0.299 * r + 0.587 * g + 0.114 * b;
+    const jenuh = Math.max(r, g, b) - Math.min(r, g, b);
+    // Tinta berwarna (jenuh) dipertahankan walau cukup terang
+    const nilai = terang - jenuh * 0.9;
+    let a = nilai >= batas ? 0 : nilai <= batas - lunak ? 1 : (batas - nilai) / lunak;
+    a *= p[i + 3] / 255;
+    p[i + 3] = Math.round(a * 255);
+    if (a > 0.12) {
+      const n = i / 4, x = n % w, y = (n - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) throw new Error("Tinta cap tidak terlihat. Turunkan penghapusan latar atau pakai foto yang lebih jelas.");
+  ctx.putImageData(data, 0, 0);
+  // Persegi di sekitar tinta (sisi terpanjang + sedikit ruang), dipusatkan
+  const sisi = Math.round(Math.max(x1 - x0, y1 - y0) * 1.04) + 2;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const akhir = document.createElement("canvas");
+  akhir.width = akhir.height = ukuran;
+  akhir.getContext("2d").drawImage(k, cx - sisi / 2, cy - sisi / 2, sisi, sisi, 0, 0, ukuran, ukuran);
+  return akhir.toDataURL("image/png");
+}

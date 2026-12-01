@@ -5,21 +5,32 @@ import { minta } from "@/components/banksoal/api";
 import { useAkses } from "@/app/lib/akses";
 import { ttdDataUrl } from "@/app/lib/ttd";
 import { muatLogo } from "@/app/lib/dokumenResmi";
-import { buatStempel, WARNA_STEMPEL } from "@/app/lib/stempel";
+import { buatStempel, WARNA_STEMPEL, muatBerkasGambar, olahGambarCap } from "@/app/lib/stempel";
 import PapanGores from "@/components/tte/PapanGores";
 import BlokTandaTangan from "@/components/tte/BlokTandaTangan";
 
 // Menu Tanda Tangan Digital: kepala sekolah & guru membuat tanda tangannya sendiri (goresan di layar atau blok TTE)
 // dan PIN tanda tangan, tanpa unggah gambar. Admin & kepala sekolah memantau semua penanda tangan, mereset PIN,
-// dan mengatur stempel sekolah yang dibuat otomatis dari logo (stempel hanya untuk pengesahan kepala sekolah).
+// dan mengatur cap sekolah: dibuat otomatis dari logo atau diunggah (foto cap basah, latar dihapus), serta sakelar
+// bubuhkan cap. Cap hanya untuk pengesahan kepala sekolah dan dibekukan pada setiap tanda tangan.
 const toast = (title, icon = "success") => Swal.fire({ toast: true, position: "top-end", icon, title, showConfirmButton: false, timer: 2800 });
 const pesanGalat = (e) => Object.values(e?.errors || {})?.[0]?.[0] || e?.message || "Terjadi kesalahan.";
 const jam = (v) => (v ? new Date(v).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
-/** Stempel sekolah sebagai data URL, dibuat ulang bila warna/teks/logo berubah. */
+/**
+ * Cap sekolah sebagai data URL: gambar unggahan baru (belum disimpan), gambar unggahan tersimpan (privat, dimuat dengan
+ * akun staf), atau stempel otomatis yang dibuat ulang bila warna/teks/logo berubah.
+ */
 function useStempel(st) {
   const [logo, setLogo] = useState(undefined);
-  const [gambar, setGambar] = useState(null);
+  const [otomatis, setGambar] = useState(null);
+  const [unggahan, setUnggahan] = useState(null);
+  useEffect(() => {
+    if (st?.sumber !== "UNGGAH" || st?.gambarBaru || !st?.gambar_url) { setUnggahan(null); return; }
+    let hidup = true;
+    ttdDataUrl(st.gambar_url).then((u) => { if (hidup) setUnggahan(u); });
+    return () => { hidup = false; };
+  }, [st?.sumber, st?.gambarBaru, st?.gambar_url]);
   useEffect(() => {
     if (!st) return;
     muatLogo(st.ada_logo ? undefined : { logo_sekolah_url: null }).then(setLogo);
@@ -28,7 +39,8 @@ function useStempel(st) {
     if (!st || logo === undefined) return;
     buatStempel({ namaSekolah: st.nama_sekolah, teks: st.teks ?? st.teks_bawaan, warna: st.warna, logoDataUrl: logo }).then(setGambar);
   }, [st?.nama_sekolah, st?.teks, st?.teks_bawaan, st?.warna, logo]); // eslint-disable-line react-hooks/exhaustive-deps
-  return gambar;
+  if (st?.sumber === "UNGGAH") return st.gambarBaru || unggahan;
+  return otomatis;
 }
 
 export default function HalamanTandaTangan() {
@@ -259,8 +271,33 @@ function Kelola() {
   }, []);
   useEffect(() => { muat().catch((e) => Swal.fire("Gagal memuat", pesanGalat(e), "error")); }, [muat]);
 
+  const asli = useRef(null); // gambar cap asli yang dipilih, diolah ulang saat penggeser latar digeser
+  const [ambang, setAmbang] = useState(50);
+  const olah = (img, a) => {
+    try { setSt((s) => ({ ...s, gambarBaru: olahGambarCap(img, a) })); }
+    catch (e) { Swal.fire("Belum bisa", e.message, "warning"); }
+  };
+  const pilihBerkasCap = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 15 * 1024 * 1024) return Swal.fire("Terlalu besar", "Pilih foto cap maksimal 15 MB.", "warning");
+    try { asli.current = await muatBerkasGambar(f); olah(asli.current, ambang); }
+    catch (er) { Swal.fire("Belum bisa", er.message, "warning"); }
+  };
   const simpanStempel = async () => {
-    try { const r = await minta("PUT", "/tte/stempel", { warna: st.warna, teks: st.teks ?? "" }); setSt(r.stempel); toast(r.message); }
+    try {
+      const r = await minta("PUT", "/tte/stempel", {
+        warna: st.warna, teks: st.teks ?? "", sumber: st.sumber, aktif: !!st.aktif, ...(st.gambarBaru ? { gambar: st.gambarBaru } : {}),
+      });
+      asli.current = null;
+      setSt(r.stempel); toast(r.message);
+    } catch (e) { Swal.fire("Belum bisa", pesanGalat(e), "warning"); }
+  };
+  const hapusGambarCap = async () => {
+    const k = await Swal.fire({ title: "Hapus gambar cap?", text: "Cap kembali dibuat otomatis dari logo. Dokumen yang sudah ditandatangani tetap memakai cap lamanya.", icon: "warning", showCancelButton: true, confirmButtonText: "Hapus", cancelButtonText: "Batal" });
+    if (!k.isConfirmed) return;
+    try { const r = await minta("PUT", "/tte/stempel", { warna: st.warna, teks: st.teks ?? "", sumber: "OTOMATIS", aktif: !!st.aktif, hapus_gambar: true }); asli.current = null; setSt(r.stempel); toast("Gambar cap dihapus."); }
     catch (e) { Swal.fire("Belum bisa", pesanGalat(e), "warning"); }
   };
   const resetPin = async (b) => {
@@ -281,14 +318,36 @@ function Kelola() {
       <div className="col-lg-4">
         <div className="card border-0 shadow-sm">
           <div className="card-body">
-            <h6 className="fw-bold mb-1">Stempel sekolah</h6>
-            <p className="small text-muted">Dibuat otomatis dari logo dan nama sekolah. Hanya dibubuhkan pada pengesahan kepala sekolah.</p>
+            <h6 className="fw-bold mb-1">Cap sekolah</h6>
+            <p className="small text-muted">Hanya dibubuhkan pada pengesahan kepala sekolah, di atas tanda tangan elektroniknya. Perubahan berlaku untuk tanda tangan berikutnya; dokumen yang sudah ditandatangani tetap memakai capnya.</p>
+            <div className="form-check form-switch mb-3">
+              <input className="form-check-input" type="checkbox" role="switch" id="capAktif" data-tte-cap-aktif checked={!!st.aktif} onChange={(e) => setSt({ ...st, aktif: e.target.checked })} />
+              <label className="form-check-label small fw-semibold" htmlFor="capAktif">Bubuhkan cap di atas tanda tangan elektronik</label>
+            </div>
+            <div className={st.aktif ? "" : "opacity-50"}>
+            <div className="btn-group btn-group-sm w-100 mb-3" role="group" aria-label="Sumber cap">
+              <input type="radio" className="btn-check" name="sumberCap" id="capOtomatis" checked={st.sumber !== "UNGGAH"} onChange={() => setSt({ ...st, sumber: "OTOMATIS" })} />
+              <label className="btn btn-outline-primary" htmlFor="capOtomatis">Otomatis dari logo</label>
+              <input type="radio" className="btn-check" name="sumberCap" id="capUnggah" data-tte-cap-unggah checked={st.sumber === "UNGGAH"} onChange={() => setSt({ ...st, sumber: "UNGGAH" })} />
+              <label className="btn btn-outline-primary" htmlFor="capUnggah">Unggah gambar cap</label>
+            </div>
             <div className="d-flex justify-content-center mb-3" data-tte-stempel-pratinjau>
               {gambarStempel
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={gambarStempel} alt="Pratinjau stempel sekolah" width={190} height={190} />
-                : <div className="bg-light rounded-circle" style={{ width: 190, height: 190 }}></div>}
+                ? <img src={gambarStempel} alt="Pratinjau cap sekolah" width={190} height={190} style={{ objectFit: "contain", borderRadius: 8, background: "repeating-conic-gradient(#eef0f3 0 25%, #fff 0 50%) 0 0 / 16px 16px" }} />
+                : <div className="bg-light rounded-circle d-flex align-items-center justify-content-center small text-muted text-center p-3" style={{ width: 190, height: 190 }}>{st.sumber === "UNGGAH" ? "Belum ada gambar cap" : ""}</div>}
             </div>
+            {st.sumber === "UNGGAH" ? (
+              <>
+                <label className="form-label small fw-semibold mb-1" htmlFor="berkasCap">Foto atau pindaian cap basah</label>
+                <input id="berkasCap" type="file" accept="image/png,image/jpeg,image/webp" className="form-control form-control-sm mb-2" data-tte-cap-berkas onChange={pilihBerkasCap} />
+                <label className="form-label small fw-semibold mb-0" htmlFor="ambangCap">Hapus latar: {ambang}</label>
+                <input id="ambangCap" type="range" className="form-range" min={0} max={100} value={ambang} disabled={!asli.current}
+                  onChange={(e) => { const a = Number(e.target.value); setAmbang(a); if (asli.current) olah(asli.current, a); }} />
+                <div className="form-text small mb-3">Cap di atas kertas putih, difoto lurus dan terang. Latar terang dihapus otomatis; geser ke kanan bila sisa kertas masih terlihat, ke kiri bila tinta ikut hilang. Gambar disimpan privat dan tidak tampil di portal orang tua/siswa.</div>
+              </>
+            ) : (
+              <>
             {!st.ada_logo && <div className="alert alert-warning small py-2">Logo sekolah belum diunggah (Pengaturan Sekolah), jadi tengah stempel berisi tulisan “SAH”.</div>}
             <label className="form-label small fw-semibold mb-1">Warna tinta</label>
             <div className="d-flex flex-wrap gap-2 mb-3 align-items-center">
@@ -300,9 +359,13 @@ function Kelola() {
             </div>
             <label className="form-label small fw-semibold mb-1" htmlFor="stTeks">Teks lingkar bawah</label>
             <input id="stTeks" className="form-control form-control-sm mb-3" maxLength={80} value={st.teks ?? ""} placeholder={st.teks_bawaan || "mis. Kabupaten Nabire"} onChange={(e) => setSt({ ...st, teks: e.target.value })} />
-            <div className="d-flex gap-2">
-              <button type="button" className="btn btn-primary btn-sm" onClick={simpanStempel} data-tte-stempel-simpan><i className="bi bi-check2 me-1"></i>Simpan stempel</button>
+              </>
+            )}
+            </div>
+            <div className="d-flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary btn-sm" onClick={simpanStempel} data-tte-stempel-simpan><i className="bi bi-check2 me-1"></i>Simpan cap</button>
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={unduhStempel} disabled={!gambarStempel}><i className="bi bi-download me-1"></i>Unduh PNG</button>
+              {st.gambar_url && <button type="button" className="btn btn-outline-danger btn-sm" onClick={hapusGambarCap} data-tte-cap-hapus><i className="bi bi-trash me-1"></i>Hapus gambar cap</button>}
             </div>
           </div>
         </div>

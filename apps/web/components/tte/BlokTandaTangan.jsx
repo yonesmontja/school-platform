@@ -16,7 +16,7 @@ export default function BlokTandaTangan({ bentuk = "GORESAN", goresan, stempel, 
 
   const cap = stempel ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={stempel} alt="Stempel sekolah" data-tte-stempel style={{ position: "absolute", width: 108, height: 108, left: bentuk === "BLOK" ? -26 : -6, top: bentuk === "BLOK" ? -18 : -22, pointerEvents: "none" }} />
+    <img src={stempel} alt="Stempel sekolah" data-tte-stempel style={{ position: "absolute", width: 108, height: 108, left: bentuk === "BLOK" ? -26 : -6, top: bentuk === "BLOK" ? -18 : -22, maxWidth: "none", maxHeight: "none", objectFit: "contain", zIndex: 2, mixBlendMode: "multiply", pointerEvents: "none" }} />
   ) : null;
 
   if (bentuk === "BLOK") {

@@ -164,7 +164,7 @@ class KaldikController extends Controller
     /** Akun portal tidak menerima alamat berkas goresan (gambar tanda tangan hanya untuk staf). */
     private static function tanpaGoresanPortal(?array $tte): ?array
     {
-        return $tte && request()->user()?->isPortal() ? array_diff_key($tte, ['goresan_url' => 1]) : $tte;
+        return $tte && request()->user()?->isPortal() ? \App\Services\TteService::tanpaBerkas($tte) : $tte;
     }
 
     public function tetapkan(Request $request, string $id)

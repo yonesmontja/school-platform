@@ -220,4 +220,52 @@ class TandaTanganDigitalTest extends TestCase
         $this->putJson('/api/tte/stempel', ['warna' => '#000000'])->assertForbidden();
         $this->getJson('/api/tte/kelola')->assertForbidden();
     }
+
+    public function test_cap_unggahan_sakelar_dan_cap_dibekukan(): void
+    {
+        $s = $this->sekolah;
+        $isi = ['jenis' => 'LEGER', 'id_dokumen' => 'KLS-A|PER-T', 'judul' => 'Leger 4A', 'sidik' => hash('sha256', 'x')];
+        Sanctum::actingAs($s->kepsek);
+        $this->postJson('/api/tte/saya/pin', ['pin' => '730518', 'pin_confirmation' => '730518', 'sandi' => 'rahasia123'])->assertOk();
+        $gores = $this->postJson('/api/tte/saya/goresan', ['gambar' => $this->png()])->assertOk()->json('data.goresan_url');
+
+        // Bawaan: cap otomatis dari logo, goresan ikut dibekukan pada pengesahan
+        $a = $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '730518'])->assertOk()->json('data');
+        $this->assertSame([true, null, false, $gores], [$a['stempel'], $a['stempel_url'], $a['stempel_unggah'], $a['goresan_url']]);
+
+        // Unggah cap: wajib ada gambar; tersimpan privat dan dibekukan pada pengesahan berikutnya
+        $this->putJson('/api/tte/stempel', ['warna' => '#1e3a8a', 'sumber' => 'UNGGAH'])->assertStatus(422);
+        $cap1 = $this->putJson('/api/tte/stempel', ['warna' => '#1e3a8a', 'sumber' => 'UNGGAH', 'gambar' => $this->png(0x30)])->assertOk()
+            ->assertJsonPath('stempel.sumber', 'UNGGAH')->json('stempel.gambar_url');
+        $this->assertStringContainsString('/signatures/stempel_', $cap1);
+        $b = $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '730518'])->assertOk()->json('data');
+        $this->assertSame([true, $cap1, true], [$b['stempel'], $b['stempel_url'], $b['stempel_unggah']]);
+
+        // Cap diganti: berkas lama tetap ada karena dirujuk dokumen yang sudah ditandatangani
+        $cap2 = $this->putJson('/api/tte/stempel', ['warna' => '#1e3a8a', 'sumber' => 'UNGGAH', 'gambar' => $this->png(0x50)])->assertOk()->json('stempel.gambar_url');
+        $this->assertNotSame($cap1, $cap2);
+        $this->assertNotNull(\App\Services\BerkasTtd::path(basename($cap1)));
+        $this->assertSame($cap1, \App\Models\TtePengesahan::where('kode', $b['kode'])->value('stempel_url'));
+
+        // Akun portal tidak menerima alamat cap unggahan maupun goresan
+        $this->assertSame(['kode', 'stempel', 'stempel_unggah'], array_values(array_intersect(array_keys(\App\Services\TteService::tanpaBerkas($b)), ['kode', 'stempel', 'stempel_url', 'stempel_unggah', 'goresan_url'])));
+
+        // Sakelar dimatikan: tanda tangan berikutnya tanpa cap, yang lama tetap bercap
+        $this->putJson('/api/tte/stempel', ['warna' => '#1e3a8a', 'aktif' => false])->assertOk()->assertJsonPath('stempel.aktif', false);
+        $this->getJson('/api/tte/saya')->assertJsonPath('data.stempel', false);
+        $c = $this->postJson('/api/tte/saya/ekspor', $isi + ['pin' => '730518'])->assertOk()->json('data');
+        $this->assertSame([false, null], [$c['stempel'], $c['stempel_url']]);
+        $this->assertTrue((bool) \App\Models\TtePengesahan::where('kode', $b['kode'])->value('stempel'));
+
+        // Hapus gambar cap: kembali otomatis; berkas yang tidak dirujuk dihapus
+        $this->putJson('/api/tte/stempel', ['warna' => '#1e3a8a', 'aktif' => true, 'hapus_gambar' => true])->assertOk()
+            ->assertJsonPath('stempel.sumber', 'OTOMATIS')->assertJsonPath('stempel.gambar_url', null);
+        $this->assertNull(\App\Services\BerkasTtd::path(basename($cap2)));
+        $this->assertNotNull(\App\Services\BerkasTtd::path(basename($cap1)));
+
+        // Formulir Pengaturan Sekolah tidak bisa mengubah cap
+        Sanctum::actingAs($s->admin);
+        $this->postJson('/api/settings', ['stempel_url' => '/storage/signatures/x.png', 'stempel_sumber' => 'UNGGAH'])->assertOk();
+        $this->assertSame([null, 'OTOMATIS'], [SchoolSetting::value('stempel_url'), SchoolSetting::value('stempel_sumber')]);
+    }
 }

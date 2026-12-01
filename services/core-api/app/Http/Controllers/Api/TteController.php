@@ -136,14 +136,31 @@ class TteController extends Controller
         return response()->json(['message' => "PIN tanda tangan {$target->name} direset. Pemiliknya membuat PIN baru di menu Tanda Tangan Digital."]);
     }
 
+    /**
+     * Atur cap sekolah: warna & teks cap otomatis, sumber cap (OTOMATIS dari logo / UNGGAH gambar cap basah), sakelar
+     * bubuhkan cap pada tanda tangan elektronik kepala sekolah. Gambar unggahan sudah dihapus latarnya di peramban.
+     * Pengesahan yang sudah ada tidak berubah (capnya dibekukan saat menandatangani).
+     */
     public function simpanStempel(Request $request)
     {
         $v = $request->validate([
             'warna' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'teks' => 'nullable|string|max:80',
+            'sumber' => 'sometimes|in:OTOMATIS,UNGGAH',
+            'aktif' => 'sometimes|boolean',
+            'gambar' => 'nullable|string|max:3000000',
+            'hapus_gambar' => 'sometimes|boolean',
         ], ['warna.regex' => 'Warna stempel harus kode warna seperti #1e3a8a.']);
         $s = SchoolSetting::firstOrFail();
-        $s->forceFill(['stempel_warna' => strtolower($v['warna']), 'stempel_teks' => trim((string) ($v['teks'] ?? '')) ?: null])->save();
+        $sumber = $v['sumber'] ?? $s->stempel_sumber ?? 'OTOMATIS';
+        abort_if($sumber === 'UNGGAH' && empty($v['gambar']) && !$s->stempel_url, 422, 'Unggah gambar cap dulu, atau pilih cap otomatis dari logo.');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($s, $v, $sumber) {
+            $s->forceFill([
+                'stempel_warna' => strtolower($v['warna']), 'stempel_teks' => trim((string) ($v['teks'] ?? '')) ?: null,
+                'stempel_sumber' => $sumber, 'stempel_aktif' => (bool) ($v['aktif'] ?? $s->stempel_aktif ?? true),
+            ])->save();
+            TteService::simpanGambarStempel($v['gambar'] ?? null, (bool) ($v['hapus_gambar'] ?? false));
+        });
         return response()->json(['message' => 'Stempel sekolah disimpan.', 'stempel' => $this->stempel()]);
     }
 
@@ -156,6 +173,9 @@ class TteController extends Controller
             'teks_bawaan' => $s?->kota ?: null,
             'nama_sekolah' => $s?->nama_sekolah,
             'ada_logo' => (bool) $s?->logo_sekolah_url,
+            'sumber' => $s?->stempel_sumber ?: 'OTOMATIS',
+            'aktif' => (bool) ($s?->stempel_aktif ?? true),
+            'gambar_url' => $s?->stempel_url, // berkas privat: dimuat lewat /signature/{nama} oleh akun staf
         ];
     }
 

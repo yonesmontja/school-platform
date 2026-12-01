@@ -19,7 +19,7 @@ class SchoolSettingController extends Controller
         // Nomor peringatan keamanan hanya untuk admin; /settings dibaca semua peran termasuk portal
         if ($request->user()?->role !== 'admin') $setting->makeHidden('no_wa_admin');
         // Akun portal (siswa/orang tua) tidak pernah menerima alamat gambar tanda tangan kepala sekolah
-        if (in_array($request->user()?->role, ['siswa', 'ortu'], true)) $setting->makeHidden('ttd_kepsek_url');
+        if (in_array($request->user()?->role, ['siswa', 'ortu'], true)) $setting->makeHidden(['ttd_kepsek_url', 'stempel_url']);
         return response()->json($setting);
     }
 
@@ -82,7 +82,7 @@ class SchoolSettingController extends Controller
 
         // logo_sekolah_url tidak boleh diisi bebas dari luar: hanya lewat unggahan atau dikosongkan (hapus logo)
         // stempel diatur lewat menu Tanda Tangan Digital (PUT /tte/stempel)
-        $data = $request->except(['ttd_kepsek_base64', 'logo_sekolah_base64', 'logo_sekolah_url', 'ikon_aplikasi', 'stempel_warna', 'stempel_teks']);
+        $data = $request->except(['ttd_kepsek_base64', 'logo_sekolah_base64', 'logo_sekolah_url', 'ikon_aplikasi', 'stempel_warna', 'stempel_teks', 'stempel_sumber', 'stempel_aktif', 'stempel_url']);
         $logoBaru = $request->filled('logo_sekolah_base64') ? $this->simpanLogo($request->logo_sekolah_base64) : null;
         if ($logoBaru || ($request->has('logo_sekolah_url') && !$request->filled('logo_sekolah_url'))) {
             $this->hapusBerkasLogo($setting->logo_sekolah_url);

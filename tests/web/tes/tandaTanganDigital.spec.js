@@ -168,6 +168,12 @@ test("Tanda Tangan Digital: rapor ditandatangani wali kelas dan disahkan kepala 
     await expect(page.locator(".rapor-preview [data-tte-rapor]").first()).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => page.locator(".rapor-preview [data-tte-rapor]").evaluateAll((el) => new Set(el.map((e) => e.dataset.tteRapor)).size)).toBe(2);
     await expect(page.locator(".rapor-preview .rp-tte-cap").first()).toBeVisible({ timeout: 15_000 });
+    // Cap bulat utuh (lebar = tinggi, tidak tergencet batas gambar ruang tanda tangan) dan di atas tanda tangan
+    const cap = page.locator(".rapor-preview .rp-tte-cap").first();
+    const kotakCap = await cap.boundingBox();
+    expect(Math.abs(kotakCap.width - kotakCap.height)).toBeLessThan(1.5);
+    expect(kotakCap.width).toBeGreaterThan(70);
+    expect(await cap.evaluate((e) => Number(getComputedStyle(e).zIndex) > Number(getComputedStyle(e.nextElementSibling).zIndex || 0))).toBe(true);
 
     // Portal siswa: blok berkode (tanpa goresan), stempel tetap tampil
     await masuk("siswa");
@@ -223,5 +229,48 @@ test("Tanda Tangan Digital: kepala sekolah mengesahkan buku induk dengan PIN; ta
     const daftar = (await kirim(admin, "GET", "/tte/kelola")).data.data || [];
     for (const b of daftar.filter((x) => x.pin_diatur)) await kirim(admin, "POST", `/tte/kelola/${b.id}/reset-pin`, {});
     await kirim(kepsek, "PUT", "/tte/saya", { bentuk: "GORESAN" });
+  }
+});
+
+test("Tanda Tangan Digital: kepala sekolah mengunggah cap basah (latar dihapus), mematikan cap, lalu kembali otomatis", async ({ page, masuk }) => {
+  test.setTimeout(150_000);
+  const kepsek = await masukApi("kepsek");
+  try {
+    await masuk("kepsek");
+    // Foto cap tiruan: lingkaran tinta biru di atas kertas krem
+    const png = await page.evaluate(() => {
+      const k = document.createElement("canvas"); k.width = 420; k.height = 300;
+      const c = k.getContext("2d");
+      c.fillStyle = "#f4efe2"; c.fillRect(0, 0, 420, 300);
+      c.strokeStyle = "#1e3a8a"; c.lineWidth = 9; c.beginPath(); c.arc(210, 150, 110, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = "#1e3a8a"; c.font = "bold 40px Arial"; c.textAlign = "center"; c.fillText("SAH", 210, 165);
+      return k.toDataURL("image/png").split(",")[1];
+    });
+    await page.goto("/dashboard/tanda-tangan");
+    await page.getByRole("button", { name: /Kelola & stempel/ }).click();
+    await expect(page.locator("[data-tte-stempel-pratinjau] img")).toBeVisible({ timeout: 30_000 });
+    await page.locator("label[for=capUnggah]").click();
+    await expect(page.locator("#capUnggah")).toBeChecked();
+    await page.locator("[data-tte-cap-berkas]").setInputFiles({ name: "cap.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    const pratinjau = page.locator("[data-tte-stempel-pratinjau] img");
+    // Latar krem terhapus: sudut gambar hasil olahan transparan, cap dipotong persegi 600 px
+    await expect.poll(() => pratinjau.evaluate(async (img) => {
+      await img.decode();
+      const k = document.createElement("canvas"); k.width = img.naturalWidth; k.height = img.naturalHeight;
+      const c = k.getContext("2d"); c.drawImage(img, 0, 0);
+      return { alpha: c.getImageData(3, 3, 1, 1).data[3], w: img.naturalWidth, h: img.naturalHeight };
+    }).catch(() => null), { timeout: 15_000 }).toEqual({ alpha: 0, w: 600, h: 600 });
+    await expect(page.locator("#capUnggah")).toBeChecked();
+    await page.locator("[data-tte-stempel-simpan]").click();
+    await expect(page.locator("[data-tte-cap-hapus]")).toBeVisible({ timeout: 15_000 });
+    const st = (await kirim(kepsek, "GET", "/tte/saya")).data.data;
+    expect([st.stempel, st.stempel_sekolah.sumber]).toEqual([true, "UNGGAH"]);
+
+    // Sakelar cap dimatikan: tanda tangan kepala sekolah berikutnya tanpa cap
+    await page.locator("[data-tte-cap-aktif]").click();
+    await page.locator("[data-tte-stempel-simpan]").click();
+    await expect.poll(async () => (await kirim(kepsek, "GET", "/tte/saya")).data.data.stempel, { timeout: 15_000 }).toBe(false);
+  } finally {
+    await kirim(kepsek, "PUT", "/tte/stempel", { warna: "#1e3a8a", aktif: true, hapus_gambar: true });
   }
 });

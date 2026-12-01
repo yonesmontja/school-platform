@@ -193,13 +193,34 @@ class TteService
             'kode' => self::kodeBaru(), 'id_user' => $u->id,
             'nama' => $opsi['nama'] ?? $id['nama'], 'jabatan' => $opsi['jabatan'] ?? $id['jabatan'], 'nip' => $id['nip'],
             'bentuk' => $p->bentuk, 'goresan_url' => $p->bentuk === 'GORESAN' ? $p->goresan_url : null,
-            'stempel' => $u->isKepsek() && ($opsi['stempel'] ?? true),
+            // Cap dibekukan saat menandatangani: sakelar & sumber cap saat ini (gambar unggahan ikut dirujuk)
+            ...self::capSaatIni($u, $opsi['stempel'] ?? true),
             'jenis' => $jenis, 'id_dokumen' => $idDokumen, 'judul' => mb_substr($judul, 0, 250), 'sidik' => $sidik,
             'meta' => $opsi['meta'] ?? null,
         ]);
         AuditTrail::catat(['aksi' => 'TTE_TANDATANGANI', 'kategori' => 'UBAH', 'modul' => 'Tanda Tangan Digital',
             'deskripsi' => "Menandatangani secara elektronik: {$t->judul} (kode {$t->kode})", 'meta' => ['jenis' => $jenis, 'id_dokumen' => $idDokumen, 'kode' => $t->kode]]);
         return $t;
+    }
+
+    /** Cap untuk pengesahan baru: hanya kepala sekolah, bila sakelar cap menyala; gambar unggahan bila sumbernya UNGGAH. */
+    public static function capSaatIni(User $u, bool $diminta = true): array
+    {
+        $s = SchoolSetting::first();
+        $pakai = $u->isKepsek() && $diminta && ($s?->stempel_aktif ?? true);
+        $url = $pakai && $s?->stempel_sumber === 'UNGGAH' ? $s->stempel_url : null;
+        return ['stempel' => $pakai && ($s?->stempel_sumber !== 'UNGGAH' || (bool) $url), 'stempel_url' => $url];
+    }
+
+    /** Simpan gambar cap unggahan (PNG berlatar transparan dari peramban); cap lama dihapus bila tak lagi dirujuk. */
+    public static function simpanGambarStempel(?string $dataUrl, bool $hapus = false): void
+    {
+        $s = SchoolSetting::firstOrFail();
+        $lama = $s->stempel_url;
+        if ($dataUrl) $s->forceFill(['stempel_url' => BerkasTtd::simpan($dataUrl, 'stempel', 'gambar')])->save();
+        elseif ($hapus) $s->forceFill(['stempel_url' => null, 'stempel_sumber' => 'OTOMATIS'])->save();
+        else return;
+        if ($lama && $lama !== $s->stempel_url && !TtePengesahan::where('stempel_url', $lama)->exists()) BerkasTtd::hapus($lama);
     }
 
     /** Periksa PIN lalu catat penandatanganan (satu langkah, untuk dokumen yang tidak perlu menulis data lain dulu). */
@@ -216,7 +237,8 @@ class TteService
         if ($ids->isEmpty()) return [];
         return TtePengesahan::whereIn('id', $ids)->get()->mapWithKeys(fn($t) => [$t->id => [
             'kode' => $t->kode, 'nama' => $t->nama, 'jabatan' => $t->jabatan, 'nip' => $t->nip, 'bentuk' => $t->bentuk,
-            'goresan_url' => $t->goresan_url, 'stempel' => $t->stempel, 'waktu' => $t->created_at->toIso8601String(), 'dicabut' => (bool) $t->dicabut_pada,
+            'goresan_url' => $t->goresan_url, 'stempel' => $t->stempel,
+            'stempel_url' => $t->stempel_url, 'stempel_unggah' => (bool) $t->stempel_url, 'waktu' => $t->created_at->toIso8601String(), 'dicabut' => (bool) $t->dicabut_pada,
         ]])->all();
     }
 
@@ -227,12 +249,18 @@ class TteService
     public static function lampirkanRapor($rapor, bool $tanpaGoresan = false)
     {
         $tte = self::ringkas(collect($rapor)->pluck('id_tte_wali')->merge(collect($rapor)->pluck('id_tte_kepsek')));
-        $saring = fn($id) => $id && isset($tte[$id]) ? ($tanpaGoresan ? array_diff_key($tte[$id], ['goresan_url' => 1]) : $tte[$id]) : null;
+        $saring = fn($id) => $id && isset($tte[$id]) ? ($tanpaGoresan ? self::tanpaBerkas($tte[$id]) : $tte[$id]) : null;
         foreach ($rapor as $r) {
             $r->setAttribute('tte_wali', $saring($r->id_tte_wali));
             $r->setAttribute('tte_kepsek', $saring($r->id_tte_kepsek));
         }
         return $rapor;
+    }
+
+    /** Untuk akun portal & halaman publik: tanpa alamat berkas goresan dan gambar cap unggahan (keduanya privat). */
+    public static function tanpaBerkas(array $t): array
+    {
+        return array_diff_key($t, ['goresan_url' => 1, 'stempel_url' => 1]);
     }
 
     /** Cabut beberapa tanda tangan sekaligus (mis. pengesahan dibatalkan). */
@@ -268,7 +296,7 @@ class TteService
             'pin_diatur_pada' => $p->pin_diatur_pada?->toIso8601String(),
             'pin_terkunci_sampai' => $p->pin_kunci_sampai?->isFuture() ? $p->pin_kunci_sampai->toIso8601String() : null,
             'identitas' => self::identitas($u),
-            'stempel' => $u->isKepsek(),
+            'stempel' => self::capSaatIni($u)['stempel'],
         ];
     }
 }
