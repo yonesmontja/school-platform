@@ -523,7 +523,7 @@ export default function CetakRaporPage() {
           </div>
           <div className="card-body bg-body-secondary">
             {jenisDokumen !== "p5" && <PenjelasanDeskripsi settings={data?.settings} />}
-            <div className="rapor-preview" ref={previewRef}>
+            <div className="rapor-preview" ref={previewRef} style={{ "--hal-total": `"${halaman.length}"` }}>
               {halaman.map((h, i) => {
                 const pecah = i < halaman.length - 1;
                 if (h.jenis === "sampul") return <Sampul key={h.key} r={rapor} pecah={pecah} />;

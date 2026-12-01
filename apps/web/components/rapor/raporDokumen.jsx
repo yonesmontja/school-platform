@@ -412,6 +412,11 @@ export const RAPOR_CSS = `
 export const PREVIEW_CSS = `
 .rapor-preview { overflow-x: auto; padding-bottom: 8px; }
 .rapor-preview .rp-page { background: #fff; width: 210mm; min-height: 297mm; padding: 15mm; margin: 0 auto 20px; box-sizing: border-box; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+/* Pratinjau layar meniru cetakan: kaki di dasar setiap halaman (kecuali sampul), "Halaman x dari y" di kanan */
+.rapor-preview { counter-reset: hal-rapor; }
+.rapor-preview .rp-page { display: flex; flex-direction: column; counter-increment: hal-rapor; }
+.rapor-preview .rp-kaki { margin-top: auto; display: flex; justify-content: space-between; gap: 16px; }
+.rapor-preview .rp-kaki::after { content: "Halaman " counter(hal-rapor) " dari " var(--hal-total, "-"); white-space: nowrap; }
 `;
 
 // =========================================================================

@@ -805,7 +805,7 @@ function PortalPage() {
               </div>
               {terbit && <KonfirmasiRapor terbit={terbit} idSiswa={idSiswa} idPeriode={idPeriode} bolehIsi={!staf} onTerima={tandaiTerima} />}
               <PenjelasanDeskripsi settings={data?.settings} untukOrtu={role === "ortu"} />
-              <div className="rapor-preview" ref={previewRef}>
+              <div className="rapor-preview" ref={previewRef} style={{ "--hal-total": `"${3 + rapor.proyek.length}"` }}>
                 <Sampul r={rapor} pecah />
                 <Biodata r={rapor} tanggal={tanggalRapor} pecah />
                 <Akademik r={rapor} tanggal={tanggalRapor} pecah={rapor.proyek.length > 0} />
