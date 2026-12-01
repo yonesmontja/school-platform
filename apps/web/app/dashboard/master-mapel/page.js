@@ -348,14 +348,35 @@ export default function MasterMapelPage() {
                     <label className="form-label fw-bold small text-muted">
                       Kelompok
                     </label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={formData.kelompok || ""}
+                    <select
+                      className="form-select"
+                      data-isian-kelompok
+                      value={/muatan\s*lokal|mulok/i.test(formData.kelompok || "") ? "Muatan Lokal" : "Mata Pelajaran Umum"}
                       onChange={(e) =>
                         setFormData({ ...formData, kelompok: e.target.value })
                       }
+                    >
+                      <option value="Mata Pelajaran Umum">Mata Pelajaran Umum</option>
+                      <option value="Muatan Lokal">Muatan Lokal</option>
+                    </select>
+                    <div className="form-text small">Muatan lokal tercetak di bagian tersendiri pada rapor, dengan jumlah dan rata-ratanya sendiri.</div>
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label fw-bold small text-muted" htmlFor="namaRapor">
+                      Nama di rapor (opsional)
+                    </label>
+                    <input
+                      id="namaRapor"
+                      type="text"
+                      className="form-control"
+                      maxLength={150}
+                      placeholder="mis. Komunitas Sosial (Komsos)"
+                      value={formData.nama_rapor || ""}
+                      onChange={(e) =>
+                        setFormData({ ...formData, nama_rapor: e.target.value })
+                      }
                     />
+                    <div className="form-text small">Kosongkan bila sama dengan nama mapel.</div>
                   </div>
                   <div className="mb-3">
                     <label className="form-label fw-bold small text-muted">

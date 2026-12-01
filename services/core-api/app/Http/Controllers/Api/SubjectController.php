@@ -9,15 +9,19 @@ class SubjectController extends Controller {
         return response()->json(['data' => Subject::with('guru')->get()]);
     }
     public function store(Request $request) {
-        $request->validate(['kkm' => 'nullable|integer|between:0,100']);
+        $request->validate(['kkm' => 'nullable|integer|between:0,100', 'kelompok' => 'nullable|string|max:50', 'nama_rapor' => 'nullable|string|max:150']);
         $data = $request->all();
         if (!isset($data['kkm']) || $data['kkm'] === '') unset($data['kkm']);
-        if(empty($data['id_mapel'])) $data['id_mapel'] = 'MPL-' . time();
+        // ID dari waktu; dinaikkan bila sudah dipakai (dua mapel ditambahkan pada detik yang sama)
+        if (empty($data['id_mapel'])) {
+            for ($n = time(); Subject::whereKey('MPL-' . $n)->exists(); $n++);
+            $data['id_mapel'] = 'MPL-' . $n;
+        }
         $subject = Subject::create($data);
         return response()->json(['message' => 'Mapel ditambahkan', 'data' => $subject]);
     }
     public function update(Request $request, $id) {
-        $request->validate(['kkm' => 'nullable|integer|between:0,100']);
+        $request->validate(['kkm' => 'nullable|integer|between:0,100', 'kelompok' => 'nullable|string|max:50', 'nama_rapor' => 'nullable|string|max:150']);
         $subject = Subject::findOrFail($id);
         $data = $request->all();
         if (!isset($data['kkm']) || $data['kkm'] === '') unset($data['kkm']);

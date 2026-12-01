@@ -164,6 +164,24 @@ export function deskripsiIndikator(baris, kkm, tingkat) {
 // =========================================================================
 // MESIN KALKULASI RAPOR (port dari rapor.html GAS)
 // =========================================================================
+// Kelompok mata pelajaran di rapor: mapel umum, lalu muatan lokal (mis. Komunitas Sosial, Bahasa Inggris kelas 1-2)
+export const KELOMPOK_UMUM = "Mata Pelajaran Umum";
+export const KELOMPOK_MULOK = "Muatan Lokal";
+const URUT_KELOMPOK = [KELOMPOK_UMUM, KELOMPOK_MULOK];
+export const kelompokMapel = (v) => (/mulok|muatan\s*lokal/i.test(String(v || "")) ? KELOMPOK_MULOK : KELOMPOK_UMUM);
+
+/** Baris mapel dikelompokkan (umum lalu muatan lokal) beserta jumlah & rata-rata nilai per kelompok dan seluruhnya. */
+export function kelompokkanMapel(rows) {
+  const grup = URUT_KELOMPOK.map((k) => ({ kelompok: k, rows: (rows || []).filter((m) => kelompokMapel(m.kelompok) === k) })).filter((g) => g.rows.length);
+  const rekap = (rs) => {
+    const ada = rs.filter((m) => m.nilai !== null && m.nilai !== undefined && m.nilai !== "");
+    const jumlah = ada.reduce((s, m) => s + Number(m.nilai), 0);
+    return { jumlah: ada.length ? jumlah : null, rata: ada.length ? Math.round((jumlah / ada.length) * 10) / 10 : null, dinilai: ada.length };
+  };
+  return { grup: grup.map((g) => ({ ...g, ...rekap(g.rows) })), total: rekap(rows || []) };
+}
+const angkaRapor = (v) => (v === null || v === undefined ? "-" : Number(v).toLocaleString("id-ID", { maximumFractionDigits: 1 }));
+
 export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
   const siswa = data.students.find((s) => s.id_siswa === idSiswa);
   if (!siswa) return null;
@@ -178,8 +196,10 @@ export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
     const nama = String(m.nama_mapel).trim();
     const ada = grupMapel.find((g) => g.kunci === nama.toLowerCase());
     if (ada) ada.ids.push(m.id_mapel);
-    else grupMapel.push({ kunci: nama.toLowerCase(), nama, kkm: m.kkm ?? 75, ids: [m.id_mapel] });
+    else grupMapel.push({ kunci: nama.toLowerCase(), nama, namaRapor: String(m.nama_rapor || "").trim() || null, kelompok: kelompokMapel(m.kelompok), kkm: m.kkm ?? 75, ids: [m.id_mapel] });
   });
+  // Pilihan frasa deskripsi mengikuti urutan nama mapel (seperti sebelum ada kelompok), agar teks rapor lama tidak bergeser
+  const urutNama = [...grupMapel].sort((a, b) => (a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0));
 
   // Jurnal: mode BONUS menambah nilai akhir, mode PISAH menjadi bahan catatan karakter
   const jurnal = data.jurnal.filter((j) => j.id_siswa === idSiswa);
@@ -195,9 +215,10 @@ export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
   const totalBobot = DIMENSI.reduce((s, d) => s + bobot[d.key], 0) || 1;
 
   const poinGlobal = Object.fromEntries(DIMENSI.map((d) => [d.key, []]));
-  const mapelRows = grupMapel.map((g, i) => {
+  const mapelRows = grupMapel.map((g) => {
+    const i = urutNama.indexOf(g);
     const nilaiSiswa = data.nilai.filter((n) => n.id_siswa === idSiswa && g.ids.includes(n.id_mapel) && num(n.nilai) > 0);
-    const row = { no: i + 1, nama: g.nama, kkm: g.kkm, nilai: null, deskripsi: null };
+    const row = { no: i + 1, nama: g.nama, namaRapor: g.namaRapor, kelompok: g.kelompok, kkm: g.kkm, nilai: null, deskripsi: null };
     if (nilaiSiswa.length === 0) return row;
 
     const avg = Object.fromEntries(DIMENSI.map((d) => [d.key, rata(nilaiSiswa.map((n) => num(n[`poin_${d.key}`])))]));
@@ -237,7 +258,7 @@ export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
     const dariIndikator = deskripsiIndikator(nilaiIndikatorSiswa.filter((n) => g.ids.includes(n.id_mapel)), g.kkm, tingkatCapaian);
     if (dariIndikator) row.deskripsi = dariIndikator;
     return row;
-  });
+  }).sort((a, b) => URUT_KELOMPOK.indexOf(a.kelompok) - URUT_KELOMPOK.indexOf(b.kelompok)).map((row, i) => ({ ...row, no: i + 1 }));
 
   const catatanWali = data.catatan_wali.find((c) => c.id_siswa === idSiswa);
   const presensi = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
@@ -402,6 +423,10 @@ export const RAPOR_CSS = `
 .rp-ttd-space img.rp-tte-cap, .rp-tte-cap { position: absolute; left: -26px; top: -9px; width: 84px; height: 84px; max-width: none; max-height: none; object-fit: contain; pointer-events: none; z-index: 2; mix-blend-mode: multiply; }
 .rp-tte-ber-pin { position: relative; z-index: 1; }
 .rp-ttd-el { font-size: 10px; font-style: italic; color: #555; border: 1px solid #bbb; border-radius: 4px; padding: 2px 6px; }
+.rp-kelompok td { background: #eef2f7; font-weight: bold; text-transform: uppercase; letter-spacing: .3px; font-size: 11.5px; }
+.rp-rekap td { background: #fafafa; font-size: 11.5px; }
+.rp-rekap-label { text-align: right; font-weight: 600; padding-right: 10px !important; }
+.rp-rekap-total td { background: #f1f5f9; font-weight: bold; }
 .rp-kaki { margin-top: 10px; padding-top: 4px; border-top: 1px solid #d1d5db; font: 7.5pt Arial, sans-serif; color: #4b5563; }
 .rp-cover { text-align: center; padding: 30mm 15mm; border: 4px double #000; min-height: 255mm; box-sizing: border-box; }
 .rp-cover-box { border: 2px solid #000; padding: 15px; width: 75%; margin: 25mm auto; border-radius: 6px; }
@@ -581,21 +606,44 @@ export const Akademik = ({ r, tanggal, pecah }) => (
       <thead><tr><th width="6%">No</th><th width="28%">Mata Pelajaran</th><th width="8%">KKM</th><th width="10%">Nilai Akhir</th><th width="48%">Deskripsi Capaian Kompetensi (STNKM)</th></tr></thead>
       <tbody>
         {r.mapelRows.length === 0 && <tr><td colSpan="5" className="rp-c">Belum ada mata pelajaran.</td></tr>}
-        {r.mapelRows.map((m) => (
-          <tr key={m.no}>
-            <td className="rp-c">{m.no}</td>
-            <td><strong>{m.nama}</strong></td>
-            <td className="rp-c">{m.kkm}</td>
-            <td className="rp-c" style={{ fontWeight: "bold", fontSize: 13 }}>{m.nilai ?? "-"}</td>
-            <td style={{ fontSize: 11, lineHeight: 1.4 }}>
-              {m.deskripsi ? m.deskripsi.map((seg, i) => (seg.b ? <strong key={i}>{seg.t}</strong> : <Fragment key={i}>{seg.t}</Fragment>)) : "-"}
-            </td>
-          </tr>
-        ))}
+        <BarisKelompokMapel rows={r.mapelRows} />
       </tbody>
     </table>
   </HalamanBerkop>
 );
+
+// Baris tabel A: mapel per kelompok (nomor diulang per kelompok), subjudul Muatan Lokal, jumlah & rata-rata per kelompok,
+// lalu jumlah & rata-rata seluruh mata pelajaran (hanya bila ada lebih dari satu kelompok)
+const BarisKelompokMapel = ({ rows }) => {
+  const { grup, total } = kelompokkanMapel(rows);
+  const banyak = grup.length > 1;
+  const baris = (label, nilai, kelas) => (
+    <tr className={kelas}><td colSpan="3" className="rp-rekap-label">{label}</td><td className="rp-c" style={{ fontWeight: "bold" }}>{angkaRapor(nilai)}</td><td></td></tr>
+  );
+  return grup.map((g) => (
+    <Fragment key={g.kelompok}>
+      {banyak && <tr className="rp-kelompok" data-kelompok-mapel={g.kelompok}><td colSpan="5">{g.kelompok}</td></tr>}
+      {g.rows.map((m, i) => (
+        <tr key={`${g.kelompok}-${m.nama}`}>
+          <td className="rp-c">{i + 1}</td>
+          <td><strong>{m.namaRapor || m.nama}</strong></td>
+          <td className="rp-c">{m.kkm}</td>
+          <td className="rp-c" style={{ fontWeight: "bold", fontSize: 13 }}>{m.nilai ?? "-"}</td>
+          <td style={{ fontSize: 11, lineHeight: 1.4 }}>
+            {m.deskripsi ? m.deskripsi.map((seg, j) => (seg.b ? <strong key={j}>{seg.t}</strong> : <Fragment key={j}>{seg.t}</Fragment>)) : "-"}
+          </td>
+        </tr>
+      ))}
+      {baris(`Jumlah nilai${banyak ? ` ${g.kelompok}` : ""}`, g.jumlah, "rp-rekap")}
+      {baris(`Rata-rata nilai${banyak ? ` ${g.kelompok}` : ""}`, g.rata, "rp-rekap")}
+    </Fragment>
+  )).concat(banyak ? [
+    <Fragment key="total">
+      {baris("Jumlah nilai seluruh mata pelajaran", total.jumlah, "rp-rekap rp-rekap-total")}
+      {baris("Rata-rata nilai seluruh mata pelajaran", total.rata, "rp-rekap rp-rekap-total")}
+    </Fragment>,
+  ] : []);
+};
 
 // tampilan: "deskripsi" (format rapor 2025) atau "lengkap" (deskripsi + tabel dimensi & predikat)
 export const RaporP5 = ({ r, proyek, urutan, tanggal, pecah, tampilan = "deskripsi" }) => {

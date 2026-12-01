@@ -420,6 +420,7 @@ function PortalPage() {
     </style></head><body>${previewRef.current.innerHTML}</body></html>`);
     win.document.close();
     win.focus();
+    import("@/components/rapor/KartuCetakRapor").then((m) => m.catatCetakRapor({ portal: true, idSiswa, idPeriode, idTerbit: rapor.terbit?.id || terbit?.id, jenis: "lengkap" }));
     setTimeout(() => { win.print(); win.close(); }, 800);
   };
 

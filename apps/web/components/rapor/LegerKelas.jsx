@@ -60,7 +60,7 @@ export default function LegerKelas({ data, modeKalkulasi, bobot, statusTerbit, o
             <thead className="table-primary" style={{ position: "sticky", top: 0, zIndex: 2 }}>
               <tr>
                 <th>No</th><th>NISN</th><th className="text-start">Nama</th><th>L/P</th>
-                {lg.kolom.map((k) => <th key={k.kunci} title={`${k.keterangan} · KKM ${k.kkm}`}>{k.singkat}<div className="fw-normal text-muted" style={{ fontSize: ".7rem" }}>KKM {k.kkm}</div></th>)}
+                {lg.kolom.map((k) => <th key={k.kunci} title={`${k.keterangan} · KKM ${k.kkm}`} className={k.mulok ? "table-info" : ""} data-kolom-mulok={k.mulok ? "1" : undefined}>{k.singkat}<div className="fw-normal text-muted" style={{ fontSize: ".7rem" }}>{k.mulok ? "Mulok · " : ""}KKM {k.kkm}</div></th>)}
                 <th>Jumlah</th><th>Rata-rata</th><th title="Jumlah mapel di bawah KKM">&lt; KKM</th><th>S</th><th>I</th><th>A</th>
                 {peringkat && <th>Peringkat</th>}
                 <th>Rapor</th>

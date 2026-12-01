@@ -4,7 +4,7 @@
 // nilai akhir, ceklis tujuan pembelajaran (T = tercapai, P = perlu pendampingan), dan dua deskripsi capaian
 // kompetensi (yang sudah dicapai & yang perlu pendampingan). Isinya bisa disalin per kolom ke format e-Rapor.
 import * as XLSX from "xlsx";
-import { hitungRapor, num } from "@/components/rapor/raporDokumen";
+import { hitungRapor, num, kelompokMapel, KELOMPOK_MULOK } from "@/components/rapor/raporDokumen";
 import { muatNisnAktif } from "@/app/lib/nisn";
 
 const rata = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
@@ -80,8 +80,10 @@ export async function eksporErapor({ data, modeKalkulasi, bobot }) {
   data.subjects.forEach((m) => {
     const nama = String(m.nama_mapel).trim();
     const ada = grup.find((g) => g.nama.toLowerCase() === nama.toLowerCase());
-    if (ada) ada.ids.push(m.id_mapel); else grup.push({ nama, kkm: Number(m.kkm) || 75, ids: [m.id_mapel] });
+    if (ada) ada.ids.push(m.id_mapel); else grup.push({ nama, kkm: Number(m.kkm) || 75, ids: [m.id_mapel], kelompok: kelompokMapel(m.kelompok) });
   });
+  // Mapel umum dulu, lalu muatan lokal (seperti rapor)
+  grup.sort((a, b) => Number(a.kelompok === KELOMPOK_MULOK) - Number(b.kelompok === KELOMPOK_MULOK));
 
   grup.forEach((g) => {
     const adaNilai = siswa.some((s) => rapor[s.id_siswa]?.mapelRows.find((r) => r.nama === g.nama)?.nilai != null);
@@ -106,7 +108,7 @@ export async function eksporErapor({ data, modeKalkulasi, bobot }) {
     ws["!cols"] = lebarKolom(baris.slice(3));
     ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 3, c: 0 }, e: { r: baris.length - 1, c: baris[3].length - 1 } }) };
     XLSX.utils.book_append_sheet(wb, ws, namaLembar(g.nama, dipakai));
-    ringkasMapel.push([g.nama, tp.length, siswa.filter((s) => rapor[s.id_siswa]?.mapelRows.find((r) => r.nama === g.nama)?.nilai != null).length]);
+    ringkasMapel.push([g.nama, g.kelompok, tp.length, siswa.filter((s) => rapor[s.id_siswa]?.mapelRows.find((r) => r.nama === g.nama)?.nilai != null).length]);
   });
 
   const lembar = (nama, baris) => {
@@ -150,7 +152,7 @@ export async function eksporErapor({ data, modeKalkulasi, bobot }) {
     ["• TP ditentukan dari indikator penilaian; mapel tanpa indikator memakai materi yang dinilai. Daftar lengkap ada di lembar Referensi TP."],
     ["• Berkas ini bukan format impor resmi e-Rapor; susunan kolomnya dibuat agar mudah disalin ke format nilai versi mana pun."],
     [],
-    ["Mata Pelajaran", "Jumlah TP", "Siswa bernilai"],
+    ["Mata Pelajaran", "Kelompok", "Jumlah TP", "Siswa bernilai"],
     ...ringkasMapel,
   ];
   const ws = XLSX.utils.aoa_to_sheet(petunjuk);

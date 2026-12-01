@@ -71,6 +71,10 @@ Rapor resmi, surat keluar, dan kartu pelajar memiliki kode verifikasi yang dicet
 
 **Kaki halaman rapor.** Saat dicetak, kaki dipasang di margin kertas dengan aturan `@page` (`counter(page)` dan `counter(pages)`), sehingga lembar luberan halaman Akademik ikut bernomor; sampul memakai *named page* tanpa kaki. Nomor SK kepala sekolah diambil dari pengaturan rapor semester dan dibekukan di `trans_rapor_terbit` saat terbit atau disahkan.
 
+**Muatan lokal di rapor.** Baris mapel rapor dikelompokkan menjadi Mata Pelajaran Umum lalu Muatan Lokal (misalnya Komunitas Sosial, muatan lokal khas sekolah tentang budaya, adat, dan komunitas kampung, serta Bahasa Inggris kelas 1–2 yang belum wajib), masing-masing bernomor sendiri dengan jumlah dan rata-rata nilai per kelompok serta seluruhnya (`kelompokkanMapel`). Pemilihan frasa deskripsi tetap mengikuti urutan nama mapel agar teks rapor yang sudah terbit tidak bergeser.
+
+**Riwayat cetak rapor.** Tombol Cetak PDF di Pusat Rapor dan portal memanggil `POST /rapor/cetak` (atau `/portal/rapor/cetak`). `RaporCetakController` memeriksa hak akses, memastikan rapor resmi yang disebut memang milik siswa dan periode itu, lalu mencatat `trans_rapor_cetak` dan Log Aktivitas. Peramban tidak memberi tahu apakah dokumen benar-benar dicetak, sehingga yang dicatat adalah saat rapor dibuka untuk dicetak. Kartu di Pusat Rapor dan halaman Riwayat Cetak Rapor menampilkan ringkasan per siswa dan rinciannya, dengan ekspor PDF dan Excel resmi.
+
 **Sakelar NIP dan NISN.** Untuk sekolah swasta dan siswa yang belum memiliki NISN resmi, admin dapat mematikan pencetakan NIP dan NISN. NISN yang belum resmi tidak dikirim ke akun portal dari endpoint mana pun (aksesor model `Student`), tidak tampil di verifikasi publik, dan dikosongkan di rapor, buku induk, kartu, surat, kuitansi, serta ekspor; layar internal staf tetap menampilkannya dengan tanda belum resmi.
 
 ### 5.3.10 Kalender Akademik sebagai sumber tunggal
@@ -120,7 +124,7 @@ Migrasi basis data dijalankan terpisah dan selalu didahului pencadangan yang dum
 | Perencanaan Ajar | Perangkat Ajar (CP, ATP, modul), Prota & Promes, Peta Tema, Pustaka Dokumen, Referensi Penilaian | `PerangkatAjarController`, `ModulAjarController`, `PerangkatAjarAIService`, Pustaka & Notebook |
 | Kegiatan Harian | Hari Ini, Jadwal, Input Nilai, Import Excel, Jurnal, Presensi | `NilaiController`, `JurnalAIService`, `RemedialService`, `JadwalController` |
 | Asesmen | Bank Soal, Paket Soal, Tes Online, Sesi Ujian CBT, Diagnostik, Portofolio | `BankSoalService`, `SoalAIService`, `PaketSoalService`, `UjianService`, `StatistikSoalService` |
-| Rapor & Kelas | Rapor (pengaturan semester, leger, rekap penilaian, arsip rapor final), Catatan Wali, Proyek (kokurikuler), Kenaikan, Rekam Jejak, IKTP & Ketuntasan, Pesan Orang Tua | `RaporTerbitController`, `PengaturanRaporService`, `RiwayatRombel`, `IktpService`, kenaikan, pesan |
+| Rapor & Kelas | Rapor (pengaturan semester, leger, rekap penilaian, arsip rapor final, riwayat cetak), Catatan Wali, Proyek (kokurikuler), Kenaikan, Rekam Jejak, IKTP & Ketuntasan, Pesan Orang Tua | `RaporTerbitController`, `RaporCetakController`, `PengaturanRaporService`, `RiwayatRombel`, `IktpService`, kenaikan, pesan |
 | Kalender Akademik | Kaldik per tahun ajaran (Tahun, Bulan, Daftar), simulasi dampak, penetapan, ekspor, portal | `KaldikController`, `KaldikService` |
 | Laporan | Laporan STNKM, Dasbor, Analitik Lintas Semester, Peringatan Dini, Pantauan Kenaikan, Pemakaian | `LaporanController`, `AnalitikLintasSemester`, `PeringatanDiniService`, `PantauanKenaikan` |
 | Media Belajar | Video Belajar, Studio Rakit Video, API Render | `NaskahVideo`, worker `video-render`, `AdeganApi`, `RuteLaut` |

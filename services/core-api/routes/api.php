@@ -365,6 +365,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/anak', [PortalController::class, 'anak']);
         Route::get('/rapor', [PortalController::class, 'rapor']);
         Route::post('/rapor/terima', [\App\Http\Controllers\Api\RaporTerbitController::class, 'terima']);
+        Route::post('/rapor/cetak', [\App\Http\Controllers\Api\RaporCetakController::class, 'catat'])->middleware('throttle:60,1');
         Route::get('/pekan', [PortalController::class, 'pekan']);
         Route::get('/pantauan-kenaikan', [\App\Http\Controllers\Api\PantauanKenaikanController::class, 'portal']);
     });
@@ -575,6 +576,10 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::post('/terbit/sahkan', [\App\Http\Controllers\Api\RaporTerbitController::class, 'sahkan']);
             // Batalkan tanda terima orang tua (kepala sekolah/admin, dengan alasan; tercatat di log aktivitas)
             Route::post('/terbit/batal-terima', [\App\Http\Controllers\Api\RaporTerbitController::class, 'batalTerima']);
+            // Riwayat cetak rapor per siswa (dibuka untuk dicetak / disimpan PDF)
+            Route::get('/cetak', [\App\Http\Controllers\Api\RaporCetakController::class, 'index']);
+            Route::get('/cetak/ringkas', [\App\Http\Controllers\Api\RaporCetakController::class, 'ringkas']);
+            Route::post('/cetak', [\App\Http\Controllers\Api\RaporCetakController::class, 'catat'])->middleware('throttle:60,1');
         });
 
         // Mapel gabungan (mis. PJOK): lembar verifikasi materi sumber & nilai proses; centang oleh kepsek/admin (dicek di controller)

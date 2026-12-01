@@ -47,6 +47,8 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | 29 | Tanda Tangan Digital | Goresan atau blok TTE per orang, PIN 6 angka, pengesahan berkode untuk rapor, kenaikan, surat, Kaldik, dan ekspor laporan; cap sekolah otomatis atau unggahan dengan sakelar | Selesai (1 Des 2026) |
 | 30 | Sakelar NISN | NISN belum resmi tidak dicetak di dokumen dan tidak dikirim ke portal sampai admin menyalakannya | Selesai (1 Des 2026) |
 | 31 | Kaki halaman rapor | Nomor SK kepala sekolah, kode verifikasi, tanggal terbit/sah, Halaman x dari y di setiap halaman kecuali sampul | Selesai (1 Des 2026) |
+| 32 | Muatan lokal di rapor | Kelompok Mata Pelajaran Umum dan Muatan Lokal (Komunitas Sosial, Bahasa Inggris kelas 1–2), jumlah dan rata-rata per kelompok dan seluruhnya | Selesai (1 Des 2026) |
+| 33 | Riwayat cetak rapor | Setiap cetak rapor tercatat per siswa; kartu di Pusat Rapor, halaman riwayat dengan saringan, ekspor PDF dan Excel | Selesai (1 Des 2026) |
 
 ## Lampiran D. Glosarium
 
@@ -65,6 +67,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | Kaldik | Kalender Akademik: tanggal semester, libur, kegiatan, dan minggu efektif satu tahun ajaran |
 | KKM | Kriteria Ketuntasan Minimal per mata pelajaran |
 | KKTP | Kriteria Ketercapaian Tujuan Pembelajaran; di SAPrapor pita predikat Cukup/Baik/Sangat Baik |
+| Muatan lokal | Mata pelajaran khas sekolah atau daerah yang dicetak di bagian tersendiri pada rapor |
 | Middleware | Lapisan pemeriksa di server yang dijalankan sebelum permintaan diproses (login, peran, batas laju) |
 | Offline-first | Data disimpan dulu di perangkat lalu disinkronkan saat koneksi tersedia |
 | PIN tanda tangan | Enam angka rahasia milik penanda tangan untuk mengonfirmasi setiap tanda tangan elektronik |

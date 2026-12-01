@@ -116,7 +116,7 @@ class RaporController extends Controller
             // Data portal (siswa/orang tua) tanpa alamat gambar tanda tangan kepala sekolah: rapor di profil memakai tanda elektronik
             'settings' => $hanyaSiswa !== null ? SchoolSetting::first()?->makeHidden(['ttd_kepsek_url', 'no_wa_admin']) : SchoolSetting::first(),
             'students' => $students,
-            'subjects' => Subject::orderBy('kelompok')->orderBy('nama_mapel')->get(['id_mapel', 'nama_mapel', 'kelompok', 'kkm']),
+            'subjects' => Subject::orderBy('kelompok')->orderBy('nama_mapel')->get(['id_mapel', 'nama_mapel', 'nama_rapor', 'kelompok', 'kkm']),
             'nilai' => RemedialService::batasiNilai(TransNilai::efektif()->with('materi:id_materi,nama_materi')
                 ->where('id_kelas', $idKelas)
                 ->where('id_periode', $idPeriode)

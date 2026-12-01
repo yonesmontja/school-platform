@@ -18,6 +18,7 @@ import PenjelasanDeskripsi from "@/components/rapor/PenjelasanDeskripsi";
 import PenerbitanRapor from "@/components/rapor/PenerbitanRapor";
 import LegerKelas from "@/components/rapor/LegerKelas";
 import RekapPenilaian from "@/components/rapor/RekapPenilaian";
+import KartuCetakRapor, { catatCetakRapor } from "@/components/rapor/KartuCetakRapor";
 import PengaturanSemester from "@/components/rapor/PengaturanSemester";
 
 // Modal sederhana berbasis state agar tidak bergantung pada JS Bootstrap
@@ -48,6 +49,7 @@ export default function CetakRaporPage() {
   const [periodes, setPeriodes] = useState([]);
   const [filters, setFilters] = useState({ id_periode: "", id_kelas: "", id_siswa: "" });
   const [jenisDokumen, setJenisDokumen] = useState("lengkap");
+  const [segarCetak, setSegarCetak] = useState(0); // naik setiap cetak tercatat → kartu Riwayat Cetak dimuat ulang
   // Pengaturan rapor resmi semester (ditetapkan kepala sekolah/admin): tanggal, kalkulasi, bobot, kokurikuler.
   // Tidak bisa diubah dari pilihan di halaman ini kecuali lewat panel pengaturan oleh kepala sekolah/admin.
   const [pengaturan, setPengaturan] = useState(null);
@@ -266,6 +268,8 @@ export default function CetakRaporPage() {
     </style></head><body>${previewRef.current.innerHTML}</body></html>`);
     win.document.close();
     win.focus();
+    // Riwayat cetak per siswa (versi rapor resmi yang dicetak, atau rapor sementara)
+    catatCetakRapor({ idSiswa: filters.id_siswa, idPeriode: filters.id_periode, idTerbit: rapor.terbit?.id, jenis: jenisDokumen }).then(() => setSegarCetak((n) => n + 1));
     // Beri waktu gambar tanda tangan termuat sebelum dialog cetak muncul
     setTimeout(() => { win.print(); win.close(); }, 800);
   };
@@ -458,8 +462,8 @@ export default function CetakRaporPage() {
 
       {/* RINGKASAN SISWA */}
       {tampilan === "siswa" && rapor && (
-        <div className="row g-3 mb-3">
-          <div className="col-6 col-xl-3">
+        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5 g-3 mb-3">
+          <div className="col">
             <div className="info-box shadow-sm mb-0 h-100">
               <span className="info-box-icon text-bg-primary shadow-sm"><i className="bi bi-mortarboard"></i></span>
               <div className="info-box-content">
@@ -469,7 +473,7 @@ export default function CetakRaporPage() {
               </div>
             </div>
           </div>
-          <div className="col-6 col-xl-3">
+          <div className="col">
             <div className="info-box shadow-sm mb-0 h-100">
               <span className="info-box-icon text-bg-success shadow-sm"><i className="bi bi-bullseye"></i></span>
               <div className="info-box-content">
@@ -479,7 +483,7 @@ export default function CetakRaporPage() {
               </div>
             </div>
           </div>
-          <div className="col-6 col-xl-3">
+          <div className="col">
             <div className="info-box shadow-sm mb-0 h-100">
               <span className="info-box-icon text-bg-warning shadow-sm"><i className="bi bi-calendar-x"></i></span>
               <div className="info-box-content">
@@ -489,7 +493,7 @@ export default function CetakRaporPage() {
               </div>
             </div>
           </div>
-          <div className="col-6 col-xl-3">
+          <div className="col">
             <div className="info-box shadow-sm mb-0 h-100">
               <span className={`info-box-icon shadow-sm ${rapor.catatanTersimpan ? "text-bg-info" : "text-bg-secondary"}`}><i className="bi bi-chat-quote"></i></span>
               <div className="info-box-content">
@@ -498,6 +502,9 @@ export default function CetakRaporPage() {
                 <button type="button" className="btn btn-link btn-sm p-0 text-start" onClick={bukaCatatan}>{rapor.catatanTersimpan ? "Ubah catatan" : "Susun dengan AI"}</button>
               </div>
             </div>
+          </div>
+          <div className="col" style={{ minWidth: 0 }}>
+            <KartuCetakRapor idSiswa={filters.id_siswa} idPeriode={filters.id_periode} idKelas={filters.id_kelas} segar={segarCetak} />
           </div>
         </div>
       )}

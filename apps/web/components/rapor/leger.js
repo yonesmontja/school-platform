@@ -1,6 +1,6 @@
 // Leger nilai rapor satu kelas: siswa × mapel dengan nilai akhir yang dihitung persis seperti rapor (hitungRapor),
 // ditambah jumlah, rata-rata, mapel di bawah KKM, ketidakhadiran, statistik per mapel, dan peringkat opsional.
-import { hitungRapor } from "@/components/rapor/raporDokumen";
+import { hitungRapor, kelompokMapel, KELOMPOK_MULOK } from "@/components/rapor/raporDokumen";
 
 // Singkatan lazim untuk judul kolom yang sempit; selain itu diambil dari kurung "(PJOK)" atau huruf awal tiap kata
 const SINGKATAN = {
@@ -35,7 +35,7 @@ export function susunLeger(data, modeKalkulasi, bobot, terbit = {}, ambil = null
   const tambahKolom = (row) => {
     const kunci = kunciKolom(row.nama);
     let k = kolom.find((x) => x.kunci === kunci);
-    if (!k) kolom.push(k = { kunci, nama: kunci === "agama" ? "Pendidikan Agama" : row.nama, kkm: row.kkm, ragam: new Set() });
+    if (!k) kolom.push(k = { kunci, nama: kunci === "agama" ? "Pendidikan Agama" : row.nama, kkm: row.kkm, ragam: new Set(), mulok: kelompokMapel(row.kelompok) === KELOMPOK_MULOK });
     k.ragam.add(row.nama);
     return k;
   };
@@ -78,6 +78,8 @@ export function susunLeger(data, modeKalkulasi, bobot, terbit = {}, ambil = null
   }));
   const rataKelas = baris.filter((b) => b.rata !== null);
 
+  // Mapel umum dulu, lalu muatan lokal (urutan stabil di dalam kelompok)
+  kolom.sort((a, b) => Number(a.mulok) - Number(b.mulok));
   // Singkatan unik untuk judul kolom
   const dipakai = new Map();
   kolom.forEach((k) => {
@@ -86,7 +88,7 @@ export function susunLeger(data, modeKalkulasi, bobot, terbit = {}, ambil = null
     dipakai.set(s, n);
     if (n > 1) s = `${s}${n}`;
     k.singkat = s;
-    k.keterangan = k.kunci === "agama" ? [...k.ragam].join(" / ") : k.nama;
+    k.keterangan = (k.kunci === "agama" ? [...k.ragam].join(" / ") : k.nama) + (k.mulok ? " (Muatan Lokal)" : "");
   });
 
   return {
