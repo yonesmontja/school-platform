@@ -10,9 +10,12 @@ import { bacaBerkas, minta } from "./api";
 import PemindaiLjk from "@/components/omr/PemindaiLjk";
 import { cetakLjk } from "@/components/omr/cetakLjk";
 import { susunTata, gambarLjk, alatCanvas, bacaLjk } from "@/components/omr/ljk";
+import KartuKelas from "@/components/omr/KartuKelas";
+import { cetakKartu } from "@/components/omr/cetakKartu";
+import { butirKartu, gambarKartu, bacaKartu, SISI_KARTU } from "@/components/omr/kartu";
 
-// Alat LJK untuk uji otomatis (menggambar lembar terisi lalu membacanya kembali di peramban)
-if (typeof window !== "undefined") window.SAPraporLJK = { susunTata, gambarLjk, alatCanvas, bacaLjk };
+// Alat LJK & kartu kelas untuk uji otomatis (menggambar lembar/kartu lalu membacanya kembali di peramban)
+if (typeof window !== "undefined") window.SAPraporLJK = { susunTata, gambarLjk, alatCanvas, bacaLjk, gambarKartu, bacaKartu, SISI_KARTU };
 
 const kosong = () => ({ jawaban: {}, skor_manual: {}, foto: [], teks: {} });
 const dariServer = (butir, j) => ({
@@ -48,6 +51,7 @@ export default function KoreksiPaket({ paket, onBerubah }) {
   const [detail, setDetail] = useState(null); // id_siswa
   const [saranAi, setSaranAi] = useState({}); // id_siswa → id_butir → {skor, alasan, transkrip}
   const [pindai, setPindai] = useState(false);
+  const [kartu, setKartu] = useState(false);
   const barisRef = useRef({});
   const adaUraian = butir.some((b) => b.soal.bentuk === "URAIAN");
   const tabel = useRef(null);
@@ -99,6 +103,31 @@ export default function KoreksiPaket({ paket, onBerubah }) {
       Swal.fire({ toast: true, position: "top-end", icon: "warning", title: `Belum tersimpan: ${err.message}`, showConfirmButton: false, timer: 3000 });
     }
   }, [paket.id_paket, onBerubah]);
+  /** Jawaban kartu kelas untuk satu butir: [{s, teks}] digabung ke jawaban siswa lalu disimpan sekaligus. */
+  const simpanKartu = useCallback(async (idButir, isi) => {
+    const b = butirRef.current.find((x) => String(x.id) === String(idButir));
+    if (!b) throw new Error("Soal tidak ditemukan di paket.");
+    const baru = {};
+    const records = isi.map(({ s, teks }) => {
+      const r = barisRef.current[s.id_siswa] || kosong();
+      const jawaban = { ...r.jawaban, [b.id]: dariTeks(b.soal, teks) };
+      baru[s.id_siswa] = { ...r, jawaban, teks: { ...r.teks, [b.id]: teks } };
+      return { id_siswa: s.id_siswa, jawaban, skor_manual: r.skor_manual || {} };
+    });
+    setBaris((x) => ({ ...x, ...baru }));
+    try {
+      const res = await minta("PUT", `/paket-soal/${paket.id_paket}/jawaban`, { records });
+      setBaris((x) => ({ ...x, ...Object.fromEntries(Object.entries(res.data).map(([id, j]) => [id, { ...dariServer(butirRef.current, j), teks: { ...x[id]?.teks } }])) }));
+      onBerubah?.();
+    } catch (err) {
+      setKotor((k) => { const n = new Set(k); Object.keys(baru).forEach((id) => n.add(id)); return n; });
+      throw err;
+    }
+  }, [paket.id_paket, onBerubah]);
+  const daftarKartu = useMemo(() => butirKartu(butir), [susunan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unduhKartu = async () => {
+    try { await cetakKartu(siswa, paket.kelas?.nama_kelas || ""); } catch (err) { Swal.fire("Belum bisa", err.message, "warning"); }
+  };
   const unduhLjk = async () => {
     try { await cetakLjk(paket, siswa); } catch (err) { Swal.fire("Belum bisa", err.message, "warning"); }
   };
@@ -227,8 +256,11 @@ export default function KoreksiPaket({ paket, onBerubah }) {
         <button className="btn btn-sm btn-success" onClick={kirimNilai} disabled={menyimpan}><i className="bi bi-send-check me-1"></i>Kirim ke Input Nilai</button>
         {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhLjk} data-cetak-ljk title="LJK bulatan per siswa (PDF)"><i className="bi bi-printer me-1"></i>Cetak LJK</button>}
         {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setPindai(true)} data-buka-pindai><i className="bi bi-upc-scan me-1"></i>Pindai LJK</button>}
+        {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhKartu} data-cetak-kartu title="Kartu jawaban kelas per siswa (PDF), dipakai ulang untuk paket lain"><i className="bi bi-printer me-1"></i>Cetak Kartu</button>}
+        {daftarKartu.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setKartu(true)} data-buka-kartu><i className="bi bi-person-badge me-1"></i>Kartu Kelas</button>}
       </div>
       {pindai && <PemindaiLjk tata={tataLjk} siswa={siswa} onHasil={simpanPindai} onTutup={() => setPindai(false)} />}
+      {kartu && <KartuKelas butir={daftarKartu} siswa={siswa} onSimpan={simpanKartu} onTutup={() => setKartu(false)} />}
       {paket.terkirim_pada && <div className="small text-success-emphasis mb-2"><i className="bi bi-check2-circle me-1"></i>Terakhir dikirim ke Input Nilai {new Date(paket.terkirim_pada).toLocaleString("id-ID")}. Kirim lagi setelah ada koreksi baru.</div>}
 
       {memuat ? <div className="text-muted small py-3"><span className="spinner-border spinner-border-sm me-2"></span>Memuat lembar koreksi…</div> : (

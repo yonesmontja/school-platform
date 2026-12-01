@@ -79,9 +79,12 @@ export function alatCanvas(ctx, skala) {
       ctx.beginPath(); ctx.arc(x * skala, y * skala, r * skala, 0, Math.PI * 2);
       if (isi) { ctx.fillStyle = "#111"; ctx.fill(); } else { ctx.strokeStyle = "#555"; ctx.lineWidth = Math.max(1, 0.25 * skala); ctx.stroke(); }
     },
-    teks: (s, x, y, ukuran, { tebal = false, rata = "left" } = {}) => {
-      ctx.fillStyle = "#222"; ctx.font = `${tebal ? "bold " : ""}${ukuran * 0.3528 * skala}px Arial`; ctx.textAlign = rata; ctx.fillText(s, x * skala, y * skala);
+    teks: (s, x, y, ukuran, { tebal = false, rata = "left", sudut = 0 } = {}) => {
+      ctx.save(); ctx.translate(x * skala, y * skala); if (sudut) ctx.rotate((-sudut * Math.PI) / 180);
+      ctx.fillStyle = "#222"; ctx.font = `${tebal ? "bold " : ""}${ukuran * 0.3528 * skala}px Arial`; ctx.textAlign = rata; ctx.fillText(s, 0, 0);
+      ctx.restore();
     },
+    garis: (x1, y1, x2, y2) => { ctx.strokeStyle = "#999"; ctx.lineWidth = Math.max(1, 0.2 * skala); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x1 * skala, y1 * skala); ctx.lineTo(x2 * skala, y2 * skala); ctx.stroke(); ctx.setLineDash([]); },
   };
 }
 
@@ -90,12 +93,13 @@ export function alatPdf(doc) {
   return {
     kotak: (x, y, w, h) => { doc.setFillColor(0, 0, 0); doc.rect(x, y, w, h, "F"); },
     bulat: (x, y, r, isi) => { doc.setLineWidth(0.25); doc.setDrawColor(90, 90, 90); if (isi) { doc.setFillColor(15, 15, 15); doc.circle(x, y, r, "FD"); } else doc.circle(x, y, r, "S"); },
-    teks: (s, x, y, ukuran, { tebal = false, rata = "left" } = {}) => { doc.setFont("helvetica", tebal ? "bold" : "normal").setFontSize(ukuran).setTextColor(30, 30, 30); doc.text(String(s), x, y, { align: rata }); },
+    teks: (s, x, y, ukuran, { tebal = false, rata = "left", sudut = 0 } = {}) => { doc.setFont("helvetica", tebal ? "bold" : "normal").setFontSize(ukuran).setTextColor(30, 30, 30); doc.text(String(s), x, y, sudut ? { angle: sudut } : { align: rata }); },
+    garis: (x1, y1, x2, y2) => { doc.setLineDashPattern([2, 2], 0); doc.setLineWidth(0.2); doc.setDrawColor(150, 150, 150); doc.line(x1, y1, x2, y2); doc.setLineDashPattern([], 0); },
   };
 }
 
 // ============================== PEMBACA ==============================
-function homografi(src, dst) {
+export function homografi(src, dst) {
   // 8 persamaan: u = (a x + b y + c) / (g x + h y + 1), v = (d x + e y + f) / (g x + h y + 1)
   const A = [], B = [];
   for (let i = 0; i < 4; i++) {
@@ -119,11 +123,8 @@ function homografi(src, dst) {
   return (x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
 }
 
-/**
- * Baca LJK dari ImageData (sebaiknya sisi terpanjang ±1000-1400 px). Mengembalikan
- * { ok, alasan?, nomor, jawaban: {idButir: teks}, baris: [{label, nilai: [kegelapan], pilih}], peringatan: [], sudut }.
- */
-export function bacaLjk(img, tata) {
+/** Skala abu-abu + ambang adaptif (Bradley): piksel gelap bila lebih gelap `rasio` dari rata-rata jendela sekitarnya. */
+export function petaGelap(img, rasio = 0.8) {
   const { width: W, height: H, data } = img;
   const n = W * H;
   const g = new Uint8Array(n);
@@ -139,9 +140,19 @@ export function bacaLjk(img, tata) {
       const x0 = Math.max(0, x - rw), x1 = Math.min(W - 1, x + rw);
       const luas = (x1 - x0 + 1) * (y1 - y0 + 1);
       const jml = ii[(y1 + 1) * (W + 1) + x1 + 1] - ii[y0 * (W + 1) + x1 + 1] - ii[(y1 + 1) * (W + 1) + x0] + ii[y0 * (W + 1) + x0];
-      gelap[y * W + x] = g[y * W + x] * luas < jml * 0.8 && g[y * W + x] < 170 ? 1 : 0;
+      gelap[y * W + x] = g[y * W + x] * luas < jml * rasio && g[y * W + x] < 170 ? 1 : 0;
     }
   }
+  return { W, H, g, gelap };
+}
+
+/**
+ * Baca LJK dari ImageData (sebaiknya sisi terpanjang ±1000-1400 px). Mengembalikan
+ * { ok, alasan?, nomor, jawaban: {idButir: teks}, baris: [{label, nilai: [kegelapan], pilih}], peringatan: [], sudut }.
+ */
+export function bacaLjk(img, tata) {
+  const { W, H, gelap } = petaGelap(img);
+  const n = W * H;
   // Komponen terhubung gelap → kandidat penanda (persegi, padat)
   const label = new Int32Array(n);
   const tumpuk = new Int32Array(n);
