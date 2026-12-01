@@ -65,6 +65,8 @@ Setiap model memakai pendengar peristiwa yang mencatat tambah/ubah/hapus beserta
 
 Semua pemanggilan AI melewati service di server (misalnya `SoalAIService`, `PerangkatAjarAIService`, `JurnalAIService`, `AnalitikLintasSemester`). Kunci API dibaca dari pengaturan sekolah yang terenkripsi. Prompt dibangun dari data agregat (sebaran gaya belajar, rata-rata nilai TP, jumlah siswa remedial), contoh soal yang sudah teruji, dan potongan Pustaka Dokumen yang relevan. Keluaran divalidasi struktur JSON-nya; SVG dan HTML dibersihkan dengan daftar putih sebelum disimpan. Layar dikunci sementara selama permintaan AI berjalan agar tidak terkirim dua kali, dan rute AI memiliki batas laju tersendiri.
 
+Penilaian karya (fase 35) memakai dua permintaan AI. `rubrikKarya` menyusun rubrik dari konteks tugas (mapel, fase, TP, daftar IKTP, jenis karya), lalu hasilnya dirapikan di server (`RubrikStnkm::rapikan`): dimensi yang sah saja, empat level lengkap, kode unik, dan `id_indikator` hanya bila memang milik materi itu. `nilaiKarya` menerima foto karya tanpa identitas siswa beserta rubrik, lalu mengembalikan level per kriteria, alasan berdasarkan bukti yang terlihat, transkrip, dan umpan balik. Level di luar 1–4 dibatasi dan kode kriteria asing diabaikan. Nilai baru dihitung saat guru menyetujui: jumlah level / (4 × banyak kriteria) × 100, dan poin S-T-N-K-M = rata-rata level kriteria berdimensi itu × 25. Nilai dikirim ke Input Nilai lewat aturan simpan yang sama (metode STNKM manual).
+
 ### 5.3.7 Dokumen resmi dan verifikasi publik
 
 Rapor resmi, surat keluar, dan kartu pelajar memiliki kode verifikasi yang dicetak sebagai QR. Kode kartu pelajar diturunkan dengan HMAC sehingga tidak memerlukan kolom baru; rapor resmi menyimpan cuplikan nilai, arsip isi rapor, dan sidik isi sehingga perubahan setelah terbit terdeteksi. Halaman verifikasi publik hanya menampilkan data yang diperlukan untuk mencocokkan dokumen.
@@ -125,7 +127,7 @@ Migrasi basis data dijalankan terpisah dan selalu didahului pencadangan yang dum
 |---|---|---|
 | Perencanaan Ajar | Perangkat Ajar (CP, ATP, modul), Prota & Promes, Peta Tema, Pustaka Dokumen, Referensi Penilaian | `PerangkatAjarController`, `ModulAjarController`, `PerangkatAjarAIService`, Pustaka & Notebook |
 | Kegiatan Harian | Hari Ini, Jadwal, Input Nilai, Import Excel, Jurnal, Presensi | `NilaiController`, `JurnalAIService`, `RemedialService`, `JadwalController` |
-| Asesmen | Bank Soal, Paket Soal, Tes Online, Sesi Ujian CBT, Diagnostik, Portofolio | `BankSoalService`, `SoalAIService`, `PaketSoalService`, `UjianService`, `StatistikSoalService` |
+| Asesmen | Bank Soal, Paket Soal, Tes Online, Sesi Ujian CBT, Diagnostik, Penilaian Karya (AI), Portofolio | `BankSoalService`, `SoalAIService`, `PaketSoalService`, `UjianService`, `StatistikSoalService`, `PenilaianKaryaController`, `RubrikStnkm` |
 | Rapor & Kelas | Rapor (pengaturan semester, leger, rekap penilaian, arsip rapor final, riwayat cetak), Catatan Wali, Proyek (kokurikuler), Kenaikan, Rekam Jejak, IKTP & Ketuntasan, Pesan Orang Tua | `RaporTerbitController`, `RaporCetakController`, `PengaturanRaporService`, `RiwayatRombel`, `IktpService`, kenaikan, pesan |
 | Kalender Akademik | Kaldik per tahun ajaran (Tahun, Bulan, Daftar), simulasi dampak, penetapan, ekspor, portal | `KaldikController`, `KaldikService` |
 | Laporan | Laporan STNKM, Dasbor, Analitik Lintas Semester, Peringatan Dini, Pantauan Kenaikan, Pemakaian | `LaporanController`, `AnalitikLintasSemester`, `PeringatanDiniService`, `PantauanKenaikan` |

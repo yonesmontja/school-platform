@@ -6,7 +6,7 @@ Dokumen ini menguraikan rancang bangun **SAPrapor**, sistem informasi berbasis w
 
 Sistem dibangun dengan arsitektur tiga lapis: antarmuka Next.js yang dapat dipasang sebagai aplikasi (PWA dan Android TWA) dan tetap dapat dipakai saat offline, API Laravel dengan kontrol akses berbasis sembilan peran, serta basis data PostgreSQL. Kecerdasan buatan generatif dipakai sebagai asisten (draf soal, ATP, modul ajar, analisis jurnal, catatan wali kelas) dengan prinsip *manusia memutuskan*: setiap keluaran AI diperiksa guru dan disetujui kepala sekolah, dan data pribadi siswa tidak dikirim ke penyedia AI.
 
-Pengembangan dilakukan secara iteratif dalam 34 fase dan diuji dengan tes otomatis backend dan tes antarmuka end-to-end yang wajib lulus sebelum setiap rilis, serta uji coba lapangan bersama guru dan orang tua (17 dari 21 tugas diselesaikan mandiri tanpa temuan kritis). Hasilnya menunjukkan bahwa satu sistem terintegrasi yang dirancang dari kebutuhan nyata sekolah dapat mengurangi pekerjaan berulang, menjaga jejak data dari kelas 1 hingga lulus, dan membuat keputusan pedagogis lebih berbasis data.
+Pengembangan dilakukan secara iteratif dalam 35 fase dan diuji dengan tes otomatis backend dan tes antarmuka end-to-end yang wajib lulus sebelum setiap rilis, serta uji coba lapangan bersama guru dan orang tua (17 dari 21 tugas diselesaikan mandiri tanpa temuan kritis). Hasilnya menunjukkan bahwa satu sistem terintegrasi yang dirancang dari kebutuhan nyata sekolah dapat mengurangi pekerjaan berulang, menjaga jejak data dari kelas 1 hingga lulus, dan membuat keputusan pedagogis lebih berbasis data.
 
 **Kata kunci:** Kurikulum Merdeka, sistem informasi sekolah, asesmen formatif, STNKM, rapor digital, offline-first, AI dalam pendidikan, Papua.
 
