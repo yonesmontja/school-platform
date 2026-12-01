@@ -50,7 +50,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | 32 | Muatan lokal di rapor | Kelompok Mata Pelajaran Umum dan Muatan Lokal (Komunitas Sosial, Bahasa Inggris kelas 1–2), jumlah dan rata-rata per kelompok dan seluruhnya | Selesai (1 Des 2026) |
 | 33 | Riwayat cetak rapor | Setiap cetak rapor tercatat per siswa; kartu di Pusat Rapor, halaman riwayat dengan saringan, ekspor PDF dan Excel | Selesai (1 Des 2026) |
 | 34 | Gladi Tutup Semester di aplikasi | Gladi pada salinan data dari menu admin & kepala sekolah, pemeriksaan tersimpan dengan tindak lanjut, berita acara resmi bertanda tangan | Selesai (1 Des 2026) |
-| 35 | Penilaian karya dengan AI | Rubrik STNKM umum & spesifik dari AI, foto karya dari kamera HP, usulan level per kriteria, persetujuan guru, kirim ke Input Nilai & e-portofolio; berikutnya lembar jawaban bulatan dan kartu jawaban kelas | Berjalan (Tahap A selesai 1 Des 2026) |
+| 35 | Penilaian karya dengan AI | Rubrik STNKM umum & spesifik dari AI, foto karya dari kamera HP, usulan level per kriteria, persetujuan guru, kirim ke Input Nilai & e-portofolio; LJK bulatan dicetak per siswa dan dipindai kamera HP di peramban; berikutnya kartu jawaban kelas | Berjalan (Tahap A selesai 1 Des, Tahap B 2 Des 2026) |
 
 ## Lampiran D. Glosarium
 
@@ -79,6 +79,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | Sanctum | Mekanisme token login Laravel |
 | STNKM | Skill, Teori, Nalar, Karakter, Minat: lima dimensi perkembangan siswa |
 | TP | Tujuan Pembelajaran; di SAPrapor disimpan sebagai Materi |
+| LJK | Lembar Jawaban Komputer: lembar berisi bulatan yang dihitamkan siswa lalu dibaca mesin; di SAPrapor dibaca kamera HP |
 | Rubrik STNKM | Rubrik penilaian berkriteria umum (lima dimensi S-T-N-K-M) dan spesifik (dari TP/IKTP), masing-masing 4 level berdeskriptor |
 | SK | Surat Keputusan kepala sekolah; nomornya dicetak di kaki halaman rapor dan pada penetapan Kaldik |
 | TTE | Tanda tangan elektronik; di SAPrapor tidak tersertifikasi, dikonfirmasi PIN, dan dapat diverifikasi lewat kode |
