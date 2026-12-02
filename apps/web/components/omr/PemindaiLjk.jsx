@@ -51,7 +51,7 @@ export default function PemindaiLjk({ tata, siswa, onHasil, onTutup }) {
         if (!aktif) { aliran.getTracks().forEach((t) => t.stop()); return; }
         video.current.srcObject = aliran;
         await video.current.play();
-        setStatus("Arahkan kamera ke LJK sampai keempat penanda sudut terlihat.");
+        if (!sudahFoto.current) setStatus("Arahkan kamera ke LJK sampai keempat penanda sudut terlihat.");
         const putar = () => {
           if (!aktif) return;
           const v = video.current;
@@ -72,6 +72,7 @@ export default function PemindaiLjk({ tata, siswa, onHasil, onTutup }) {
   const dariFoto = async (berkas) => {
     if (!berkas) return;
     sudahFoto.current = true;
+    jeda.current = Infinity; // kamera berhenti membaca selama foto diproses
     setStatus("Membaca foto…");
     try {
       const bmp = await createImageBitmap(berkas);
@@ -80,6 +81,7 @@ export default function PemindaiLjk({ tata, siswa, onHasil, onTutup }) {
     } catch {
       setStatus("Foto tidak bisa dibuka. Pakai berkas gambar JPG/PNG.");
     }
+    jeda.current = Date.now() + 5000; // hasil foto tetap terbaca beberapa detik sebelum kamera melanjutkan
   };
 
   return (

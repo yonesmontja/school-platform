@@ -90,7 +90,7 @@ export default function KartuKelas({ idPaket, butir, siswa, onSimpan, onTutup })
         if (!aktif) { aliran.getTracks().forEach((t) => t.stop()); return; }
         video.current.srcObject = aliran;
         await video.current.play();
-        setStatus("Arahkan kamera ke kelas. Kartu yang terbaca diberi kotak hijau.");
+        if (!sudahFoto.current) setStatus("Arahkan kamera ke kelas. Kartu yang terbaca diberi kotak hijau."); // jangan timpa hasil foto
         const putar = () => {
           if (!aktif) return;
           const v = video.current;
