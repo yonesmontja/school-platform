@@ -4,10 +4,38 @@
 // ke lembar koreksi paket untuk soal itu. Semua pembacaan di perangkat.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bacaKartu, kunciKartu, teksKartu } from "./kartu";
-import { srcGambar, srcSvg } from "@/components/banksoal/PratinjauSoal";
+import { IsiSoal, WARNA_KARTU as WARNA } from "./LayarProyektor";
+import { minta } from "@/components/banksoal/api";
 
-const SISI = 1920; // kartu di belakang kelas kecil, jadi baca resolusi penuh kamera
-const WARNA = { A: "#d63384", B: "#0d6efd", C: "#fd7e14", D: "#198754" };
+const SISI = 3840; // kartu di baris belakang hanya ±30 px; baca resolusi penuh kamera (4K bila HP mendukung)
+
+/** Buka kamera belakang: coba 4K, lalu 1080p, lalu apa pun yang tersedia (HP lama / WebView menolak resolusi tinggi). */
+async function bukaKamera() {
+  const coba = [
+    { facingMode: "environment", width: { ideal: 3840 }, height: { ideal: 2160 } },
+    { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+    { facingMode: "environment" },
+    true,
+  ];
+  let galat = null;
+  for (const video of coba) {
+    try { return await navigator.mediaDevices.getUserMedia({ video, audio: false }); } catch (err) {
+      galat = err;
+      if (err?.name === "NotAllowedError" || err?.name === "SecurityError") break; // izin ditolak: resolusi lain tidak menolong
+    }
+  }
+  throw galat || new Error("Kamera tidak tersedia");
+}
+
+function pesanKamera(err) {
+  if (!navigator.mediaDevices?.getUserMedia) return "Peramban ini tidak memberi akses kamera. Buka lewat Chrome (https), atau pakai Pindai dari foto.";
+  switch (err?.name) {
+    case "NotAllowedError": case "SecurityError": return "Izin kamera ditolak. Ketuk ikon gembok/pengaturan situs di bilah alamat, pilih Kamera → Izinkan, lalu tekan Coba lagi kamera.";
+    case "NotReadableError": case "AbortError": return "Kamera sedang dipakai aplikasi lain (Kamera, WA, Zoom, dll.). Tutup aplikasi itu lalu tekan Coba lagi kamera.";
+    case "NotFoundError": case "OverconstrainedError": return "Kamera belakang tidak ditemukan. Tekan Coba lagi kamera, atau pakai Pindai dari foto.";
+    default: return `Kamera tidak bisa dibuka (${err?.name || err?.message || "galat"}). Tekan Coba lagi kamera, atau pakai Pindai dari foto.`;
+  }
+}
 
 function keImageData(sumber, w, h) {
   const s = Math.min(1, SISI / Math.max(w, h));
@@ -20,8 +48,6 @@ function keImageData(sumber, w, h) {
 
 /** Tampilan soal besar untuk proyektor/layar kelas. */
 function LayarSoal({ b, onTutup }) {
-  const s = b.soal;
-  const opsi = s.bentuk === "BENAR_SALAH" ? ["Benar", "Salah"] : s.isi?.pilihan || [];
   const ref = useRef(null);
   useEffect(() => { ref.current?.requestFullscreen?.().catch(() => {}); }, []);
   const tutup = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); onTutup(); };
@@ -29,29 +55,14 @@ function LayarSoal({ b, onTutup }) {
     <div ref={ref} className="position-fixed top-0 start-0 w-100 h-100 bg-white text-dark p-4 overflow-auto" style={{ zIndex: 1090 }} data-layar-soal>
       <button type="button" className="btn btn-outline-secondary position-absolute top-0 end-0 m-3" onClick={tutup}><i className="bi bi-x-lg me-1"></i>Tutup</button>
       <div className="mx-auto" style={{ maxWidth: 1100 }}>
-        <div className="text-muted fs-4 mb-2">Soal {b.nomor}</div>
-        <div className="fw-semibold mb-3" style={{ fontSize: "clamp(1.4rem, 3.2vw, 2.6rem)", whiteSpace: "pre-wrap" }}>
-          {s.bentuk === "BENAR_SALAH" ? s.isi?.pernyataan?.[0] || s.pertanyaan : s.pertanyaan}
-        </div>
-        {s.bentuk === "BENAR_SALAH" && s.pertanyaan && <div className="fs-4 text-muted mb-3">{s.pertanyaan}</div>}
-        {(s.gambar_svg || s.gambar_url) && <img src={s.gambar_svg ? srcSvg(s.gambar_svg) : srcGambar(s.gambar_url)} alt="Gambar soal" className="d-block mb-3 border rounded" style={{ maxWidth: "100%", maxHeight: "38vh" }} />}
-        <div className="row g-3">
-          {opsi.map((o, i) => (
-            <div key={i} className="col-md-6">
-              <div className="border rounded-3 p-3 d-flex align-items-center gap-3 h-100" style={{ fontSize: "clamp(1.2rem, 2.6vw, 2.1rem)" }}>
-                <span className="rounded-circle text-white fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0" style={{ width: "2.2em", height: "2.2em", background: WARNA["ABCD"[i]] }}>{"ABCD"[i]}</span>
-                <span>{o}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        <IsiSoal b={b} />
         <div className="text-muted mt-4 fs-5">Putar kartu sehingga huruf jawabanmu berada di atas, lalu angkat kartunya.</div>
       </div>
     </div>
   );
 }
 
-export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
+export default function KartuKelas({ idPaket, butir, siswa, onSimpan, onTutup }) {
   const video = useRef(null);
   const lapis = useRef(null);
   const [idx, setIdx] = useState(0);
@@ -59,14 +70,28 @@ export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
   const [tampil, setTampil] = useState(false); // tampilkan huruf & sebaran
   const [layar, setLayar] = useState(false);
   const [kamera, setKamera] = useState(true);
+  const [cobaKamera, setCobaKamera] = useState(0);
+  const [diLayar, setDiLayar] = useState(false); // benar/salah & sebaran di layar proyektor
+  const [tersimpan, setTersimpan] = useState(null);
+  const [kirim, setKirim] = useState(""); // keadaan kiriman ke layar proyektor
+  const calon = useRef({}); // nomor → {huruf, kali}: dari kamera, jawaban dipakai setelah terbaca sama 2 kali berturut-turut
   const [status, setStatus] = useState("Menyiapkan kamera…");
   const [menyimpan, setMenyimpan] = useState(false);
   const sudahFoto = useRef(false);
   const b = butir[idx];
 
-  const proses = useCallback((img, skala) => {
+  const proses = useCallback((img, skala, stabil = false) => {
     const hasil = bacaKartu(img);
-    if (hasil.length) setJawab((j) => ({ ...j, ...Object.fromEntries(hasil.map((h) => [h.nomor, h.huruf])) }));
+    let pakai = hasil;
+    if (stabil) { // satu bingkai buram bisa salah baca; terima bila dua bingkai berurutan sepakat
+      pakai = hasil.filter((h) => {
+        const c = calon.current[h.nomor];
+        const kali = c && c.huruf === h.huruf ? c.kali + 1 : 1;
+        calon.current[h.nomor] = { huruf: h.huruf, kali };
+        return kali >= 2;
+      });
+    }
+    if (pakai.length) setJawab((j) => ({ ...j, ...Object.fromEntries(pakai.map((h) => [h.nomor, h.huruf])) }));
     const c = lapis.current;
     if (c) { // gambar kotak kartu yang terbaca di atas video
       const v = video.current;
@@ -88,25 +113,37 @@ export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
     let aliran = null, aktif = true, pewaktu = null;
     (async () => {
       try {
-        aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-        if (!aktif) return;
+        aliran = await bukaKamera();
+        if (!aktif) { aliran.getTracks().forEach((t) => t.stop()); return; }
         video.current.srcObject = aliran;
         await video.current.play();
         setStatus("Arahkan kamera ke kelas. Kartu yang terbaca diberi kotak hijau.");
         const putar = () => {
           if (!aktif) return;
           const v = video.current;
-          if (v && v.videoWidth) { const { img, skala } = keImageData(v, v.videoWidth, v.videoHeight); proses(img, skala); }
-          pewaktu = setTimeout(putar, 250);
+          const t0 = performance.now();
+          if (v && v.videoWidth) { const { img, skala } = keImageData(v, v.videoWidth, v.videoHeight); proses(img, skala, true); }
+          pewaktu = setTimeout(putar, Math.max(250, (performance.now() - t0) * 1.5)); // HP lambat: beri jeda agar tidak panas
         };
         putar();
-      } catch {
-        if (!sudahFoto.current) setStatus("Kamera tidak bisa dibuka. Izinkan akses kamera, atau pakai Pindai dari foto.");
+      } catch (err) {
+        if (!aktif) return;
+        if (!sudahFoto.current) setStatus(pesanKamera(err));
         setKamera(false);
       }
     })();
     return () => { aktif = false; clearTimeout(pewaktu); aliran?.getTracks().forEach((t) => t.stop()); };
-  }, [kamera, proses]);
+  }, [kamera, cobaKamera, proses]);
+
+  // Kirim keadaan ke layar proyektor (laptop dengan akun yang sama membuka Layar Proyektor): segera saat berubah + detak tiap 5 dtk
+  const keadaan = useRef(null);
+  keadaan.current = b ? { id_butir: b.id, jawab, tampil: diLayar, tersimpan } : null;
+  const kirimSekarang = useCallback(async () => {
+    if (!idPaket || !keadaan.current) return;
+    try { await minta("PUT", `/paket-soal/${idPaket}/kartu-langsung`, keadaan.current); setKirim("ok"); } catch { setKirim("gagal"); }
+  }, [idPaket]);
+  useEffect(() => { const t = setTimeout(kirimSekarang, 150); return () => clearTimeout(t); }, [kirimSekarang, b?.id, jawab, diLayar, tersimpan]);
+  useEffect(() => { const t = setInterval(kirimSekarang, 5000); return () => clearInterval(t); }, [kirimSekarang]);
 
   const dariFoto = async (berkas) => {
     if (!berkas) return;
@@ -128,7 +165,7 @@ export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
   const sebaran = opsi.map((o) => ({ o, n: sudah.filter((d) => d.huruf === o).length }));
   const tidakSah = sudah.filter((d) => !opsi.includes(d.huruf));
 
-  const pindah = (i) => { setIdx(i); setJawab({}); setTampil(false); setStatus("Soal berganti. Minta siswa mengangkat kartu lagi."); };
+  const pindah = (i) => { setIdx(i); setJawab({}); calon.current = {}; setTampil(false); setDiLayar(false); setTersimpan(null); setStatus("Soal berganti. Minta siswa mengangkat kartu lagi."); };
 
   const simpan = async (lanjut) => {
     const isi = sudah.map((d) => ({ s: d.s, teks: teksKartu(b.soal, d.huruf) })).filter((d) => d.teks);
@@ -136,6 +173,7 @@ export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
     setMenyimpan(true);
     try {
       await onSimpan(b.id, isi);
+      setTersimpan(isi.length);
       setStatus(`Tersimpan: ${isi.length} jawaban untuk soal ${b.nomor}.`);
       if (lanjut && idx < butir.length - 1) pindah(idx + 1);
     } catch (err) {
@@ -167,11 +205,20 @@ export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
         )}
         {!kamera && <canvas ref={lapis} className="d-none" />}
         <div className="small mb-2" data-status-kartu>{status}</div>
+        {!kamera && (
+          <button type="button" className="btn btn-sm btn-outline-primary mb-2" onClick={() => { setStatus("Menyiapkan kamera…"); setKamera(true); setCobaKamera((n) => n + 1); }} data-coba-kamera>
+            <i className="bi bi-camera me-1"></i>Coba lagi kamera
+          </button>
+        )}
         <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
           <span className="badge text-bg-secondary" data-jumlah-kartu>{sudah.length} dari {siswa.length} menjawab</span>
           <div className="form-check form-switch mb-0 small">
             <input className="form-check-input" type="checkbox" id="tampilJawabKartu" checked={tampil} onChange={(e) => setTampil(e.target.checked)} />
             <label className="form-check-label" htmlFor="tampilJawabKartu">Tampilkan jawaban</label>
+          </div>
+          <div className="form-check form-switch mb-0 small">
+            <input className="form-check-input" type="checkbox" id="diLayarKartu" checked={diLayar} onChange={(e) => setDiLayar(e.target.checked)} data-benar-proyektor />
+            <label className="form-check-label" htmlFor="diLayarKartu">Benar/salah di proyektor</label>
           </div>
           <label className="btn btn-outline-secondary btn-sm ms-auto mb-0">
             <i className="bi bi-image me-1"></i>Pindai dari foto
@@ -204,12 +251,15 @@ export default function KartuKelas({ butir, siswa, onSimpan, onTutup }) {
         </div>
         {asing.length > 0 && <div className="small text-warning-emphasis mb-1">Kartu no. {asing.join(", ")} tidak ada di daftar kelas ini.</div>}
         {tidakSah.length > 0 && <div className="small text-warning-emphasis mb-1">Jawaban di luar pilihan soal ini (tidak disimpan): {tidakSah.map((d) => `${d.nomor}:${d.huruf}`).join(", ")}.</div>}
-        <div className="d-flex gap-2 justify-content-end">
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setJawab({})} disabled={!sudah.length && !asing.length}>Ulang soal ini</button>
+        <div className="d-flex gap-2 justify-content-end flex-wrap">
+          <span className={`small me-auto align-self-center ${kirim === "gagal" ? "text-danger" : "text-muted"}`} data-kirim-layar title="Di laptop proyektor: buka paket ini → Koreksi → Layar Proyektor (akun yang sama)">
+            <i className={`bi ${kirim === "gagal" ? "bi-wifi-off" : "bi-broadcast"} me-1`}></i>{kirim === "gagal" ? "Layar proyektor tidak terkirim" : kirim === "ok" ? "Terkirim ke layar proyektor" : "Menyambung…"}
+          </span>
+          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setJawab({}); calon.current = {}; setTersimpan(null); }} disabled={!sudah.length && !asing.length}>Ulang soal ini</button>
           <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => simpan(false)} disabled={menyimpan} data-simpan-kartu>Simpan</button>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => simpan(true)} disabled={menyimpan || idx >= butir.length - 1}>Simpan & soal berikutnya</button>
         </div>
-        <div className="small text-muted mt-2">Nomor kartu = nomor urut siswa di lembar koreksi (sama dengan nomor LJK). Siswa boleh mengganti jawaban selama pemindaian; yang terbaca terakhir yang disimpan.</div>
+        <div className="small text-muted mt-2">Nomor kartu = nomor urut siswa di lembar koreksi (sama dengan nomor LJK). Siswa boleh mengganti jawaban selama pemindaian; yang terbaca terakhir yang disimpan. Untuk proyektor: di laptop buka paket ini → Koreksi → <b>Layar Proyektor</b> dengan akun yang sama; soal dan siapa yang sudah dipindai tampil langsung.</div>
       </div>
       {layar && <LayarSoal b={b} onTutup={() => setLayar(false)} />}
     </div>

@@ -1,6 +1,6 @@
 // Kartu jawaban kelas (mirip Plickers): pembaca mengenali banyak kartu dalam satu foto kelas (berbagai putaran, kecil,
 // berderau); hasil pindai satu soal tersimpan ke lembar koreksi paket; soal bisa ditampilkan besar; kartu bisa dicetak.
-const { test, expect, pilih } = require("../bantu");
+const { test, expect, pilih, masukApi, alihkanApi } = require("../bantu");
 
 /** Foto kelas sintetis: kartu [nomor, x, y, putaran (derajat), ukuran px] di atas latar bergradasi + derau. */
 async function fotoKelas(page, kartu) {
@@ -32,14 +32,15 @@ async function fotoKelas(page, kartu) {
   }, kartu);
 }
 
-test("Kartu kelas: baca banyak kartu, simpan jawaban satu soal, tampilkan soal, cetak kartu", async ({ page, masuk }) => {
+test("Kartu kelas: baca banyak kartu, layar proyektor langsung, simpan jawaban satu soal, tampilkan soal, cetak kartu", async ({ page, masuk, browser }) => {
   test.setTimeout(240_000);
   await masuk("guru");
   await page.goto("/dashboard/bank-soal");
   await page.getByRole("button", { name: /Paket Soal/ }).click();
   await page.getByRole("button", { name: "Paket baru" }).click();
   const editor = page.getByRole("dialog", { name: "Paket soal baru" });
-  await editor.getByLabel("Judul paket").fill("Kartu E2E");
+  const judul = `Kartu E2E ${Date.now()}`;
+  await editor.getByLabel("Judul paket").fill(judul);
   await pilih(editor.getByLabel("Kelas yang mengerjakan"), "4A");
   await pilih(editor.getByLabel("Jenis penilaian di Input Nilai"), "Ulangan Harian");
   await editor.getByLabel("Tanggal").fill("2026-01-08");
@@ -50,6 +51,7 @@ test("Kartu kelas: baca banyak kartu, simpan jawaban satu soal, tampilkan soal, 
   await pilihan.getByRole("button", { name: /Tambahkan 1 soal/ }).click();
   await page.getByRole("button", { name: "Koreksi" }).click();
   await expect(page.locator("[data-buka-kartu]")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("tr", { hasText: "Rahel Yikwa" })).toBeVisible({ timeout: 60_000 }); // lembar koreksi (daftar siswa) sudah termuat
 
   // 1) Pembaca: 8 kartu dengan putaran berbeda, ada yang kecil dan miring
   const uji = await fotoKelas(page, [[1, 150, 150, 0, 160], [2, 450, 160, 90, 130], [3, 750, 170, 180, 110], [4, 1050, 180, 270, 90],
@@ -69,6 +71,27 @@ test("Kartu kelas: baca banyak kartu, simpan jawaban satu soal, tampilkan soal, 
   await expect(modal.locator("[data-kartu-siswa='3']")).toContainText(": B");
   await expect(modal.locator("[data-sebaran-kartu]")).toBeVisible();
 
+  // Layar proyektor di "laptop" (tab lain, akun sama): soal + siapa yang sudah dipindai, langsung dari HP guru
+  const laptop = await browser.newPage({ baseURL: test.info().project.use.baseURL }); // laptop: peramban lain, akun guru yang sama
+  await alihkanApi(laptop);
+  const sesi = await masukApi("guru");
+  await laptop.addInitScript(([t, u]) => { localStorage.setItem("token", t); localStorage.setItem("user", u); }, [sesi.access_token, JSON.stringify(sesi.data)]);
+  await laptop.goto("/dashboard/bank-soal");
+  await laptop.getByRole("button", { name: /Paket Soal/ }).click();
+  await laptop.locator(".kartu-paket", { hasText: judul }).getByRole("button", { name: "Koreksi" }).click();
+  await expect(laptop.locator("tr", { hasText: "Rahel Yikwa" })).toBeVisible({ timeout: 60_000 });
+  await laptop.locator("[data-buka-proyektor]").click();
+  const lp = laptop.locator("[data-layar-proyektor]");
+  await expect(lp.locator("[data-sambung-layar]")).toContainText("Langsung dari HP guru", { timeout: 20_000 });
+  await expect(lp.locator("[data-soal-layar]")).toContainText("senilai dengan 1/2");
+  await expect(lp.locator("[data-jumlah-layar]")).toContainText("3");
+  await expect(lp.locator("[data-layar-siswa='4']")).not.toHaveClass(/bg-primary|bg-success|bg-danger/);
+  await expect(lp.locator("[data-benar-layar]")).toHaveCount(0);
+  await modal.getByLabel("Benar/salah di proyektor").check();
+  await expect(lp.locator("[data-benar-layar]")).toBeVisible({ timeout: 15_000 });
+  await expect(lp.locator("[data-opsi-layar].border-success")).toHaveCount(1);
+  await expect(lp.locator("[data-layar-siswa='1']")).toHaveClass(/bg-success|bg-danger/);
+
   // Layar soal untuk proyektor
   await modal.locator("[data-tampil-soal]").click();
   await expect(page.locator("[data-layar-soal]")).toContainText("senilai dengan 1/2");
@@ -76,6 +99,8 @@ test("Kartu kelas: baca banyak kartu, simpan jawaban satu soal, tampilkan soal, 
 
   await modal.locator("[data-simpan-kartu]").click();
   await expect(modal.locator("[data-status-kartu]")).toContainText("Tersimpan: 3 jawaban", { timeout: 15_000 });
+  await expect(lp).toContainText("Tersimpan 3 jawaban", { timeout: 15_000 });
+  await laptop.close();
   await modal.getByRole("button", { name: "Tutup" }).first().click();
   for (const h of ["A", "C", "B"]) await expect(page.locator(`input[value='${h}']`).first()).toBeVisible({ timeout: 15_000 });
 

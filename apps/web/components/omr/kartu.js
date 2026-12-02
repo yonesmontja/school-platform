@@ -58,11 +58,17 @@ export function bacaKartu(img) {
   const piksel = new Int32Array(n); // piksel tiap komponen berurutan
   let id = 0, isi = 0;
   const hasil = new Map();
-  const ambil = (x, y) => { // rata-rata abu-abu 3×3 di sekitar titik
-    const xi = Math.round(x), yi = Math.round(y);
-    let t = 0, j = 0;
-    for (let yy = yi - 1; yy <= yi + 1; yy++) for (let xx = xi - 1; xx <= xi + 1; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) { t += g[yy * W + xx]; j++; }
-    return j ? t / j : 255;
+  const titik = (x, y) => { // abu-abu bilinear (tepat di antara piksel, penting saat sel hanya 3-4 px)
+    if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return 255;
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), fx = x - x0, fy = y - y0;
+    return (g[y0 * W + x0] * (1 - fx) + g[y0 * W + x1] * fx) * (1 - fy) + (g[y1 * W + x0] * (1 - fx) + g[y1 * W + x1] * fx) * fy;
+  };
+  let jari = 1; // jari-jari sampel: sepertiga sel, tetapi tidak sampai menyentuh sel tetangga saat kartu kecil
+  const ambil = (x, y) => {
+    if (jari < 0.5) return titik(x, y);
+    let t = 0;
+    for (const dy of [-jari, 0, jari]) for (const dx of [-jari, 0, jari]) t += titik(x + dx, y + dy);
+    return t / 9;
   };
   for (let s0 = 0; s0 < n; s0++) {
     if (!gelap[s0] || label[s0]) continue;
@@ -104,6 +110,8 @@ export function bacaKartu(img) {
     const sisi = pojok.map((p, i) => Math.hypot(p[0] - pojok[(i + 1) % 4][0], p[1] - pojok[(i + 1) % 4][1]));
     const sMin = Math.min(...sisi), sMax = Math.max(...sisi);
     if (sMin < 14 || sMax / sMin > 1.8) continue;
+    const sel = (sisi.reduce((t, v) => t + v, 0) / 4) / SEL;
+    jari = sel >= 5 ? sel / 4 : 0;
     // Urutkan searah jarum jam (y ke bawah) mulai dari pojok yang paling mengarah ke kiri-atas
     const pc = [pojok.reduce((t, p) => t + p[0], 0) / 4, pojok.reduce((t, p) => t + p[1], 0) / 4];
     const urut = pojok.map((p) => ({ p, sudut: Math.atan2(p[1] - pc[1], p[0] - pc[0]) })).sort((u, v) => u.sudut - v.sudut);

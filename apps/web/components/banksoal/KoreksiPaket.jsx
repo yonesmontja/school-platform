@@ -11,6 +11,7 @@ import PemindaiLjk from "@/components/omr/PemindaiLjk";
 import { cetakLjk } from "@/components/omr/cetakLjk";
 import { susunTata, gambarLjk, alatCanvas, bacaLjk } from "@/components/omr/ljk";
 import KartuKelas from "@/components/omr/KartuKelas";
+import LayarProyektor from "@/components/omr/LayarProyektor";
 import { cetakKartu } from "@/components/omr/cetakKartu";
 import { butirKartu, gambarKartu, bacaKartu, SISI_KARTU } from "@/components/omr/kartu";
 
@@ -52,6 +53,7 @@ export default function KoreksiPaket({ paket, onBerubah }) {
   const [saranAi, setSaranAi] = useState({}); // id_siswa → id_butir → {skor, alasan, transkrip}
   const [pindai, setPindai] = useState(false);
   const [kartu, setKartu] = useState(false);
+  const [proyektor, setProyektor] = useState(false);
   const barisRef = useRef({});
   const adaUraian = butir.some((b) => b.soal.bentuk === "URAIAN");
   const tabel = useRef(null);
@@ -258,9 +260,11 @@ export default function KoreksiPaket({ paket, onBerubah }) {
         {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setPindai(true)} data-buka-pindai><i className="bi bi-upc-scan me-1"></i>Pindai LJK</button>}
         {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhKartu} data-cetak-kartu title="Kartu jawaban kelas per siswa (PDF), dipakai ulang untuk paket lain"><i className="bi bi-printer me-1"></i>Cetak Kartu</button>}
         {daftarKartu.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setKartu(true)} data-buka-kartu><i className="bi bi-person-badge me-1"></i>Kartu Kelas</button>}
+        {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-primary" onClick={() => setProyektor(true)} data-buka-proyektor title="Buka di laptop yang tersambung ke proyektor/smart TV; HP guru memindai lewat Kartu Kelas"><i className="bi bi-projector me-1"></i>Layar Proyektor</button>}
       </div>
       {pindai && <PemindaiLjk tata={tataLjk} siswa={siswa} onHasil={simpanPindai} onTutup={() => setPindai(false)} />}
-      {kartu && <KartuKelas butir={daftarKartu} siswa={siswa} onSimpan={simpanKartu} onTutup={() => setKartu(false)} />}
+      {proyektor && <LayarProyektor idPaket={paket.id_paket} butir={daftarKartu} siswa={siswa} onTutup={() => setProyektor(false)} />}
+      {kartu && <KartuKelas idPaket={paket.id_paket} butir={daftarKartu} siswa={siswa} onSimpan={simpanKartu} onTutup={() => setKartu(false)} />}
       {paket.terkirim_pada && <div className="small text-success-emphasis mb-2"><i className="bi bi-check2-circle me-1"></i>Terakhir dikirim ke Input Nilai {new Date(paket.terkirim_pada).toLocaleString("id-ID")}. Kirim lagi setelah ada koreksi baru.</div>}
 
       {memuat ? <div className="text-muted small py-3"><span className="spinner-border spinner-border-sm me-2"></span>Memuat lembar koreksi…</div> : (

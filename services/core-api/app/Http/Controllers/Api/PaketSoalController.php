@@ -19,6 +19,7 @@ use App\Services\SoalAIService;
 use App\Services\UjianService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -603,6 +604,50 @@ class PaketSoalController extends Controller
             $j->save();
         });
         $paket->touch();
+    }
+
+    /**
+     * Kartu Kelas langsung: HP guru (pemindai) mengirim keadaan pindaian, layar proyektor di laptop membacanya tiap detik.
+     * Disimpan sementara di cache (3 jam), tidak masuk basis data; jawaban baru tersimpan saat guru menekan Simpan.
+     */
+    public function kirimKartuLangsung(Request $request, string $id)
+    {
+        $paket = PaketSoal::findOrFail($id);
+        $this->cekAkses($request, $paket);
+        $data = $request->validate([
+            'id_butir' => 'required|integer',
+            'jawab' => 'present|array|max:120',
+            'jawab.*' => 'string|in:A,B,C,D',
+            'tampil' => 'boolean',
+            'tersimpan' => 'nullable|integer|min:0',
+        ]);
+        abort_unless($paket->butir()->where('id', $data['id_butir'])->exists(), 422, 'Soal tidak ada di paket ini.');
+        $kunci = "kartu-langsung:{$paket->id_paket}";
+        $lama = $this->tokoLangsung()->get($kunci);
+        $isi = [
+            'id_butir' => (int) $data['id_butir'],
+            'jawab' => array_filter($data['jawab'], fn ($v, $k) => ctype_digit((string) $k) && (int) $k >= 1 && (int) $k <= 99, ARRAY_FILTER_USE_BOTH),
+            'tampil' => (bool) ($data['tampil'] ?? false),
+            'tersimpan' => $data['tersimpan'] ?? null,
+            'versi' => (($lama['versi'] ?? 0) + 1),
+            'waktu' => now()->toIso8601String(),
+        ];
+        $this->tokoLangsung()->put($kunci, $isi, now()->addHours(3));
+        return response()->json(['versi' => $isi['versi']]);
+    }
+
+    public function kartuLangsung(Request $request, string $id)
+    {
+        $paket = PaketSoal::findOrFail($id);
+        $this->cekAkses($request, $paket);
+        $isi = $this->tokoLangsung()->get("kartu-langsung:{$paket->id_paket}");
+        return response()->json(['data' => $isi, 'sekarang' => now()->toIso8601String()]);
+    }
+
+    /** Cache bersama untuk Kartu Kelas langsung; store `array` (situs uji e2e) tidak bertahan antar-permintaan, jadi pakai `file`. */
+    private function tokoLangsung(): \Illuminate\Contracts\Cache\Repository
+    {
+        return config('cache.default') === 'array' && ! app()->runningInConsole() ? Cache::store('file') : Cache::store();
     }
 
     private function cekAkses(Request $request, PaketSoal $paket): void

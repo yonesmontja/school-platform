@@ -35,8 +35,8 @@ async function api(sesi, path) {
   return res.json();
 }
 
-const test = base.test.extend({
-  page: async ({ page }, use) => {
+/** Siapkan halaman tes: jam akhir pekan dibekukan dan semua /api (dan /storage) diteruskan ke API tes. Dipakai juga untuk peramban kedua. */
+async function alihkanApi(page) {
     // Akhir pekan: jam peramban dibekukan di Jumat terakhir pukul 10.00 WIT (pewaktu tetap berjalan)
     if (AKHIR_PEKAN) await page.clock.setFixedTime(new Date(`${hariSekolahTerakhir()}T10:00:00+09:00`));
     // Semua /api (dan berkas unggahan /storage) diteruskan ke API tes; halaman tetap dari WEB_URL
@@ -51,6 +51,11 @@ const test = base.test.extend({
         if (!/closed|disposed/.test(String(e))) throw e;
       }
     });
+}
+
+const test = base.test.extend({
+  page: async ({ page }, use) => {
+    await alihkanApi(page);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.errorsJs = errors;
@@ -94,4 +99,4 @@ const hariSekolahTerakhir = () => {
 const hariIni = () => hariSekolahTerakhir();
 const AKHIR_PEKAN = kalenderHariIni() !== hariSekolahTerakhir();
 
-module.exports = { test, expect: base.expect, api, masukApi, unggahApi, pilih, selectBerlabel, hariIni, hariSekolahTerakhir, AKHIR_PEKAN, SANDI, AKUN, API };
+module.exports = { test, expect: base.expect, api, masukApi, alihkanApi, unggahApi, pilih, selectBerlabel, hariIni, hariSekolahTerakhir, AKHIR_PEKAN, SANDI, AKUN, API };

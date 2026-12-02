@@ -100,6 +100,26 @@ class PaketSoalTest extends TestCase
         $this->postJson('/api/paket-soal/' . $res->json('data.id_paket') . '/isi-kisi')->assertOk()->assertJsonPath('kurang', 1);
     }
 
+    public function test_kartu_kelas_langsung_dari_hp_ke_layar_proyektor(): void
+    {
+        [$id, $b] = $this->buatPaket();
+        $idButir = (int) $b->first();
+        $this->getJson("/api/paket-soal/{$id}/kartu-langsung")->assertOk()->assertJsonPath('data', null);
+        $this->putJson("/api/paket-soal/{$id}/kartu-langsung", ['id_butir' => $idButir, 'jawab' => ['1' => 'A', '3' => 'C'], 'tampil' => true])
+            ->assertOk()->assertJsonPath('versi', 1);
+        $this->putJson("/api/paket-soal/{$id}/kartu-langsung", ['id_butir' => $idButir, 'jawab' => ['1' => 'A', '3' => 'C', '2' => 'B'], 'tampil' => false, 'tersimpan' => 3])
+            ->assertOk()->assertJsonPath('versi', 2);
+        $d = $this->getJson("/api/paket-soal/{$id}/kartu-langsung")->assertOk()->json('data');
+        $this->assertSame($idButir, $d['id_butir']);
+        $this->assertEquals(['1' => 'A', '3' => 'C', '2' => 'B'], $d['jawab']);
+        $this->assertFalse($d['tampil']);
+        $this->assertSame(3, $d['tersimpan']);
+        // Huruf di luar A-D dan soal paket lain ditolak; guru lain tidak bisa membaca
+        $this->putJson("/api/paket-soal/{$id}/kartu-langsung", ['id_butir' => $idButir, 'jawab' => ['1' => 'E']])->assertUnprocessable();
+        $this->putJson("/api/paket-soal/{$id}/kartu-langsung", ['id_butir' => 999999, 'jawab' => []])->assertStatus(422);
+        $this->sebagai($this->sekolah->guruB)->getJson("/api/paket-soal/{$id}/kartu-langsung")->assertForbidden();
+    }
+
     public function test_koreksi_otomatis_dan_skor_guru(): void
     {
         [$id, $b] = $this->buatPaket();

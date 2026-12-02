@@ -685,6 +685,8 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::get('/{id}/analisis', [PaketSoalController::class, 'analisis']);
             Route::put('/{id}/online', [PaketSoalController::class, 'aturOnline']);
             Route::get('/{id}/pantau', [PaketSoalController::class, 'pantau']);
+            Route::get('/{id}/kartu-langsung', [PaketSoalController::class, 'kartuLangsung']);
+            Route::put('/{id}/kartu-langsung', [PaketSoalController::class, 'kirimKartuLangsung']);
             Route::post('/{id}/jawaban/{idSiswa}/akhiri', [PaketSoalController::class, 'akhiriSesi']);
         });
         // Sesi ujian CBT (Tahap A): satu paket untuk beberapa kelas, token sesi, pantau pengawas, kartu peserta (hak akses dicek di controller)
