@@ -3,6 +3,7 @@
 // berturut-turut, jawaban siswa itu dikirim ke onHasil lalu pemindai berhenti sejenak. Semua pembacaan di perangkat.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bacaLjk } from "./ljk";
+import { bukaKamera, pesanKamera } from "./kamera";
 
 const SISI = 1200; // sisi terpanjang gambar yang dibaca
 
@@ -46,8 +47,8 @@ export default function PemindaiLjk({ tata, siswa, onHasil, onTutup }) {
     let aliran = null, aktif = true, pewaktu = null;
     (async () => {
       try {
-        aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-        if (!aktif) return;
+        aliran = await bukaKamera([1920]);
+        if (!aktif) { aliran.getTracks().forEach((t) => t.stop()); return; }
         video.current.srcObject = aliran;
         await video.current.play();
         setStatus("Arahkan kamera ke LJK sampai keempat penanda sudut terlihat.");
@@ -58,8 +59,10 @@ export default function PemindaiLjk({ tata, siswa, onHasil, onTutup }) {
           pewaktu = setTimeout(putar, 350);
         };
         putar();
-      } catch {
-        if (!sudahFoto.current) setStatus("Kamera tidak bisa dibuka. Izinkan akses kamera, atau pakai Pindai dari foto.");
+      } catch (err) {
+        if (!aktif) return;
+        const pesan = await pesanKamera(err);
+        if (aktif && !sudahFoto.current) setStatus(pesan);
         setKamera(false);
       }
     })();
@@ -88,6 +91,11 @@ export default function PemindaiLjk({ tata, siswa, onHasil, onTutup }) {
         </div>
         {kamera && <video ref={video} playsInline muted className="w-100 rounded bg-black" style={{ maxHeight: "55vh", objectFit: "contain" }} />}
         <div className="small my-2" data-status-pindai>{status}</div>
+        {!kamera && (
+          <button type="button" className="btn btn-sm btn-outline-primary mb-2" onClick={() => { setStatus("Menyiapkan kamera…"); setKamera(true); }} data-coba-kamera>
+            <i className="bi bi-camera me-1"></i>Coba lagi kamera
+          </button>
+        )}
         <label className="btn btn-outline-secondary btn-sm">
           <i className="bi bi-image me-1"></i>Pindai dari foto
           <input type="file" accept="image/*" className="d-none" data-pindai-foto onChange={(e) => { dariFoto(e.target.files?.[0]); e.target.value = ""; }} />

@@ -6,36 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bacaKartu, kunciKartu, teksKartu } from "./kartu";
 import { IsiSoal, WARNA_KARTU as WARNA } from "./LayarProyektor";
 import { minta } from "@/components/banksoal/api";
+import { bukaKamera, pesanKamera } from "./kamera";
 
 const SISI = 3840; // kartu di baris belakang hanya ±30 px; baca resolusi penuh kamera (4K bila HP mendukung)
-
-/** Buka kamera belakang: coba 4K, lalu 1080p, lalu apa pun yang tersedia (HP lama / WebView menolak resolusi tinggi). */
-async function bukaKamera() {
-  const coba = [
-    { facingMode: "environment", width: { ideal: 3840 }, height: { ideal: 2160 } },
-    { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
-    { facingMode: "environment" },
-    true,
-  ];
-  let galat = null;
-  for (const video of coba) {
-    try { return await navigator.mediaDevices.getUserMedia({ video, audio: false }); } catch (err) {
-      galat = err;
-      if (err?.name === "NotAllowedError" || err?.name === "SecurityError") break; // izin ditolak: resolusi lain tidak menolong
-    }
-  }
-  throw galat || new Error("Kamera tidak tersedia");
-}
-
-function pesanKamera(err) {
-  if (!navigator.mediaDevices?.getUserMedia) return "Peramban ini tidak memberi akses kamera. Buka lewat Chrome (https), atau pakai Pindai dari foto.";
-  switch (err?.name) {
-    case "NotAllowedError": case "SecurityError": return "Izin kamera ditolak. Ketuk ikon gembok/pengaturan situs di bilah alamat, pilih Kamera → Izinkan, lalu tekan Coba lagi kamera.";
-    case "NotReadableError": case "AbortError": return "Kamera sedang dipakai aplikasi lain (Kamera, WA, Zoom, dll.). Tutup aplikasi itu lalu tekan Coba lagi kamera.";
-    case "NotFoundError": case "OverconstrainedError": return "Kamera belakang tidak ditemukan. Tekan Coba lagi kamera, atau pakai Pindai dari foto.";
-    default: return `Kamera tidak bisa dibuka (${err?.name || err?.message || "galat"}). Tekan Coba lagi kamera, atau pakai Pindai dari foto.`;
-  }
-}
 
 function keImageData(sumber, w, h) {
   const s = Math.min(1, SISI / Math.max(w, h));
@@ -128,7 +101,8 @@ export default function KartuKelas({ idPaket, butir, siswa, onSimpan, onTutup })
         putar();
       } catch (err) {
         if (!aktif) return;
-        if (!sudahFoto.current) setStatus(pesanKamera(err));
+        const pesan = await pesanKamera(err);
+        if (aktif && !sudahFoto.current) setStatus(pesan);
         setKamera(false);
       }
     })();
