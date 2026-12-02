@@ -27,6 +27,9 @@ export async function pesanKamera(err) {
   if (!navigator.mediaDevices?.getUserMedia) return "Peramban ini tidak memberi akses kamera. Buka lewat Chrome (https), atau pakai Pindai dari foto.";
   switch (err?.name) {
     case "NotAllowedError": case "SecurityError": {
+      // Header Permissions-Policy situs melarang kamera: izin HP tidak menolong, harus diperbaiki di server
+      if (document.featurePolicy?.allowsFeature && !document.featurePolicy.allowsFeature("camera"))
+        return "Kamera diblokir oleh pengaturan keamanan situs (bukan oleh HP). Laporkan ke admin SAPrapor; sementara pakai Pindai dari foto.";
       let izinSitus = "";
       try { izinSitus = (await navigator.permissions.query({ name: "camera" })).state; } catch { /* peramban tanpa Permissions API */ }
       // Situs belum ditolak tetapi kamera tetap ditolak → Android belum memberi izin Kamera ke Chrome

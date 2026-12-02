@@ -35,7 +35,10 @@ async function fotoKelas(page, kartu) {
 test("Kartu kelas: baca banyak kartu, layar proyektor langsung, simpan jawaban satu soal, tampilkan soal, cetak kartu", async ({ page, masuk, browser }) => {
   test.setTimeout(240_000);
   await masuk("guru");
-  await page.goto("/dashboard/bank-soal");
+  const res = await page.goto("/dashboard/bank-soal");
+  // Header situs harus mengizinkan kamera (Permissions-Policy camera=() pernah memblokir pemindai di HP)
+  expect(res.headers()["permissions-policy"] || "").not.toContain("camera=()");
+  expect(await page.evaluate(() => document.featurePolicy?.allowsFeature?.("camera") ?? true)).toBe(true);
   await page.getByRole("button", { name: /Paket Soal/ }).click();
   await page.getByRole("button", { name: "Paket baru" }).click();
   const editor = page.getByRole("dialog", { name: "Paket soal baru" });
