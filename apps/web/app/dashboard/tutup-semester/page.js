@@ -24,7 +24,7 @@ export default function TutupSemesterPage() {
   const [data, setData] = useState(null);
   const [memuat, setMemuat] = useState(true);
   const [langkah, setLangkah] = useState(0);
-  const [form, setForm] = useState({ salin_rombel: true, salin_pengampu: true, salin_jadwal: false, kunci_lama: true, terapkan_kenaikan: true });
+  const [form, setForm] = useState({ salin_rombel: true, salin_pengampu: true, salin_jadwal: false, salin_ekskul: true, kunci_lama: true, terapkan_kenaikan: true });
   const [proses, setProses] = useState(false);
   const [hasil, setHasil] = useState(null);
 
@@ -103,6 +103,7 @@ export default function TutupSemesterPage() {
               {r.rombel_disalin > 0 && <li>{r.rombel_disalin} status rombel aktif disalin.</li>}
               {r.pengampu_disalin > 0 && <li>{r.pengampu_disalin} pembagian mengajar disalin.</li>}
               {r.jadwal_sesi > 0 && <li>{r.jadwal_seri} pola jadwal mingguan menjadi {r.jadwal_sesi} sesi.</li>}
+              {r.ekskul_anggota > 0 && <li>{r.ekskul_anggota} anggota ekskul pilihan disalin.</li>}
               {r.kenaikan && (
                 <li>
                   Kenaikan kelas diterapkan: {r.kenaikan.naik} naik ({r.kenaikan.langsung} langsung ke rombelnya, {r.kenaikan.menunggu} menunggu pemetaan rombel),
@@ -239,6 +240,12 @@ export default function TutupSemesterPage() {
                 <input id="sJadwal" className="form-check-input" type="checkbox" checked={form.salin_jadwal && !naikTahun} disabled={naikTahun || salin.jadwal_seri === 0} onChange={(e) => ubah("salin_jadwal", e.target.checked)} />
                 <label className="form-check-label" htmlFor="sJadwal">
                   Pola jadwal mingguan ({salin.jadwal_seri} jadwal berulang). Hari dan jam diulang sepanjang semester baru, melewati hari libur; materi dan perangkat tidak ikut. Jadwal dari Peta Tema dibuat ulang lewat Peta Tema.
+                </label>
+              </div>
+              <div className="form-check mb-2">
+                <input id="sEkskul" className="form-check-input" type="checkbox" checked={form.salin_ekskul && !naikTahun} disabled={naikTahun || !salin.ekskul_anggota} onChange={(e) => ubah("salin_ekskul", e.target.checked)} />
+                <label className="form-check-label" htmlFor="sEkskul">
+                  Anggota ekskul pilihan ({salin.ekskul_anggota || 0} anggota){naikTahun ? "; tahun ajaran baru diatur ulang di menu Ekstrakurikuler" : ". Ekskul wajib mengikuti rombel dengan sendirinya."}
                 </label>
               </div>
               {naikTahun && (

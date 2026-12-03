@@ -77,7 +77,7 @@ Sebelum SAPrapor, siklus akademik sekolah berjalan di beberapa tempat terpisah. 
 | KF-08 | Presensi harian dan per mapel; pembinaan kehadiran | Wali kelas, guru |
 | KF-09 | Remedial per indikator dengan rencana, jadwal, hasil, dan kabar orang tua | Guru |
 | KF-10 | Bank soal, kisi-kisi, paket soal, koreksi, analisis butir, tes online, sesi CBT, penilaian karya dari foto dengan rubrik STNKM berbantuan AI, LJK bulatan yang dicetak dan dipindai kamera HP, kartu jawaban kelas yang dipindai serentak | Guru, siswa |
-| KF-11 | Rapor: deskripsi capaian otomatis, catatan wali, kokurikuler, rapor resmi ber-QR, pengaturan rapor resmi per semester (tanggal, kalkulasi, kokurikuler, nomor SK kepala sekolah), arsip rapor final, leger dan rekap penilaian kelas, kaki halaman legalitas bernomor halaman, kelompok Mata Pelajaran Umum dan Muatan Lokal dengan jumlah dan rata-rata per kelompok, riwayat cetak rapor per siswa, ekspor e-Rapor | Wali kelas, kepala sekolah |
+| KF-11 | Rapor: deskripsi capaian otomatis, catatan wali, kokurikuler, rapor resmi ber-QR, pengaturan rapor resmi per semester (tanggal, kalkulasi, kokurikuler, nomor SK kepala sekolah), arsip rapor final, leger dan rekap penilaian kelas, kaki halaman legalitas bernomor halaman, kelompok Mata Pelajaran Umum dan Muatan Lokal dengan jumlah dan rata-rata per kelompok, riwayat cetak rapor per siswa, ekspor e-Rapor, bagian Ekstrakurikuler (predikat dan keterangan dari pembina) | Wali kelas, kepala sekolah |
 | KF-12 | Pergantian semester, kunci semester, pembagian mengajar, kenaikan kelas, rekam jejak, gladi Tutup Semester pada salinan data dengan berita acara | Admin, wali kelas, kepala sekolah |
 | KF-13 | Laporan STNKM, dasbor, analitik lintas semester, peringatan dini, pantauan kenaikan | Pengelola, guru |
 | KF-14 | Portal siswa dan orang tua, pesan dua arah, rapor berjalan, e-portofolio | Siswa, orang tua, wali kelas |
@@ -86,6 +86,7 @@ Sebelum SAPrapor, siklus akademik sekolah berjalan di beberapa tempat terpisah. 
 | KF-17 | Media belajar: video belajar, Studio Rakit Video, Pustaka Dokumen dan notebook AI | Guru |
 | KF-18 | Log aktivitas, pemakaian aplikasi, dokumentasi API, dokumen teknis, kirim akses WhatsApp, sakelar NIP dan NISN untuk dokumen | Admin |
 | KF-19 | Kalender Akademik sebagai sumber tunggal tanggal semester, libur, dan minggu efektif: draf, simulasi dampak, penetapan bernomor SK, ekspor resmi, tampilan portal | Admin, kepala sekolah |
+| KF-21 | Ekstrakurikuler: ekskul wajib (anggota dari rombel tingkat sasaran) dan pilihan, pembina guru atau pelatih luar, pertemuan dan presensi H/S/I/A (offline), usulan predikat dari kehadiran, rekap PDF/Excel, pengingat dan salin anggota saat Tutup Semester | Pembina, wali kelas, kepala sekolah |
 | KF-20 | Tanda tangan digital: goresan atau blok TTE per orang, PIN 6 angka, cap sekolah (otomatis dari logo atau unggahan, dapat dimatikan), pengesahan berkode dengan verifikasi publik, tanda tangan saat ekspor laporan | Kepala sekolah, guru, admin |
 
 ## 3.5 Kebutuhan Nonfungsional

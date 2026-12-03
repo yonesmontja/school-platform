@@ -52,6 +52,8 @@ class TutupSemesterController extends Controller
                 'rombel' => $kelas->count(),
                 'pengampu' => PengampuMapel::where('id_periode', $aktif->id_periode)->count(),
                 'jadwal_seri' => $this->seriJadwal($aktif->id_periode)->count(),
+                // Anggota ekskul pilihan ikut ke Genap (tahun ajaran sama); tahun ajaran baru diatur ulang
+                'ekskul_anggota' => $naikTahun ? 0 : \App\Models\EkskulAnggota::where('id_periode', $aktif->id_periode)->count(),
                 'kenaikan_disahkan' => $naikTahun ? \App\Models\TransKenaikan::where('id_periode', $aktif->id_periode)->where('disahkan', true)->whereNull('diterapkan_pada')->count() : 0,
             ],
         ]);
@@ -68,6 +70,7 @@ class TutupSemesterController extends Controller
             'salin_rombel' => 'boolean',
             'salin_pengampu' => 'boolean',
             'salin_jadwal' => 'boolean',
+            'salin_ekskul' => 'boolean',
             'terapkan_kenaikan' => 'boolean',
             'kunci_lama' => 'boolean',
         ]);
@@ -98,6 +101,9 @@ class TutupSemesterController extends Controller
             // Pengampu semester lama dibekukan: mengganti guru bawaan mapel kelak tidak mengubah keterangan semester ini
             Pengampu::bekukan($aktif->id_periode);
 
+            // 3b. Anggota ekskul pilihan (hanya Ganjil → Genap)
+            $ekskul = !$naikTahun && $request->boolean('salin_ekskul', true) ? \App\Services\EkskulService::salinAnggota($aktif->id_periode, $tujuan->id_periode) : 0;
+
             // 4. Pindah semester aktif
             MasterPeriode::where('status_aktif', 'AKTIF')->update(['status_aktif' => 'TUTUP']);
             $tujuan->status_aktif = 'AKTIF';
@@ -117,7 +123,7 @@ class TutupSemesterController extends Controller
                 $aktif->forceFill(['terkunci' => true, 'dikunci_pada' => now()])->save();
             }
 
-            return compact('tujuan', 'siswa', 'rombel', 'pengampu', 'jadwal', 'kenaikan');
+            return compact('tujuan', 'siswa', 'rombel', 'pengampu', 'jadwal', 'kenaikan', 'ekskul');
         });
 
         $t = $hasil['tujuan'];
@@ -130,6 +136,7 @@ class TutupSemesterController extends Controller
                 'pengampu_disalin' => $hasil['pengampu'],
                 'jadwal_seri' => $hasil['jadwal']['seri'],
                 'jadwal_sesi' => $hasil['jadwal']['sesi'],
+                'ekskul_anggota' => $hasil['ekskul'],
                 'dikunci' => $request->boolean('kunci_lama', true),
                 'naik_tahun' => $naikTahun,
                 'kenaikan' => $hasil['kenaikan'],
@@ -191,6 +198,12 @@ class TutupSemesterController extends Controller
                 elseif ($r['disahkan'] < $r['siswa']) $item[] = ['jenis' => 'kenaikan', 'tingkat' => 'peringatan',
                     'judul' => "{$r['nama_kelas']}: keputusan kenaikan belum disahkan kepala sekolah", 'href' => '/dashboard/kenaikan?id_kelas=' . $r['id_kelas']];
             }
+        }
+
+        // Nilai ekskul (predikat rapor) yang belum diisi, per ekskul
+        foreach (\App\Services\EkskulService::belumDinilai(null, $p->id_periode, true) as $e) {
+            $item[] = ['jenis' => 'ekskul', 'tingkat' => 'peringatan', 'judul' => "Ekskul {$e['nama']}: {$e['belum']} dari {$e['anggota']} siswa belum dinilai",
+                'href' => '/dashboard/ekskul?id=' . $e['id']];
         }
 
         // Remedial yang masih direncanakan

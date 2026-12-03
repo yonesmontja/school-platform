@@ -67,6 +67,7 @@ class NotifikasiService
             $item = $item->merge($this->bankSoal());
             $item = $item->merge($this->atp());
             $item = $item->merge($this->pembinaanPresensi());
+            if (!$u->isPeninjau() && $u->id_guru) $item = $item->merge($this->ekskul());
             if ($u->isPengelola() || $u->kelasBinaan()) $item = $item->merge($this->peringatanDini());
             if ($u->isAdmin() || $u->isKepsek() || $u->kelasBinaan()) $item = $item->merge($this->pesanBaru());
             if (!$u->isPeninjau() && $u->bolehAdministrasi('SPMB')) $item = $item->merge($this->spmb());
@@ -349,6 +350,41 @@ class NotifikasiService
             'jumlah' => $n, 'tautan' => '/dashboard/rapor?id_kelas=' . urlencode((string) $pertama->id_kelas) . '&id_periode=' . urlencode($pertama->id_periode),
             'waktu' => $this->hariIni . 'T00:00:05',
         ])];
+    }
+
+    /**
+     * Ekskul: pertemuan hari ini yang belum dicatat (pembina / wali kelas untuk pelatih luar), dan nilai rapor ekskul
+     * yang belum lengkap mulai dua minggu sebelum tanggal rapor semester (atau akhir semester bila tanggal belum diatur).
+     */
+    private function ekskul(): array
+    {
+        if (!$this->periode) return [];
+        $hasil = [];
+        $hariIni = \App\Services\EkskulService::jadwalHariIni($this->user, $this->sekarang, $this->periode)->where('sudah_diisi', false)->values();
+        if ($hariIni->isNotEmpty()) {
+            $hasil[] = $this->buat('ekskul-hari-ini', [$this->hariIni, $hariIni->pluck('id')->all()], [
+                'tingkat' => 'info', 'kategori' => 'Ekstrakurikuler', 'ikon' => 'bi-trophy',
+                'judul' => $hariIni->count() === 1 ? "Ekskul {$hariIni[0]['nama']} hari ini" : "{$hariIni->count()} ekskul hari ini",
+                'pesan' => self::daftarNama($hariIni->map(fn($e) => ($e['jam_mulai'] ? str_replace(':', '.', $e['jam_mulai']) . ' ' : '') . $e['nama'])) . '. Catat kegiatan dan presensinya setelah selesai.',
+                'jumlah' => $hariIni->count(), 'tautan' => '/dashboard/ekskul?id=' . $hariIni[0]['id'], 'waktu' => $this->hariIni . 'T00:00:02',
+            ]);
+        }
+
+        $p = MasterPeriode::find($this->periode);
+        $atur = \App\Services\PengaturanRaporService::untuk($p);
+        $batas = !empty($atur['tanggal_rapor']) ? \Carbon\Carbon::parse($atur['tanggal_rapor'], config('app.zona_sekolah')) : $p->rentang()[1]->copy();
+        if ($this->sekarang->copy()->startOfDay()->lt($batas->copy()->subDays(14)->startOfDay()) || $this->sekarang->copy()->startOfDay()->gt($batas->copy()->endOfDay())) return $hasil;
+        $belum = \App\Services\EkskulService::belumDinilai($this->user, $this->periode);
+        if ($belum->isNotEmpty()) {
+            $n = (int) $belum->sum('belum');
+            $hasil[] = $this->buat('ekskul-nilai', [$this->periode, $belum->map(fn($e) => "{$e['id']}:{$e['belum']}")->all()], [
+                'tingkat' => 'warning', 'kategori' => 'Ekstrakurikuler', 'ikon' => 'bi-award',
+                'judul' => "Nilai ekskul {$n} siswa belum diisi",
+                'pesan' => self::daftarNama($belum->map(fn($e) => "{$e['nama']} ({$e['belum']} dari {$e['anggota']})")) . '. Rapor ' . $this->tanggal($batas->toDateString()) . '; siswa tanpa predikat tidak tercetak di bagian Ekstrakurikuler.',
+                'jumlah' => $n, 'tautan' => '/dashboard/ekskul?id=' . $belum->first()['id'], 'waktu' => $this->hariIni . 'T00:00:03',
+            ]);
+        }
+        return $hasil;
     }
 
     private function pembinaanPresensi(): array

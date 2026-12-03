@@ -81,6 +81,13 @@ test("Ekstrakurikuler: ekskul wajib & pilihan, presensi, nilai, rapor, portal", 
     await expect(page.locator("[data-simpan-nilai-ekskul]")).toHaveText("Simpan", { timeout: 30_000 });
     await expect(abner).toContainText("Ester Rumbiak");
 
+    // Rekap PDF & Excel (presensi, nilai, kegiatan)
+    for (const [jenis, pola] of [["pdf", /^Ekskul_Pramuka_E2E_.*\.pdf$/], ["xlsx", /^Ekskul_Pramuka_E2E_.*\.xlsx$/]]) {
+      const unduh = page.waitForEvent("download", { timeout: 60_000 });
+      await page.locator(`[data-ekspor-ekskul="${jenis}"]`).click();
+      expect((await unduh).suggestedFilename()).toMatch(pola);
+    }
+
     // Wali kelas 4A (guru) mengatur anggota Tari (pelatih luar) untuk kelasnya saja, dan hanya melihat Pramuka
     await masuk("guru");
     await page.goto("/dashboard/ekskul");

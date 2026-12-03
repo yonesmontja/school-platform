@@ -215,6 +215,30 @@ export default function HariIniPage() {
         );
       })}
 
+      {/* EKSTRAKURIKULER HARI INI (pembina, atau wali kelas untuk ekskul berpelatih luar) */}
+      {(data.ekskul || []).length > 0 && (
+        <>
+          <div className="d-flex align-items-center mb-2 mt-3">
+            <h6 className="fw-bold mb-0 me-auto"><i className="bi bi-trophy me-1 text-warning"></i>Ekskul hari ini</h6>
+            <Link href="/dashboard/ekskul" className="small">Semua ekskul</Link>
+          </div>
+          {data.ekskul.map((e) => (
+            <a key={e.id} href={`/dashboard/ekskul?id=${e.id}`} className="card mb-2 text-decoration-none text-body" data-ekskul-hari-ini={e.nama}>
+              <div className="card-body py-2 d-flex align-items-center gap-2">
+                <div className="text-center hi-jam"><div className="fw-bold">{e.jam_mulai || "—"}</div><div className="small text-body-secondary">{e.jam_selesai || ""}</div></div>
+                <div className="me-auto min-w-0">
+                  <div className="fw-semibold">{e.nama}</div>
+                  <div className="small text-body-secondary">{[`${e.anggota} anggota`, e.tempat].filter(Boolean).join(" · ")}</div>
+                </div>
+                {e.sudah_diisi
+                  ? <span className="badge text-bg-success"><i className="bi bi-check2 me-1"></i>Presensi tercatat</span>
+                  : <span className="btn btn-sm btn-primary">Isi presensi</span>}
+              </div>
+            </a>
+          ))}
+        </>
+      )}
+
       {/* PERINGATAN & PENGINGAT */}
       {data.peringatan_dini > 0 && (
         <Link href="/dashboard/peringatan-dini" className="card card-body mb-2 mt-3 text-decoration-none border-danger-subtle" data-hi-peringatan>

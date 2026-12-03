@@ -149,6 +149,12 @@ class GladiTutupSemester extends Command
             $this->cek(Classes::pluck('wali_kelas', 'id_kelas')->all() === $waliLama, 'wali kelas aktif tidak berubah');
             $this->cek($this->pengampu($baru->id_periode) === $pengampuLama, 'pembagian mengajar disalin sama (' . count($pengampuLama) . ' baris)');
         }
+        if (! $naikTahun) {
+            $aktifSiswa = DB::table('students')->where(fn ($q) => $q->where('status_siswa', 'aktif')->orWhereNull('status_siswa'))->pluck('id_siswa');
+            $pilihan = DB::table('ekskul')->where('jenis', 'PILIHAN')->where('aktif', true)->pluck('id');
+            $ekskulLama = DB::table('ekskul_anggota')->where('id_periode', $lama->id_periode)->whereIn('id_ekskul', $pilihan)->whereIn('id_siswa', $aktifSiswa)->count();
+            $this->cek(DB::table('ekskul_anggota')->where('id_periode', $baru->id_periode)->count() >= $ekskulLama, "anggota ekskul pilihan disalin ({$ekskulLama} baris)");
+        }
         $this->line('   Pengampu semester lama dibekukan: ' . DB::table('pengampu_mapel')->where('id_periode', $lama->id_periode)->count() . ' pasangan kelas×mapel');
         $this->catat('INFO', 'Pengampu semester lama dibekukan: ' . DB::table('pengampu_mapel')->where('id_periode', $lama->id_periode)->count() . ' pasangan kelas × mapel');
 

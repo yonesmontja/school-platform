@@ -84,6 +84,46 @@ class EkskulTest extends TestCase
         $this->assertNull(Ekskul::find($tari));
     }
 
+    public function test_hari_ini_perlu_tindakan_dan_tutup_semester(): void
+    {
+        $s = $this->sekolah;
+        // Akhir semester Ganjil 2029: rapor 15 Des; hari ini Senin 10 Des (lima hari sebelumnya)
+        MasterPeriode::whereKey('PER-T')->update(['semester' => 'Ganjil', 'tanggal_mulai' => '2029-07-16', 'tanggal_selesai' => '2029-12-15']);
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2029-12-10 09:00', config('app.zona_sekolah')));
+        try {
+            $pramuka = Ekskul::create(['nama' => 'Pramuka', 'jenis' => 'WAJIB', 'tingkat' => [4], 'id_guru' => 'GR-B', 'hari' => 1, 'jam_mulai' => '14:00'])->id;
+            $tari = Ekskul::create(['nama' => 'Tari', 'jenis' => 'PILIHAN', 'nama_pembina_luar' => 'Bu Sanggar', 'hari' => 3])->id;
+            Model::unguarded(fn() => \App\Models\EkskulAnggota::create(['id_ekskul' => $tari, 'id_periode' => 'PER-T', 'id_siswa' => 'SIS-1']));
+
+            // Pembina (Guru B) melihat Pramuka di Hari Ini & Perlu Tindakan; Guru A (wali 4A) tidak (Tari bukan hari Senin)
+            $this->sebagai($s->guruB)->getJson('/api/hari-ini')->assertOk()->assertJsonPath('ekskul.0.nama', 'Pramuka')
+                ->assertJsonPath('ekskul.0.anggota', 4)->assertJsonPath('ekskul.0.sudah_diisi', false);
+            $jenis = fn() => collect($this->getJson('/api/notifikasi')->assertOk()->json('data'))->keyBy('jenis');
+            $n = $jenis();
+            $this->assertSame('Ekskul Pramuka hari ini', $n['ekskul-hari-ini']['judul']);
+            $this->assertSame('Nilai ekskul 4 siswa belum diisi', $n['ekskul-nilai']['judul']);
+            $this->sebagai($s->guruA)->getJson('/api/hari-ini')->assertOk()->assertJsonCount(0, 'ekskul');
+            // Wali 4A diingatkan nilai Tari (pelatih luar) untuk siswa kelasnya
+            $this->assertSame('Nilai ekskul 1 siswa belum diisi', $jenis()['ekskul-nilai']['judul']);
+
+            // Setelah pertemuan dicatat & nilai diisi, pengingat hilang
+            $this->sebagai($s->guruB)->postJson("/api/ekskul/{$pramuka}/pertemuan", ['id_periode' => 'PER-T', 'tanggal' => '2029-12-10', 'kegiatan' => 'Sandi', 'presensi' => []])->assertOk();
+            $this->putJson("/api/ekskul/{$pramuka}/nilai", ['id_periode' => 'PER-T', 'nilai' => collect(['SIS-1', 'SIS-2', 'SIS-3', 'SIS-4'])->map(fn($id) => ['id_siswa' => $id, 'predikat' => 'B'])->all()])->assertOk();
+            $this->getJson('/api/hari-ini')->assertJsonPath('ekskul.0.sudah_diisi', true);
+            $this->assertFalse($jenis()->has('ekskul-hari-ini'));
+            $this->assertFalse($jenis()->has('ekskul-nilai'));
+
+            // Tutup Semester: Tari belum dinilai masuk daftar periksa; anggota pilihan disalin ke Genap
+            $r = $this->sebagai($s->admin)->getJson('/api/semester/tutup')->assertOk()->assertJsonPath('salin.ekskul_anggota', 1);
+            $this->assertContains('Ekskul Tari: 1 dari 1 siswa belum dinilai', collect($r->json('periksa'))->where('jenis', 'ekskul')->pluck('judul')->all());
+            $this->postJson('/api/semester/tutup', ['tahun_ajaran' => '2029/2030', 'semester' => 'Genap', 'kunci_lama' => true])->assertOk()->assertJsonPath('ringkasan.ekskul_anggota', 1);
+            $genap = MasterPeriode::where('semester', 'Genap')->value('id_periode');
+            $this->assertDatabaseHas('ekskul_anggota', ['id_ekskul' => $tari, 'id_periode' => $genap, 'id_siswa' => 'SIS-1']);
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+    }
+
     public function test_pertemuan_presensi_nilai_rapor_dan_kunci(): void
     {
         $s = $this->sekolah;

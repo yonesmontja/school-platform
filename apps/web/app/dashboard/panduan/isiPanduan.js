@@ -654,6 +654,24 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "ekskul", kelompok: "guru", judul: "Ekstrakurikuler: anggota, presensi, dan nilai rapor", icon: "bi-trophy",
+    href: "/dashboard/ekskul", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Kepala sekolah atau admin membuka Asesmen → Ekstrakurikuler, tekan Ekskul baru, lalu isi nama, jenis (Wajib atau Pilihan), kelas sasaran, pembina, hari, jam, dan tempat. Pembina bisa guru yang punya akun atau pelatih dari luar sekolah (cukup namanya).",
+      "Ekskul wajib (misalnya Pramuka) otomatis beranggotakan semua siswa di kelas sasarannya. Untuk ekskul pilihan, buka ekskulnya → tab Anggota → Atur anggota, centang siswa per kelas, lalu Simpan anggota.",
+      "Setiap kali kegiatan berlangsung, pembina membuka tab Pertemuan & Presensi → Pertemuan & presensi hari ini, menulis kegiatannya, menandai H/S/I/A tiap siswa (semua hadir sudah terpilih), lalu Simpan pertemuan. Di HP, ekskul hari itu juga muncul di Hari Ini.",
+      "Menjelang rapor, buka tab Nilai Rapor. Tekan Usulkan predikat dari kehadiran dan Isi keterangan yang kosong untuk membuat draf, periksa dan ubah bila perlu, lalu Simpan.",
+      "Predikat dan keterangan tercetak di rapor bagian C. Ekstrakurikuler, ikut di ekspor e-Rapor, buku induk, dan portal orang tua. Tombol PDF/Excel di halaman ekskul mengunduh rekap presensi, nilai, dan kegiatan.",
+    ],
+    tips: [
+      "Usulan predikat: kehadiran ≥ 90% Sangat Baik, ≥ 75% Baik, ≥ 60% Cukup, selebihnya Kurang. Ini hanya titik awal; nilai akhir tetap keputusan pembina.",
+      "Ekskul berpelatih luar diisi wali kelas untuk siswa kelasnya sendiri; kepala sekolah dan admin bisa mengisi semuanya. Guru lain hanya melihat.",
+      "Siswa yang belum diberi predikat tidak dicetak barisnya di rapor. Perlu Tindakan mengingatkan pembina dua minggu sebelum tanggal rapor, dan Tutup Semester memeriksa nilai yang belum lengkap.",
+      "Presensi bisa diisi walau sinyal putus; tersimpan di HP dan terkirim otomatis saat tersambung lagi.",
+      "Ekskul yang sudah punya pertemuan atau nilai tidak bisa dihapus, hanya dinonaktifkan, agar rapor lama tetap utuh.",
+    ],
+  },
+  {
     id: "portofolio", kelompok: "wali", judul: "E-portofolio karya siswa", icon: "bi-images",
     href: "/dashboard/portofolio",
     langkah: [
@@ -1244,6 +1262,17 @@ export const BAGIAN = [
     ],
     tips: [
       "Keaslian rapor kertas bisa dicek dengan memindai QR di bawah tanda tangan. Halaman verifikasi menampilkan status pengesahan, lalu nilai yang tercatat di sekolah setelah Anda mengetik dua huruf awal nama anak.",
+    ],
+  },
+  {
+    id: "ekskul-ortu", kelompok: "ortu", judul: "Melihat kegiatan ekstrakurikuler anak", icon: "bi-trophy",
+    href: "/dashboard/portal?tab=ekskul",
+    langkah: [
+      "Buka Portal → tab Ekskul.",
+      "Tiap ekskul yang diikuti ananda tampil dengan jadwal, pembina, persentase kehadiran, serta predikat dan keterangan dari pembina.",
+    ],
+    tips: [
+      "Predikat ekskul juga tercetak di rapor bagian Ekstrakurikuler.",
     ],
   },
   {

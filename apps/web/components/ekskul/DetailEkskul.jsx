@@ -303,6 +303,7 @@ export default function DetailEkskul({ id, idPeriodeAwal }) {
   const [d, setD] = useState(null);
   const [tab, setTab] = useState("pertemuan");
   const [galat, setGalat] = useState(null);
+  const [mengekspor, setMengekspor] = useState(null);
 
   const muat = useCallback(async (periode) => {
     try {
@@ -314,6 +315,13 @@ export default function DetailEkskul({ id, idPeriodeAwal }) {
   if (galat) return <div className="p-4"><div className="alert alert-warning">{galat}</div><a href="/dashboard/ekskul">Kembali ke daftar ekskul</a></div>;
   if (!d) return <div className="p-4 text-muted"><span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Memuat ekskul…</div>;
 
+  const ekspor = async (jenis) => {
+    setMengekspor(jenis);
+    try {
+      const m = await import("./eksporEkskul");
+      await (jenis === "pdf" ? m.eksporEkskulPdf(d) : m.eksporEkskulXlsx(d));
+    } catch (err) { Swal.fire("Gagal mengekspor", err.message, "error"); } finally { setMengekspor(null); }
+  };
   const e = d.ekskul;
   const bolehIsi = e.boleh_isi === true || Array.isArray(e.boleh_isi);
   return (
@@ -325,6 +333,10 @@ export default function DetailEkskul({ id, idPeriodeAwal }) {
           <div className="small text-body-secondary">{teksTingkat(e.tingkat)} · {teksJadwal(e)} · Pembina: {e.nama_pembina || "-"}{e.pembina_luar ? " (pelatih luar)" : ""}</div>
         </div>
         <span className="small text-body-secondary">{d.periode?.tahun_ajaran} {d.periode?.semester}</span>
+        <div className="btn-group btn-group-sm" role="group" aria-label="Ekspor rekap">
+          <button type="button" className="btn btn-outline-danger" onClick={() => ekspor("pdf")} disabled={!!mengekspor} data-ekspor-ekskul="pdf"><i className="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF</button>
+          <button type="button" className="btn btn-outline-success" onClick={() => ekspor("xlsx")} disabled={!!mengekspor} data-ekspor-ekskul="xlsx"><i className="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Excel</button>
+        </div>
       </div>
       {d.terkunci && <div className="alert alert-secondary py-2 small"><i className="bi bi-lock me-1" aria-hidden="true"></i>Semester ini sudah ditutup; data hanya bisa dibaca.</div>}
       {Array.isArray(e.boleh_isi) && <div className="alert alert-info py-2 small">Ekskul ini dibina pelatih luar. Sebagai wali kelas, Anda mengisi presensi dan nilai untuk siswa kelas Anda.</div>}
