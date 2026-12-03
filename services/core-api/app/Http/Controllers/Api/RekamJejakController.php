@@ -52,9 +52,11 @@ class RekamJejakController extends Controller
         $jurnal = TransJurnal::where('id_siswa', $id)->get(['tanggal', 'val_S', 'val_T', 'val_N', 'val_K', 'val_M']);
         $karya = \App\Models\TransPortofolio::where('id_siswa', $id)->where('status', 'DISETUJUI')->whereIn('id_periode', $periode)
             ->selectRaw('id_periode, count(*) as n')->groupBy('id_periode')->pluck('n', 'id_periode');
+        // Ekskul bernilai tiap semester (nama + predikat) untuk buku induk
+        $ekskul = $periode->mapWithKeys(fn($p) => [$p => \App\Services\EkskulService::untukRapor($p, [$id])->map(fn($e) => ['nama' => $e['nama'], 'predikat' => $e['predikat'], 'keterangan' => $e['keterangan']])->values()]);
         $rentang = MasterPeriode::whereIn('id_periode', $periode)->get()->mapWithKeys(fn($p) => [$p->id_periode => $p->rentang()]);
 
-        $semester = $riwayat->map(function ($r) use ($nilai, $mapel, $presensi, $catatan, $kenaikan, $pembinaan, $p5, $karya, $jurnal, $rentang) {
+        $semester = $riwayat->map(function ($r) use ($nilai, $mapel, $presensi, $catatan, $kenaikan, $pembinaan, $p5, $karya, $jurnal, $rentang, $ekskul) {
             $perMapel = collect($nilai->get($r['id_periode'], []))->filter(fn($m) => $m['nilai'] !== null)->map(fn($m) => [
                 'id_mapel' => $m['id_mapel'], 'nama_mapel' => $m['nama'], 'kelompok' => $m['kelompok'],
                 'kkm' => $m['kkm'], 'rata' => $m['nilai'], 'jumlah' => $m['jumlah'], 'dari_arsip' => $m['arsip'] ?? false,
@@ -74,6 +76,7 @@ class RekamJejakController extends Controller
                 'pembinaan' => (int) ($pembinaan[$r['id_periode']] ?? 0),
                 'p5' => (int) ($p5[$r['id_periode']] ?? 0),
                 'portofolio' => (int) ($karya[$r['id_periode']] ?? 0),
+                'ekskul' => $ekskul->get($r['id_periode'], []),
                 'catatan_wali' => $catatan[$r['id_periode']] ?? null,
                 'kenaikan' => ($k = $kenaikan->get($r['id_periode'])) && $k->disahkan ? $k->only(['keputusan', 'ke_tingkat']) : null,
             ];

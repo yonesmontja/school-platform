@@ -71,7 +71,7 @@ export async function eksporErapor({ data, modeKalkulasi, bobot }) {
   const kelas = data.kelas?.nama_kelas || "-";
   const periode = `${data.periode?.tahun_ajaran || "-"} ${data.periode?.semester || ""}`.trim();
   const wb = XLSX.utils.book_new();
-  const dipakai = new Set(["petunjuk", "referensi tp", "kehadiran", "kokurikuler", "catatan wali"]);
+  const dipakai = new Set(["petunjuk", "referensi tp", "kehadiran", "kokurikuler", "ekstrakurikuler", "catatan wali"]);
   const referensi = [["Mata Pelajaran", "Kode", "Materi / Lingkup", "Tujuan Pembelajaran (TP)"]];
   const ringkasMapel = [];
 
@@ -127,6 +127,11 @@ export async function eksporErapor({ data, modeKalkulasi, bobot }) {
         ...(rapor[s.id_siswa]?.proyek || []).map((p) => (p.dimensi.some((d) => d.targets.some((t) => t.predikat)) ? potong(p.deskripsi) : ""))])]);
   }
 
+  // Ekstrakurikuler: satu baris per siswa × ekskul bernilai (format e-Rapor: nama ekskul, predikat, keterangan)
+  const barisEkskul = [];
+  siswa.forEach((s) => (rapor[s.id_siswa]?.ekskul || []).forEach((e) => barisEkskul.push([barisEkskul.length + 1, s.nisn || "", s.nama_siswa, e.nama, e.predikat, potong(e.keterangan || "")])));
+  if (barisEkskul.length) lembar("Ekstrakurikuler", [["No", "NISN", "Nama Siswa", "Ekstrakurikuler", "Predikat", "Keterangan"], ...barisEkskul]);
+
   lembar("Catatan Wali", [["No", "NISN", "Nama Siswa", "Catatan Wali Kelas"],
     ...siswa.map((s, i) => [i + 1, s.nisn || "", s.nama_siswa, rapor[s.id_siswa]?.catatanTersimpan ? rapor[s.id_siswa].catatan : ""])]);
 
@@ -145,7 +150,7 @@ export async function eksporErapor({ data, modeKalkulasi, bobot }) {
     ["3. Nilai Akhir → kolom nilai rapor. Kolom TP → ceklis TP di e-Rapor (T = tercapai, P = perlu pendampingan, kosong = belum dinilai)."],
     ["4. Capaian Kompetensi (Tercapai/Perlu Pendampingan) → kolom deskripsi; maks. 300 karakter, sudah dipangkas otomatis."],
     ["5. Simpan format e-Rapor sesuai petunjuk aplikasinya (umumnya Excel 97-2003 .xls), lalu Upload/Import Nilai."],
-    ["6. Lembar Kehadiran, Kokurikuler, dan Catatan Wali untuk menu wali kelas di e-Rapor."],
+    ["6. Lembar Kehadiran, Kokurikuler, Ekstrakurikuler, dan Catatan Wali untuk menu wali kelas di e-Rapor."],
     [],
     ["Keterangan"],
     ["• Nilai akhir = nilai rapor SAPrapor dengan mode kalkulasi yang sedang dipilih; nilai remedial mengikuti kebijakan sekolah."],

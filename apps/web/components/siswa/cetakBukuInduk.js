@@ -15,6 +15,8 @@ const SEMESTER_PER_LEMBAR = 6;
 
 const token = () => { try { return localStorage.getItem("token"); } catch { return null; } };
 
+const PREDIKAT_EKSKUL = { SB: "Sangat Baik", B: "Baik", C: "Cukup", K: "Kurang" };
+
 async function dataUrl(url) {
   if (!url) return null;
   try {
@@ -205,7 +207,7 @@ function tabelCatatan(semester) {
   return `<table class="catatan"><thead><tr><th style="width:22%">Semester · kelas</th><th style="width:22%">Ringkasan</th><th>Catatan wali kelas</th></tr></thead><tbody>
     ${semester.map((s) => `<tr>
       <td><b>${esc(s.tahun_ajaran)} · ${esc(s.semester)}</b><br>${esc(s.nama_kelas || s.id_kelas || "-")}<br><span class="strip">Wali kelas:</span> ${esc(s.wali_kelas || "-")}</td>
-      <td>Jurnal sikap: ${s.jurnal.jumlah} (${s.jurnal.positif} positif, ${s.jurnal.perlu_perhatian} perlu perhatian)<br>Pembinaan kehadiran: ${s.pembinaan}<br>Proyek P5: ${s.p5}${s.portofolio ? `<br>Karya portofolio: ${s.portofolio}` : ""}</td>
+      <td>Jurnal sikap: ${s.jurnal.jumlah} (${s.jurnal.positif} positif, ${s.jurnal.perlu_perhatian} perlu perhatian)<br>Pembinaan kehadiran: ${s.pembinaan}<br>Proyek P5: ${s.p5}${s.portofolio ? `<br>Karya portofolio: ${s.portofolio}` : ""}${(s.ekskul || []).length ? `<br>Ekstrakurikuler: ${s.ekskul.map((e) => `${esc(e.nama)} (${esc(PREDIKAT_EKSKUL[e.predikat] || e.predikat)})`).join(", ")}` : ""}</td>
       <td>${s.catatan_wali ? esc(s.catatan_wali) : `<span class="strip">Belum ada catatan.</span>`}</td>
     </tr>`).join("")}
   </tbody></table>`;

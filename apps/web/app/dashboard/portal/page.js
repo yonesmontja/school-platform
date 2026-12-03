@@ -21,6 +21,7 @@ import RaporBerjalan from "@/components/siswa/RaporBerjalan";
 import PantauanKenaikanPortal from "@/components/siswa/PantauanKenaikanPortal";
 import PortofolioSiswa from "@/components/siswa/Portofolio";
 import KaldikPortal from "@/components/kaldik/KaldikPortal";
+import EkskulPortal from "@/components/ekskul/EkskulPortal";
 import { unduhFoto } from "@/components/siswa/fotoSiswa";
 import { OPSI_TINDAK_LANJUT } from "@/components/nilai/ModalTindakLanjut";
 import { tingkatKktp, tingkatNilai } from "@/app/lib/kktp";
@@ -38,6 +39,7 @@ const TAB = [
   { id: "kalender", label: "Kalender", icon: "bi-calendar2-range" },
   { id: "presensi", label: "Kehadiran", icon: "bi-calendar-check" },
   { id: "jurnal", label: "Catatan Positif", icon: "bi-stars" },
+  { id: "ekskul", label: "Ekskul", icon: "bi-trophy" },
   { id: "rapor", label: "Rapor", icon: "bi-file-earmark-richtext" },
   { id: "portofolio", label: "Portofolio", icon: "bi-images" },
   { id: "pesan", label: "Pesan", icon: "bi-chat-dots" },
@@ -785,6 +787,8 @@ function PortalPage() {
           )}
 
           {tab === "kalender" && <KaldikPortal />}
+
+          {tab === "ekskul" && <EkskulPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
 
           {tab === "portofolio" && <PortofolioSiswa idSiswa={idSiswa} portal={!staf} idPengguna={user?.id ?? null} />}
 

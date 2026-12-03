@@ -69,6 +69,7 @@ const MENU_GROUPS = [
       { href: "/dashboard/diagnostik", label: "Asesmen Diagnostik", icon: "bi-clipboard2-pulse" },
       { href: "/dashboard/penilaian-karya", label: "Penilaian Karya (AI)", icon: "bi-camera", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/p5", label: "Proyek (P5)", icon: "bi-stars" },
+      { href: "/dashboard/ekskul", label: "Ekstrakurikuler", icon: "bi-trophy", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/portofolio", label: "Portofolio Siswa", icon: "bi-images", syarat: (u) => ["admin", "kepsek"].includes(u?.role) || (u?.role === "guru" && (u?.kelas_binaan || []).length > 0) },
     ],
   },

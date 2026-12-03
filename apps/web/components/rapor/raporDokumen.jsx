@@ -42,6 +42,7 @@ export const AI_MODES = [
   { value: "LOKAL", label: "Tanpa AI (Lokal)" },
 ];
 export const PREDIKAT = ["BB", "MB", "BSH", "SB"];
+export const PREDIKAT_EKSKUL = { SB: "Sangat Baik", B: "Baik", C: "Cukup", K: "Kurang" };
 export const CATATAN_DEFAULT = "Peserta didik menunjukkan perkembangan sikap dan karakter yang stabil.";
 export const CATATAN_P5_DEFAULT = "Peserta didik mengikuti proses kegiatan dengan antusias.";
 
@@ -298,6 +299,8 @@ export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
     catatan: catatanWali?.catatan_final || (narasiPisah.length ? narasiPisah.join(" | ") : CATATAN_DEFAULT),
     catatanTersimpan: !!catatanWali,
     presensi,
+    // Ekskul bernilai (C. Ekstrakurikuler); tidak ada di data lama → bagian tidak ditampilkan dan huruf bagian tetap
+    ...(Array.isArray(data.ekskul) ? { ekskul: data.ekskul.filter((e) => e.id_siswa === idSiswa).map((e) => ({ nama: e.nama, jenis: e.jenis, predikat: PREDIKAT_EKSKUL[e.predikat] || e.predikat, keterangan: e.keterangan || "" })) } : {}),
     proyek,
     // Keputusan kenaikan kelas yang sudah disahkan kepala sekolah (hanya semester Genap)
     kenaikan: (data.kenaikan || []).find((k) => k.id_siswa === idSiswa) || null,
@@ -368,6 +371,7 @@ export function susunPesanWA(r) {
     + `👦 Nama Siswa: *${s.nama_siswa}*\n🏫 Kelas: *${namaKelas}*\n📅 Periode: ${periodeStr}\n\n`
     + `*📚 CAPAIAN NILAI AKADEMIK:*\n${barisMapel}\n📈 *Rata-Rata Umum: ${r.rataUmum}*\n\n`
     + `*🎯 PROFIL DIMENSI STNKM (RATA-RATA):*\n• Skill (S): ${p.S} | Teori (T): ${p.T} | Nalar (N): ${p.N}\n• Karakter (K): ${p.K} | Minat (M): ${p.M}\n\n`
+    + (r.ekskul?.length ? `*🏅 EKSTRAKURIKULER:*\n${r.ekskul.map((e) => `• ${e.nama}: *${e.predikat}*`).join("\n")}\n\n` : "")
     + `*🗓️ REKAP KEHADIRAN:*\n🤒 Sakit: ${pr.sakit} hr | 📝 Izin: ${pr.izin} hr | ❌ Alpa: ${pr.alpa} hr\n\n`
     + `*💬 CATATAN EVALUASI WALI KELAS:*\n_"${r.catatan}"_\n\n`
     + `Terima kasih atas kerja sama dan dukungan Bapak/Ibu dalam mendampingi pendidikan ananda bersama kami.\n\n`
@@ -584,7 +588,20 @@ export const Akademik = ({ r, tanggal, pecah }) => (
     <>
       <div className="rp-title">B. CATATAN EVALUASI WALI KELAS</div>
       <div className="rp-box">{r.catatan}</div>
-      <div className="rp-title">C. KETIDAKHADIRAN</div>
+      {Array.isArray(r.ekskul) && (
+        <>
+          <div className="rp-title">C. EKSTRAKURIKULER</div>
+          <table className="rp-table" data-rapor-ekskul><thead><tr><th width="6%">No</th><th width="28%">Kegiatan Ekstrakurikuler</th><th width="16%">Predikat</th><th>Keterangan</th></tr></thead>
+            <tbody>
+              {r.ekskul.length === 0 && <tr><td className="rp-c">-</td><td>-</td><td className="rp-c">-</td><td>-</td></tr>}
+              {r.ekskul.map((e, i) => (
+                <tr key={`${e.nama}-${i}`}><td className="rp-c">{i + 1}</td><td><strong>{e.nama}</strong></td><td className="rp-c">{e.predikat}</td><td style={{ fontSize: 11, lineHeight: 1.4 }}>{e.keterangan || "-"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      <div className="rp-title">{Array.isArray(r.ekskul) ? "D" : "C"}. KETIDAKHADIRAN</div>
       <table className="rp-table" style={{ width: "45%" }}><tbody>
         <tr><td width="65%">Sakit</td><td className="rp-c">{r.presensi.sakit} hari</td></tr>
         <tr><td>Izin</td><td className="rp-c">{r.presensi.izin} hari</td></tr>
@@ -592,7 +609,7 @@ export const Akademik = ({ r, tanggal, pecah }) => (
       </tbody></table>
       {r.isGenap && (
         <>
-          <div className="rp-title">D. KEPUTUSAN</div>
+          <div className="rp-title">{Array.isArray(r.ekskul) ? "E" : "D"}. KEPUTUSAN</div>
           <div className="rp-box">
             Berdasarkan pencapaian seluruh kompetensi, peserta didik ditetapkan:{" "}
             <strong>{teksKenaikan(r) || "........................................"}</strong>

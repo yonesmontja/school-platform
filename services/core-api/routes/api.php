@@ -368,6 +368,19 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/rapor/cetak', [\App\Http\Controllers\Api\RaporCetakController::class, 'catat'])->middleware('throttle:60,1');
         Route::get('/pekan', [PortalController::class, 'pekan']);
         Route::get('/pantauan-kenaikan', [\App\Http\Controllers\Api\PantauanKenaikanController::class, 'portal']);
+        Route::get('/ekskul', [\App\Http\Controllers\Api\EkskulController::class, 'portal']);
+    });
+    // Ekstrakurikuler: semua staf melihat; pengelolaan & pengisian dicek di EkskulService (pembina, wali kelas untuk pelatih luar)
+    Route::middleware('role:admin,kepsek,guru')->prefix('ekskul')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\EkskulController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Api\EkskulController::class, 'store']);
+        Route::get('/{id}', [\App\Http\Controllers\Api\EkskulController::class, 'show'])->whereNumber('id');
+        Route::put('/{id}', [\App\Http\Controllers\Api\EkskulController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\Api\EkskulController::class, 'destroy'])->whereNumber('id');
+        Route::put('/{id}/anggota', [\App\Http\Controllers\Api\EkskulController::class, 'simpanAnggota'])->whereNumber('id');
+        Route::post('/{id}/pertemuan', [\App\Http\Controllers\Api\EkskulController::class, 'simpanPertemuan'])->whereNumber('id');
+        Route::delete('/pertemuan/{idPertemuan}', [\App\Http\Controllers\Api\EkskulController::class, 'hapusPertemuan'])->whereNumber('idPertemuan');
+        Route::put('/{id}/nilai', [\App\Http\Controllers\Api\EkskulController::class, 'simpanNilai'])->whereNumber('id');
     });
     // Pesan wali kelas - orang tua/siswa (akses per utas dicek di PesanService)
     Route::middleware('role:siswa,ortu,admin,kepsek,guru')->prefix('pesan')->group(function () {

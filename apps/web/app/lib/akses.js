@@ -76,6 +76,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/tutup-semester", peran: ["admin"] },
   { awalan: "/dashboard/gladi-semester", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/penilaian-karya", peran: ["admin", "kepsek", "guru"] },
+  // Ekstrakurikuler: semua staf melihat; pengisian dicek di server (pembina, wali kelas untuk pelatih luar)
+  { awalan: "/dashboard/ekskul", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/pemetaan-rombel", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/kenaikan", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/pantauan-kenaikan", peran: ["admin", "kepsek", "guru"] },

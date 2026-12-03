@@ -48,6 +48,8 @@ class RaporTerbit
 
         // Lembar verifikasi mapel gabungan ikut membentuk isi rapor (hanya disertakan bila sudah ada, agar sidik lama tetap sama)
         $gabungan = MapelGabungan::sidik();
+        // Nilai ekskul ikut sidik hanya bila siswa punya (rapor yang terbit sebelum ada ekskul tetap sama)
+        $ekskul = \App\Services\EkskulService::sidik($idPeriode, $idSiswa);
         $hasil = [];
         foreach ($idSiswa as $id) {
             $efektif = collect($nilai->get($id, []))->pluck('id_nilai')->flip();
@@ -60,7 +62,7 @@ class RaporTerbit
                 'p5' => collect($p5->get($id, []))->map(fn($r) => [$r->id_proyek, $r->id_target, $r->predikat])->values(),
                 'j' => collect($jurnal->get($id, []))->map(fn($r) => [$r->id_jurnal, $r->mode_dampak, (bool) $r->sensitif, $r->sensitif ? null : $r->narasi_kejadian,
                     (float) $r->val_S, (float) $r->val_T, (float) $r->val_N, (float) $r->val_K, (float) $r->val_M])->values(),
-            ] + ($gabungan ? ['g' => $gabungan] : [])));
+            ] + ($gabungan ? ['g' => $gabungan] : []) + (!empty($ekskul[$id]) ? ['e' => $ekskul[$id]] : [])));
         }
         return $hasil;
     }
