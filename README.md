@@ -97,6 +97,8 @@ school-platform/
 - **Pantauan Kenaikan** — menu Laporan → Pantauan Kenaikan (pengelola & wali kelas): aturan usulan kenaikan dihitung terus sepanjang tahun ajaran dari nilai yang sudah masuk, dengan tingkat risiko (Tinggi, Waspada, Pantau, Aman), perkiraan nilai target yang dibutuhkan, dan catatan tindak lanjut wali kelas. Orang tua/siswa melihat ringkasannya di Portal, peringatan dini semester Genap ikut memakainya, dan notifikasi dikirim ke pihak terkait
 - **Rekam jejak (buku induk)** — halaman `/dashboard/rekam-jejak?siswa=` berisi biodata dan satu kartu per semester (rombel & wali saat itu, rata-rata per mapel, kehadiran, jurnal, pembinaan, P5, catatan wali, keputusan kenaikan), rincian nilai harian dan jurnal per semester (narasi sensitif disembunyikan), tautan ke rapor, dan cetak buku induk sebagai dokumen A4 tersendiri (kop, lembar identitas A–E dengan pas foto dan ruang tanda tangan kepala sekolah, lajur hasil belajar mapel × semester beserta kehadiran dan keputusan kenaikan, catatan tiap semester, grafik lintasan, lampiran karya unggulan); dibuka dari Master Siswa dan portal
 - **E-portofolio siswa** — halaman `/dashboard/portofolio` (wali kelas, kepsek, admin) dan tab Portofolio di Portal: foto/video karya (foto maks. 10MB, video maks. 45MB), projek P5, prestasi, dan kegiatan per semester. Wali kelas/pengelola bisa mengunggah satu berkas untuk beberapa siswa sekaligus (karya kelompok) dan langsung disetujui; unggahan siswa/orang tua dari portal menunggu tinjauan wali kelas (setujui/tolak). Berkas disimpan privat dan ditampilkan lewat tautan bertanda tangan; karya unggulan ikut tercetak di buku induk dan jumlah karya muncul di kartu semester Rekam jejak
+- **Tugas & PR online** — Asesmen → Tugas & PR (`/dashboard/tugas`, guru pengampu mapel, wali kelas, kepsek, admin). Tugas dibuat per kelas + mapel dengan petunjuk, lampiran privat (maks. 5 berkas JPG/PNG/WebP/PDF, 10MB per berkas), dan tenggat. Siswa/orang tua mengumpulkan foto/PDF + jawaban teks dari Portal; kiriman setelah tenggat ditandai terlambat. Guru dapat mengumpulkan atas nama siswa di kelas, memberi nilai + komentar atau mengembalikan kiriman untuk diperbaiki, lalu mengirim nilai ke Input Nilai
+- **Ekstrakurikuler** — halaman `/dashboard/ekskul` (semua staf melihat; pengisian oleh pembina guru, atau wali kelas untuk ekskul berpelatih luar). Ekskul *wajib* beranggotakan seluruh siswa tingkat sasaran (dihitung otomatis), ekskul *pilihan* menyimpan anggota per semester. Mencakup pertemuan + presensi H/S/I/A, predikat + keterangan yang tampil di rapor bagian C, tab di Portal, buku induk, dan ekspor e-Rapor. Kartu *Hari Ini* untuk pembina, daftar *Perlu Tindakan* (pertemuan & nilai menjelang rapor), pilihan salin anggota saat Tutup Semester (juga diperiksa di gladi), serta rekap PDF/Excel
 - **Analitik Lintas Semester** — halaman `/dashboard/analitik` (pengelola & guru, guru dibatasi mapel yang diampu): TP yang lemah di beberapa angkatan, kesenjangan antarkelas, siswa dengan nilai menurun, dan saran pembelajaran ulang dari AI (provider dan API key diatur di halaman Pengaturan, tersimpan terenkripsi); rekam jejak siswa juga menampilkan grafik lintasan nilai
 - **Pengaturan rapor per semester & arsip rapor final** — tanggal rapor, kalkulasi akademik (+ bobot STNKM), dan tampilan kokurikuler (termasuk "tidak dipakai") ditetapkan kepala sekolah/admin per semester (`pengaturan_rapor`); wali kelas dan peran lain hanya mengikuti. Perubahan wajib beralasan dan tercatat; pengaturan tertutup setelah semester dikunci atau lewat akhir bulan terakhir semester; semester baru memakai draf dari semester sebelumnya. Rapor resmi wajib memakai pengaturan semester; perubahan pengaturan menandai rapor terbit berubah dan rapor berubah tidak bisa disahkan sebelum diterbitkan ulang. Setiap rapor terbit menyimpan arsip isinya (`trans_rapor_terbit.arsip`); semester yang sudah tetap ditampilkan dari arsip di Pusat Rapor, Leger, dan Portal. Rekam jejak/buku induk, usulan & pantauan kenaikan, dan peringatan dini memakai nilai rapor yang sama (`NilaiRapor`, padanan server `hitungRapor`)
 - **Rapor digital terverifikasi** — wali kelas menerbitkan rapor resmi satu kelas (cuplikan nilai + kode QR), kepala sekolah mengesahkan dengan tanda tangan elektronik, orang tua menyatakan sudah menerima di Portal setelah rapor disahkan (kepala sekolah/admin dapat membatalkan tanda terima dengan alasan), dan siapa pun bisa memeriksa keaslian rapor dari QR di halaman publik `/verifikasi/rapor/{kode}`: kop digital sekolah, status bertingkat (hijau "sah dan berlaku" hanya setelah kepala sekolah mengesahkan; menunggu pengesahan, diganti, atau nilai berubah), daftar pengesahan elektronik dengan jam WIT, waktu pemeriksaan, dan nilai yang baru tampil setelah dua huruf awal nama siswa diketik. Rapor di Portal (profil siswa) memakai tanda "Disahkan secara elektronik" bertanggal dan berkode, bukan gambar tanda tangan kepala sekolah
@@ -453,6 +455,8 @@ Base URL: `/api` di domain web (proxy ke core-api), atau `http://localhost:8000/
 | PUT/DELETE | `/portofolio/{id}` | Ubah / hapus karya | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
 | POST | `/portofolio/{id}/tinjau` | Setujui/tolak karya unggahan siswa/orang tua | admin, kepsek, guru (wali kelas) | ✔ |
 | GET | `/portofolio/{id}/berkas` | Berkas karya lewat tautan bertanda tangan (throttle 600/menit) | – | – |
+| GET | `/tugas/{id}/lampiran/{n}/berkas` | Lampiran tugas lewat tautan bertanda tangan (throttle 600/menit) | – | – |
+| GET | `/tugas-kiriman/{id}/berkas/{n}` | Berkas kiriman tugas lewat tautan bertanda tangan (throttle 600/menit) | – | – |
 | GET | `/panduan/kerja` | Peta kerja guru: progres alur kerja semester (admin/kepsek memilih guru) | semua peran | ✔ |
 | POST | `/perangkat-ajar/tema/{id}/pola-ai` | Rekomendasi AI untuk hari kosong pola mingguan Peta Tema | staf | ✔ |
 | POST | `/perangkat-ajar/tema/{id}/slot` | Atur slot pola jadwal Peta Tema | staf | ✔ |
@@ -500,6 +504,9 @@ Base URL: `/api` di domain web (proxy ke core-api), atau `http://localhost:8000/
 | GET | `/portal/pekan` | Rapor berjalan pekanan (`minggu` 0 s.d. −26) + teks ringkas; staf mendapat tautan WhatsApp | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
 | POST | `/portal/rapor/terima` | Orang tua/siswa menyatakan sudah menerima rapor terbit | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
 | GET | `/portal/pantauan-kenaikan` | Ringkasan pantauan kenaikan anak (portal) | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
+| GET | `/portal/ekskul` | Ekstrakurikuler anak: keanggotaan, presensi, predikat | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
+| GET | `/portal/tugas` | Daftar tugas anak beserta status kiriman | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
+| POST | `/portal/tugas/{id}/kirim` | Kumpulkan tugas: foto/PDF + jawaban (throttle 40/menit) | siswa, ortu, admin, kepsek, guru (wali kelas) | ✔ |
 | GET/POST | `/notebook`, `/notebook/catatan` | Notebook riset beberapa dokumen (pribadi per akun): daftar & buat; semua catatan sebagai bahan *Jadikan…* | staf | ✔ |
 | GET/PUT/DELETE | `/notebook/{id}` | Detail, ubah, hapus notebook | staf | ✔ |
 | POST | `/notebook/{id}/tanya` | Tanya-jawab lintas dokumen notebook (throttle 20/menit) | staf | ✔ |
@@ -595,6 +602,15 @@ Base URL: `/api` di domain web (proxy ke core-api), atau `http://localhost:8000/
 | POST | `/penilaian-karya/{id}/siswa/{idSiswa}/baca` | Usulan AI dari foto: level per kriteria, alasan, transkrip, umpan balik | guru pengampu, kepsek, admin | ✔ |
 | PUT | `/penilaian-karya/{id}/siswa/{idSiswa}` | Simpan level & umpan balik; `setujui` menghitung nilai & poin STNKM | guru pengampu, kepsek, admin | ✔ |
 | POST | `/penilaian-karya/{id}/kirim` · `/{id}/siswa/{idSiswa}/portofolio` | Kirim nilai disetujui ke Input Nilai (STNKM manual) · simpan karya ke e-portofolio | guru pengampu, kepsek, admin | ✔ |
+| GET/POST | `/tugas` | Daftar tugas yang boleh dikelola / buat tugas (kelas + mapel, tenggat, petunjuk) | guru pengampu/wali kelas, kepsek, admin | ✔ |
+| GET/PUT/DELETE | `/tugas/{id}` | Rincian dengan kiriman siswa / ubah / hapus tugas | guru pengampu/wali kelas, kepsek, admin | ✔ |
+| POST/DELETE | `/tugas/{id}/lampiran` · `/{id}/lampiran/{n}` | Unggah (throttle 60/menit) / hapus lampiran tugas | guru pengampu/wali kelas, kepsek, admin | ✔ |
+| POST/DELETE/PUT | `/tugas/{id}/siswa/{idSiswa}/kelas` · `/{id}/siswa/{idSiswa}` | Tandai dikumpulkan di kelas (throttle 120/menit) · hapus kiriman · beri nilai + komentar atau kembalikan | guru pengampu/wali kelas, kepsek, admin | ✔ |
+| POST | `/tugas/{id}/kirim` | Kirim nilai tugas ke Input Nilai | guru pengampu/wali kelas, kepsek, admin | ✔ |
+| GET/POST | `/ekskul` | Daftar ekstrakurikuler / buat ekskul (wajib/pilihan, pembina guru atau pelatih luar) | admin, kepsek, guru | ✔ |
+| GET/PUT/DELETE | `/ekskul/{id}` | Rincian (anggota, pertemuan, nilai) / ubah / hapus ekskul | admin, kepsek, guru (hak isi dicek per ekskul) | ✔ |
+| PUT | `/ekskul/{id}/anggota` · `/{id}/nilai` | Simpan anggota ekskul pilihan · simpan predikat + keterangan rapor | pembina, wali kelas (pelatih luar), admin | ✔ |
+| POST/DELETE | `/ekskul/{id}/pertemuan` · `/ekskul/pertemuan/{idPertemuan}` | Simpan pertemuan + presensi H/S/I/A / hapus pertemuan | pembina, wali kelas (pelatih luar), admin | ✔ |
 | POST | `/paket-soal/{id}/jawaban/{idSiswa}/nilai-ai` | Usulan skor uraian dari AI sesuai rubrik (jawaban online/foto; tidak disimpan) | staf | ✔ |
 | POST | `/paket-soal/{id}/kirim-nilai` | Kirim nilai per materi/TP ke Input Nilai | staf | ✔ |
 | GET | `/paket-soal/{id}/analisis` | Analisis butir, capaian per TP, profil STNKM | staf | ✔ |
@@ -717,6 +733,8 @@ Endpoint bertanda ✔ memerlukan header `Authorization: Bearer <token>`. Kolom P
 | `/dashboard/jurnal`       | Jurnal (anekdotal & observasi) |
 | `/dashboard/presensi`     | Presensi (harian & per mapel, pembinaan kehadiran, riwayat & rekap per hari) |
 | `/dashboard/p5`           | Proyek (kegiatan kokurikuler) |
+| `/dashboard/tugas`        | Tugas & PR online: buat tugas, lampiran, kiriman siswa, penilaian, kirim ke Input Nilai |
+| `/dashboard/ekskul`       | Ekstrakurikuler: daftar, anggota, pertemuan & presensi, predikat rapor, rekap PDF/Excel |
 | `/dashboard/import-excel` | Import Excel         |
 | `/dashboard/laporan-stnkm`| STNKM (laporan)      |
 | `/dashboard/laporan-stnkm/siswa` | Rincian STNKM siswa (tab Hari & Entri) |
@@ -772,6 +790,8 @@ docker compose exec core-api php artisan test --filter RemedialTest
 | [KenaikanTest](services/core-api/tests/Feature/KenaikanTest.php) | Usulan kenaikan, pengesahan, rapor Genap, penerapan saat tahun ajaran baru, pemetaan rombel |
 | [RekamJejakTest](services/core-api/tests/Feature/RekamJejakTest.php) | Rekam jejak lintas semester, rincian nilai & jurnal, akses |
 | [PortofolioTest](services/core-api/tests/Feature/PortofolioTest.php) | E-portofolio: unggah, karya kelompok, tinjauan wali kelas, akses siswa/ortu, berkas privat |
+| [TugasTest](services/core-api/tests/Feature/TugasTest.php) | Tugas & PR online: akses guru/wali kelas, kiriman portal, terlambat, penilaian, kirim ke Input Nilai, berkas privat |
+| [EkskulTest](services/core-api/tests/Feature/EkskulTest.php) | Ekstrakurikuler: anggota wajib/pilihan, pertemuan & presensi, predikat di rapor, hak akses pembina, tutup semester |
 | [NilaiBentrokOfflineTest](services/core-api/tests/Feature/NilaiBentrokOfflineTest.php) | Kiriman nilai offline yang bentrok ditolak 409, timpa dengan `paksa` |
 | [GladiTutupSemesterTest](services/core-api/tests/Feature/GladiTutupSemesterTest.php) | Gladi Tutup Semester menolak database yang namanya tidak berakhiran `_gladi` |
 | [NilaiPindahLembarTest](services/core-api/tests/Feature/NilaiPindahLembarTest.php) | Pindahkan lembar nilai: pratinjau, poin dihitung ulang, remedial & rencana ikut, bentrok 409 lalu timpa, validasi materi/jenis |
