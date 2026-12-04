@@ -16,8 +16,9 @@ const bukaChat = (nomor, teks) => window.open(nomor ? `https://wa.me/${nomor}?te
  * - jenis: "RENCANA" | "HASIL"
  * - idRencana: daftar id_rencana
  * - catatan: teks tambahan di atas daftar (opsional)
+ * Dipakai ulang untuk sumber lain (mis. Tugas & PR): url + body + info ({judul, ikon}); tiap pesan memakai kunci `kunci`.
  */
-export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup }) {
+export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup, url, body, info: infoLain }) {
   const [pesan, setPesan] = useState(null);
   const [api, setApi] = useState(null); // hasil kirim otomatis
   const [galat, setGalat] = useState("");
@@ -37,7 +38,7 @@ export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup }) {
       return { ok: res.ok, data };
     };
     (async () => {
-      const res = await post(`${API_URL}/remedial/notifikasi`, { jenis, id_rencana: idRencana });
+      const res = await post(url ? `${API_URL}${url}` : `${API_URL}/remedial/notifikasi`, body || { jenis, id_rencana: idRencana });
       if (batal) return;
       if (!res.ok) return setGalat(res.data.message || "Pesan WhatsApp gagal disusun.");
       setPesan(res.data.data);
@@ -48,7 +49,7 @@ export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup }) {
       }
     })().catch(() => !batal && setGalat("Tidak dapat terhubung ke server."));
     return () => { batal = true; };
-  }, [jenis, idRencana]);
+  }, [jenis, idRencana, url, JSON.stringify(body || null)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const salin = async (teks) => {
     try {
@@ -57,7 +58,8 @@ export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup }) {
     } catch (e) { Swal.fire("Gagal menyalin", "Browser menolak akses clipboard.", "error"); }
   };
 
-  const info = JUDUL[jenis];
+  const info = infoLain || JUDUL[jenis];
+  const kunci = (p) => p.id_rencana ?? p.kunci;
   const tanpaNomor = pesan?.filter((p) => !p.nomor).length || 0;
 
   return (
@@ -88,7 +90,7 @@ export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup }) {
                   )}
                   <div className="list-group">
                     {pesan.map((p) => (
-                      <div key={p.id_rencana} className="list-group-item py-2">
+                      <div key={kunci(p)} className="list-group-item py-2" data-pesan-wa={p.nama_siswa}>
                         <div className="d-flex justify-content-between align-items-center gap-2">
                           <div className="text-truncate">
                             <strong className="small">{p.nama_siswa}</strong>{" "}
@@ -96,9 +98,9 @@ export default function PanelWaOrtu({ jenis, idRencana, catatan, onTutup }) {
                           </div>
                           <div className="btn-group btn-group-sm flex-shrink-0">
                             <button type="button" className="btn btn-outline-secondary" title="Salin pesan" onClick={() => salin(p.message)}><i className="bi bi-clipboard"></i></button>
-                            <button type="button" className={`btn ${terkirim[p.id_rencana] ? "btn-outline-success" : "btn-success"} text-nowrap`}
-                              onClick={() => { bukaChat(p.nomor, p.message); setTerkirim((t) => ({ ...t, [p.id_rencana]: true })); }}>
-                              <i className={`bi ${terkirim[p.id_rencana] ? "bi-check2" : "bi-whatsapp"} me-1`}></i>Chat
+                            <button type="button" className={`btn ${terkirim[kunci(p)] ? "btn-outline-success" : "btn-success"} text-nowrap`}
+                              onClick={() => { bukaChat(p.nomor, p.message); setTerkirim((t) => ({ ...t, [kunci(p)]: true })); }}>
+                              <i className={`bi ${terkirim[kunci(p)] ? "bi-check2" : "bi-whatsapp"} me-1`}></i>Chat
                             </button>
                           </div>
                         </div>

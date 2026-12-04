@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\MasterPeriode;
+use App\Models\RubrikStnkm;
 use App\Models\TransNilai;
 use App\Models\TugasKiriman;
+use App\Services\SoalAIService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -123,5 +125,85 @@ class TugasTest extends TestCase
         $this->buatSekolah();
         Sanctum::actingAs($this->sekolah->guruB); // wali 4B, bukan pengampu MPL-A
         $this->postJson('/api/tugas', ['judul' => 'PR', 'id_kelas' => 'KLS-B', 'id_mapel' => 'MPL-A', 'tanggal_beri' => '2030-03-02', 'tenggat' => '2030-03-04 07:00'])->assertCreated();
+    }
+
+    public function test_tahap_b_kalender_rekap_ai_wa_dan_pengingat(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow(Carbon::parse('2030-03-04 00:00', 'UTC')); // Senin 4 Mar 2030 09.00 WIT
+        $this->buatSekolah();
+        $s = $this->sekolah;
+        $lv = fn($n) => collect([1, 2, 3, 4])->map(fn($x) => ['skor' => $x, 'deskriptor' => "{$n} level {$x}"])->all();
+        $rubrik = RubrikStnkm::create(['judul' => 'Rubrik pecahan', 'id_mapel' => 'MPL-A', 'jenis_karya' => 'TULISAN', 'sumber' => 'MANUAL', 'kriteria' => RubrikStnkm::rapikan([
+            ['kode' => 'U-S', 'kelompok' => 'UMUM', 'dimensi' => 'S', 'nama' => 'Keterampilan', 'level' => $lv('S')],
+            ['kode' => 'P1', 'kelompok' => 'SPESIFIK', 'dimensi' => 'T', 'nama' => 'Konsep pecahan', 'level' => $lv('T')],
+        ])]);
+        $this->mock(SoalAIService::class, function ($m) {
+            $m->shouldReceive('nilaiKarya')->once()->withArgs(fn($r, $tugas, $berkas, $mode) => !str_contains(json_encode($tugas), 'Siswa') && count($berkas) === 1 && $mode === 'GEMINI')
+                ->andReturn(['kriteria' => [['kode' => 'U-S', 'level' => 4, 'alasan' => 'rapi'], ['kode' => 'P1', 'level' => 2, 'alasan' => 'belum tepat'], ['kode' => 'ZZ', 'level' => 1]],
+                    'umpan_balik' => 'Bagus, cek lagi pembandingnya.', 'transkrip' => '1/2 < 1/3']);
+        });
+
+        Sanctum::actingAs($s->guruA);
+        $dasar = ['id_kelas' => 'KLS-A', 'id_mapel' => 'MPL-A', 'tanggal_beri' => '2030-03-04'];
+        $t1 = $this->postJson('/api/tugas', ['judul' => 'PR pecahan', 'tenggat' => '2030-03-04 15:00'] + $dasar)->assertCreated()->json('data.id');
+        $t2 = $this->postJson('/api/tugas', ['judul' => 'Latihan desimal', 'tenggat' => '2030-03-06 07:00'] + $dasar)->assertCreated()->json('data.id');
+
+        // Kalender beban: rentang sehari / seminggu, kelas yang boleh dilihat
+        $this->getJson('/api/tugas/beban?dari=2030-03-04&sampai=2030-03-04&id_kelas=KLS-A')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tenggat_lokal', '2030-03-04 15:00')->assertJsonPath('data.0.boleh', true);
+        $this->getJson('/api/tugas/beban?dari=2030-03-02&sampai=2030-03-08')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/tugas/beban?dari=2030-03-08&sampai=2030-03-02')->assertStatus(422);
+
+        // Siswa mengumpulkan t1 dengan foto
+        Sanctum::actingAs($s->siswa);
+        $this->post("/api/portal/tugas/{$t1}/kirim", ['id_siswa' => 'SIS-1', 'jawaban' => '1/2 < 1/3', 'berkas' => [$this->png()]], ['Accept' => 'application/json'])->assertOk();
+        // Portal: pengingat tugas t2 (tenggat 2 hari lagi, belum dikumpulkan)
+        $notif = collect($this->getJson('/api/notifikasi')->assertOk()->json('data'));
+        $this->assertTrue($notif->contains(fn($n) => $n['jenis'] === 'portal-tugas' && str_contains($n['judul'], 'Latihan desimal')));
+        $this->assertFalse($notif->contains(fn($n) => $n['jenis'] === 'portal-tugas' && str_contains($n['judul'], 'PR pecahan')));
+
+        // Guru: Hari Ini dan Perlu Tindakan
+        Sanctum::actingAs($s->guruA);
+        $hari = collect($this->getJson('/api/hari-ini')->assertOk()->json('tugas'));
+        $this->assertSame('hari ini 15.00', $hari->firstWhere('id', $t1)['tenggat_teks']);
+        $this->assertSame(1, $hari->firstWhere('id', $t1)['perlu_periksa']);
+        $this->assertTrue(collect($this->getJson('/api/notifikasi')->json('data'))->contains(fn($n) => $n['jenis'] === 'tugas-periksa' && $n['jumlah'] === 1));
+
+        // Usulan AI: tanpa nama siswa, kode asing diabaikan, rubrik diingat di tugas
+        $this->postJson("/api/tugas/{$t1}/siswa/SIS-1/ai", ['id_rubrik' => $rubrik->id, 'ai_mode' => 'QWEN'])->assertStatus(422);
+        $this->postJson("/api/tugas/{$t1}/siswa/SIS-2/ai", ['id_rubrik' => $rubrik->id, 'ai_mode' => 'GEMINI'])->assertNotFound();
+        $this->postJson("/api/tugas/{$t1}/siswa/SIS-1/ai", ['id_rubrik' => $rubrik->id, 'ai_mode' => 'GEMINI'])->assertOk()
+            ->assertJsonPath('data.skor.U-S', 4)->assertJsonPath('data.skor.P1', 2)->assertJsonPath('data.nilai', 75)
+            ->assertJsonPath('data.umpan_balik', 'Bagus, cek lagi pembandingnya.');
+        $this->assertEquals($rubrik->id, $this->getJson("/api/tugas/{$t1}")->json('data.id_rubrik'));
+        Sanctum::actingAs($s->guruB);
+        $this->postJson("/api/tugas/{$t1}/siswa/SIS-1/ai", ['id_rubrik' => $rubrik->id, 'ai_mode' => 'GEMINI'])->assertForbidden();
+
+        // Nilai, lalu pesan WA: DINILAI hanya yang sudah dinilai, BELUM hanya yang belum/dikembalikan
+        Sanctum::actingAs($s->guruA);
+        $this->putJson("/api/tugas/{$t1}/siswa/SIS-1", ['aksi' => 'NILAI', 'nilai' => 75, 'komentar' => 'Cek pembandingnya.'])->assertOk();
+        $wa = $this->postJson("/api/tugas/{$t1}/notifikasi", ['jenis' => 'DINILAI', 'id_siswa' => ['SIS-1', 'SIS-2']])->assertOk()->assertJsonCount(1, 'data')->json('data.0');
+        $this->assertSame('SIS-1', $wa['id_siswa']);
+        $this->assertStringContainsString('Nilai: *75*', $wa['message']);
+        $belum = $this->postJson("/api/tugas/{$t1}/notifikasi", ['jenis' => 'BELUM', 'id_siswa' => ['SIS-1', 'SIS-2']])->assertOk()->json('data');
+        $this->assertSame(['SIS-2'], array_column($belum, 'id_siswa'));
+        $this->assertStringContainsString('belum mengumpulkan', $belum[0]['message']);
+        $this->postJson("/api/tugas/{$t1}/notifikasi", ['jenis' => 'LAIN', 'id_siswa' => ['SIS-1']])->assertStatus(422);
+
+        // Portal: kabar nilai
+        Sanctum::actingAs($s->siswa);
+        $this->assertTrue(collect($this->getJson('/api/notifikasi')->json('data'))->contains(fn($n) => $n['jenis'] === 'portal-tugas-nilai'));
+
+        // Rekap kelas: siswa × tugas; guru B (bukan pengampu, bukan wali 4A) tidak melihat tugas guru A
+        Sanctum::actingAs($s->guruA);
+        $r = $this->getJson('/api/tugas/rekap?id_kelas=KLS-A')->assertOk()->assertJsonCount(2, 'tugas')->assertJsonCount(3, 'siswa')->json();
+        $sis1 = collect($r['siswa'])->firstWhere('id_siswa', 'SIS-1');
+        $this->assertSame('DINILAI', $sis1['sel'][(string) $t1]['status']);
+        $this->assertEquals(75, $sis1['sel'][(string) $t1]['nilai']);
+        $this->assertArrayNotHasKey((string) $t2, $sis1['sel']);
+        Sanctum::actingAs($s->guruB);
+        $this->getJson('/api/tugas/rekap?id_kelas=KLS-A')->assertOk()->assertJsonCount(0, 'tugas'); // hanya tugas yang dikelolanya
+        Carbon::setTestNow();
     }
 }

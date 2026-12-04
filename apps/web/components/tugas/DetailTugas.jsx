@@ -6,6 +6,64 @@ import { STATUS_TUGAS, panggilTugas, tanggalNilaiBawaan, teksTenggat, teksWaktu,
 import Pengisi from "@/components/dashboard/Pengisi";
 import BerkasTugas from "@/components/tugas/BerkasTugas";
 import FormTugas from "@/components/tugas/FormTugas";
+import PanelWaOrtu from "@/components/nilai/PanelWaOrtu";
+import { eksporTugasPdf, eksporTugasXlsx } from "@/components/tugas/eksporTugas";
+
+const MODE_AI = [["GEMINI", "Gemini"], ["CLAUDE", "Claude"]];
+const LEVEL = ["", "Mulai berkembang", "Sedang berkembang", "Berkembang sesuai harapan", "Sangat berkembang"];
+
+/** Usulan nilai AI dari foto kiriman + rubrik STNKM (dari Penilaian Karya). Tidak tersimpan; guru memeriksa lalu menyimpan. */
+function UsulanAi({ t, s, onUsul }) {
+  const [rubrik, setRubrik] = useState(null);
+  const [idRubrik, setIdRubrik] = useState(t.id_rubrik ? String(t.id_rubrik) : "");
+  const [mode, setMode] = useState("GEMINI");
+  const [sibuk, setSibuk] = useState(false);
+  const [hasil, setHasil] = useState(null);
+  useEffect(() => {
+    panggilTugas(`/penilaian-karya/rubrik?${new URLSearchParams({ id_mapel: t.id_mapel, id_materi: t.id_materi || "" })}`)
+      .then((r) => { setRubrik(r.data || []); if (!idRubrik && r.data?.[0]) setIdRubrik(String(r.data[0].id)); }).catch(() => setRubrik([]));
+  }, [t.id_mapel, t.id_materi]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const minta = async () => {
+    setSibuk(true);
+    try {
+      const r = await panggilTugas(`/tugas/${t.id}/siswa/${encodeURIComponent(s.id_siswa)}/ai`, { method: "POST", body: JSON.stringify({ id_rubrik: Number(idRubrik), ai_mode: mode }) });
+      setHasil(r.data);
+      onUsul(r.data);
+      toast(r.message, "info");
+    } catch (e) { Swal.fire("AI belum bisa membaca", e.message, "warning"); } finally { setSibuk(false); }
+  };
+
+  if (!rubrik) return null;
+  return (
+    <div className="border rounded p-2 mt-3 bg-body-tertiary" data-usulan-ai-tugas>
+      <div className="small fw-semibold mb-1"><i className="bi bi-stars text-primary me-1" aria-hidden="true"></i>Usulan nilai AI (rubrik STNKM)</div>
+      {rubrik.length === 0 ? (
+        <div className="small text-muted">Belum ada rubrik untuk mapel ini. Buat dulu di <a href="/dashboard/penilaian-karya">Penilaian Karya (AI)</a>.</div>
+      ) : (
+        <div className="d-flex flex-wrap gap-2 align-items-center">
+          <select className="form-select form-select-sm w-auto" aria-label="Rubrik" value={idRubrik} onChange={(e) => setIdRubrik(e.target.value)} style={{ maxWidth: 260 }}>
+            {rubrik.map((r) => <option key={r.id} value={r.id}>{r.judul}</option>)}
+          </select>
+          <select className="form-select form-select-sm w-auto" aria-label="Penyedia AI" value={mode} onChange={(e) => setMode(e.target.value)}>
+            {MODE_AI.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <button type="button" className="btn btn-sm btn-primary" disabled={sibuk || !idRubrik || !(s.kiriman?.berkas?.length || s.kiriman?.jawaban)} onClick={minta} data-minta-ai-tugas>
+            {sibuk && <span className="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>}Usulkan
+          </button>
+        </div>
+      )}
+      {hasil && (
+        <ul className="list-unstyled small mt-2 mb-0">
+          {hasil.kriteria.map((k) => (
+            <li key={k.kode}><strong>{k.nama || k.kode}</strong> ({k.dimensi}): {hasil.skor[k.kode] ? `level ${hasil.skor[k.kode]}, ${LEVEL[hasil.skor[k.kode]]}` : "tidak dapat diamati"}{hasil.alasan[k.kode] ? ` · ${hasil.alasan[k.kode]}` : ""}</li>
+          ))}
+        </ul>
+      )}
+      <div className="small text-muted mt-1">Foto dikirim ke AI tanpa nama siswa. Usulan mengisi nilai dan komentar di bawah; periksa sebelum menyimpan.</div>
+    </div>
+  );
+}
 
 const toast = (title, icon = "success") => Swal.fire({ toast: true, position: "top", icon, title, showConfirmButton: false, timer: 2600 });
 
@@ -79,6 +137,8 @@ function PanelPeriksa({ t, s, onTutup, onBerubah }) {
               </>
             ) : <div className="alert alert-light border small mb-2">Belum mengumpulkan. Bila tugasnya diserahkan di kelas, catat di bawah (boleh dengan foto kertasnya), atau langsung beri nilai.</div>}
 
+            {k && !t.terkunci && <UsulanAi t={t} s={s} onUsul={(h) => { if (h.nilai !== null && h.nilai !== undefined) setNilai(String(Math.round(h.nilai))); if (h.umpan_balik) setKomentar(h.umpan_balik); }} />}
+
             {!t.terkunci && (
               <div className="d-flex flex-wrap gap-2 mt-2">
                 <input ref={kamera} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { kumpulKelas(e.target.files); e.target.value = ""; }} data-foto-kelas />
@@ -120,6 +180,7 @@ export default function DetailTugas({ id }) {
   const [periksa, setPeriksa] = useState(null);
   const [ubah, setUbah] = useState(null);
   const [sibuk, setSibuk] = useState(false);
+  const [wa, setWa] = useState(null);
   const lampiran = useRef(null);
 
   const muat = useCallback(async () => {
@@ -161,6 +222,21 @@ export default function DetailTugas({ id }) {
   const bukaUbah = async () => {
     try { const r = await panggilTugas(`/tugas?id_periode=${encodeURIComponent(t.id_periode)}`); setUbah(r.pilihan); } catch (e) { Swal.fire("Gagal", e.message, "error"); }
   };
+  const kabari = async () => {
+    const belum = t.siswa.filter((s) => s.status === "BELUM" || s.status === "DIKEMBALIKAN");
+    const sudah = t.siswa.filter((s) => s.status === "DINILAI");
+    const { value: pilih } = await Swal.fire({
+      title: "Kabari orang tua lewat WA", input: "radio", inputValue: belum.length ? "BELUM" : "DINILAI",
+      inputOptions: { BELUM: `Belum mengumpulkan / perlu diperbaiki (${belum.length})`, DINILAI: `Nilai dan komentar (${sudah.length})` },
+      showCancelButton: true, confirmButtonText: "Susun pesan", cancelButtonText: "Batal",
+    });
+    if (!pilih) return;
+    const id = (pilih === "BELUM" ? belum : sudah).map((s) => s.id_siswa);
+    if (!id.length) return Swal.fire("Tidak ada siswa", "Tidak ada siswa dengan status itu.", "info");
+    setWa({ jenis: pilih, id });
+  };
+  const unduh = async (fn) => { try { await fn(t); } catch (e) { Swal.fire("Gagal mengunduh", e.message, "error"); } };
+
   const kirimNilai = async () => {
     if (!t.id_materi || !t.id_jenis) return Swal.fire("Lengkapi dulu", "Pilih materi (TP) dan jenis penilaian lewat Ubah agar nilai bisa masuk ke Input Nilai.", "info");
     const { value: tanggal } = await Swal.fire({
@@ -192,6 +268,7 @@ export default function DetailTugas({ id }) {
         {!t.terkunci && (
           <div className="d-flex flex-wrap gap-1">
             <button type="button" className="btn btn-sm btn-success" onClick={kirimNilai} disabled={!dinilai} data-kirim-nilai-tugas><i className="bi bi-send me-1" aria-hidden="true"></i>Kirim ke Input Nilai</button>
+            <button type="button" className="btn btn-sm btn-outline-success" onClick={kabari} data-kabari-ortu-tugas><i className="bi bi-whatsapp me-1" aria-hidden="true"></i>Kabari orang tua</button>
             <button type="button" className="btn btn-sm btn-outline-secondary" onClick={bukaUbah} data-ubah-tugas><i className="bi bi-pencil me-1" aria-hidden="true"></i>Ubah</button>
             <button type="button" className="btn btn-sm btn-outline-secondary" onClick={aturTutup} data-tutup-tugas>{t.ditutup ? "Buka lagi" : "Tutup"}</button>
             <button type="button" className="btn btn-sm btn-outline-danger" onClick={hapus} aria-label="Hapus tugas"><i className="bi bi-trash"></i></button>
@@ -218,6 +295,10 @@ export default function DetailTugas({ id }) {
 
       <div className="card shadow-sm">
         <div className="card-header d-flex flex-wrap gap-1 align-items-center">
+          <div className="ms-auto order-last d-flex gap-1">
+            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => unduh(eksporTugasPdf)} data-ekspor-tugas="pdf"><i className="bi bi-filetype-pdf me-1" aria-hidden="true"></i>PDF</button>
+            <button type="button" className="btn btn-sm btn-outline-success" onClick={() => unduh(eksporTugasXlsx)} data-ekspor-tugas="xlsx"><i className="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Excel</button>
+          </div>
           {["SEMUA", "BELUM", "TERKUMPUL", "DIKEMBALIKAN", "DINILAI"].map((k) => (
             <button key={k} type="button" className={`btn btn-sm ${saring === k ? "btn-primary" : "btn-outline-secondary"}`} aria-pressed={saring === k} onClick={() => setSaring(k)} data-saring-tugas={k}>
               {k === "SEMUA" ? "Semua" : STATUS_TUGAS[k].label} <span className="badge bg-light text-dark ms-1">{k === "SEMUA" ? t.siswa.length : hitung[k] || 0}</span>
@@ -245,6 +326,8 @@ export default function DetailTugas({ id }) {
 
       {periksa && <PanelPeriksa key={periksa.id_siswa} t={t} s={periksa} onTutup={() => setPeriksa(null)}
         onBerubah={async (tutup) => { const d = await muat(); if (tutup || !d) setPeriksa(null); else setPeriksa(d.siswa.find((x) => x.id_siswa === periksa.id_siswa) || null); }} />}
+      {wa && <PanelWaOrtu url={`/tugas/${t.id}/notifikasi`} body={{ jenis: wa.jenis, id_siswa: wa.id }} onTutup={() => setWa(null)}
+        info={{ judul: wa.jenis === "BELUM" ? "Kabari Orang Tua: Tugas Belum Dikumpulkan" : "Kabari Orang Tua: Nilai Tugas", ikon: "bi-journal-arrow-up" }} />}
       {ubah && <FormTugas awal={t} pilihan={ubah} idPeriode={t.id_periode} onTutup={() => setUbah(null)} onSimpan={() => { setUbah(null); muat(); }} />}
     </div>
   );

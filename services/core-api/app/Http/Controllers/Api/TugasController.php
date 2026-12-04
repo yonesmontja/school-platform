@@ -7,13 +7,18 @@ use App\Models\Classes;
 use App\Models\MasterMateri;
 use App\Models\MasterMBK;
 use App\Models\MasterPeriode;
+use App\Models\RubrikStnkm;
+use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Tugas;
 use App\Models\TugasKiriman;
 use App\Services\AuditTrail;
 use App\Services\RiwayatRombel;
+use App\Services\SoalAIService;
 use App\Services\TugasService;
+use App\Services\WhatsAppService;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -318,5 +323,124 @@ class TugasController extends Controller
     public function berkasKiriman(int $id, int $n)
     {
         return self::kirimBerkas(array_values(TugasKiriman::findOrFail($id)->berkas ?? [])[$n] ?? null);
+    }
+
+    // ============================== TAHAP B ==============================
+    /** Tugas bertenggat dalam rentang tanggal (waktu sekolah) di kelas yang bisa dilihat akun ini, semua mapel: kalender beban. */
+    public function beban(Request $request)
+    {
+        $v = $request->validate(['dari' => 'required|date_format:Y-m-d', 'sampai' => 'required|date_format:Y-m-d|after_or_equal:dari', 'id_kelas' => 'nullable|string|max:50']);
+        abort_if(Carbon::parse($v['dari'])->diffInDays(Carbon::parse($v['sampai'])) > 62, 422, 'Rentang paling lama dua bulan.');
+        $u = $request->user();
+        $zona = config('app.zona_sekolah');
+        $kelas = Classes::untukPengguna($u)->when($v['id_kelas'] ?? null, fn($q, $k) => $q->whereKey($k))->pluck('nama_kelas', 'id_kelas');
+        $mapel = Subject::pluck('nama_mapel', 'id_mapel');
+        $data = Tugas::whereIn('id_kelas', $kelas->keys())
+            ->whereBetween('tenggat', [Carbon::parse($v['dari'], $zona)->startOfDay()->utc(), Carbon::parse($v['sampai'], $zona)->endOfDay()->utc()])
+            ->orderBy('tenggat')->get();
+        return response()->json(['data' => $data->map(fn($t) => [
+            'id' => $t->id, 'judul' => $t->judul, 'id_kelas' => $t->id_kelas, 'nama_kelas' => $kelas[$t->id_kelas] ?? $t->id_kelas, 'id_mapel' => $t->id_mapel,
+            'nama_mapel' => $mapel[$t->id_mapel] ?? $t->id_mapel, 'tenggat_lokal' => $t->tenggat->copy()->setTimezone($zona)->format('Y-m-d H:i'), 'cara' => $t->cara,
+            'ditutup' => $t->ditutup, 'boleh' => TugasService::bolehKelola($u, $t->id_kelas, $t->id_mapel),
+        ])->values()]);
+    }
+
+    /** Rekap satu kelas per semester: siswa × tugas (status, nilai, terlambat). Guru mapel hanya melihat tugas yang dikelolanya. */
+    public function rekap(Request $request)
+    {
+        $v = $request->validate(['id_kelas' => 'required|exists:classes,id_kelas', 'id_periode' => 'nullable|exists:master_periode,id_periode']);
+        $u = $request->user();
+        abort_unless(Classes::untukPengguna($u)->whereKey($v['id_kelas'])->exists(), 403, 'Kelas ini tidak dapat diakses dari akun Anda.');
+        $periode = $v['id_periode'] ?? RiwayatRombel::periodeAktif();
+        $zona = config('app.zona_sekolah');
+        $mapel = Subject::pluck('nama_mapel', 'id_mapel');
+        $tugas = Tugas::where('id_kelas', $v['id_kelas'])->where('id_periode', $periode)->orderBy('tenggat')->orderBy('id')->get()
+            ->filter(fn($t) => TugasService::bolehKelola($u, $t->id_kelas, $t->id_mapel))->values();
+        $kiriman = TugasKiriman::whereIn('id_tugas', $tugas->pluck('id'))->get(['id_tugas', 'id_siswa', 'status', 'nilai', 'terlambat'])->groupBy('id_siswa');
+        $siswa = RiwayatRombel::anggota($v['id_kelas'], $periode)->orderBy('nama_siswa')->get(['id_siswa', 'nama_siswa']);
+        return response()->json([
+            'kelas' => Classes::find($v['id_kelas'], ['id_kelas', 'nama_kelas']),
+            'periode' => MasterPeriode::find($periode, ['id_periode', 'tahun_ajaran', 'semester']),
+            'wali' => RiwayatRombel::wali($v['id_kelas'], $periode)?->nama_guru,
+            'tugas' => $tugas->map(fn($t) => ['id' => $t->id, 'judul' => $t->judul, 'nama_mapel' => $mapel[$t->id_mapel] ?? $t->id_mapel,
+                'tenggat_lokal' => $t->tenggat->copy()->setTimezone($zona)->format('Y-m-d H:i')]),
+            'siswa' => $siswa->map(fn($s) => ['id_siswa' => $s->id_siswa, 'nama_siswa' => $s->nama_siswa,
+                'sel' => (object) ($kiriman->get($s->id_siswa) ?? collect())->mapWithKeys(fn($k) => [$k->id_tugas => ['status' => $k->status, 'nilai' => $k->nilai, 'terlambat' => $k->terlambat]])->all()])->values(),
+        ]);
+    }
+
+    /** Usulan nilai AI dari foto kiriman (dan jawaban teks) dengan rubrik STNKM; tidak disimpan ke kiriman. */
+    public function ai(Request $request, int $id, string $idSiswa, SoalAIService $ai)
+    {
+        $t = $this->tugas($request, $id);
+        $v = $request->validate(['id_rubrik' => 'required|exists:rubrik_stnkm,id', 'ai_mode' => ['required', Rule::in(SoalAIService::MODES_BERKAS)]]);
+        $k = TugasKiriman::where('id_tugas', $t->id)->where('id_siswa', $idSiswa)->firstOrFail();
+        $rubrik = RubrikStnkm::findOrFail($v['id_rubrik']);
+        $foto = collect($k->berkas ?? [])->filter(fn($b) => isset(TugasService::MIME[$b['mime'] ?? '']) && Storage::disk('local')->exists($b['path']))
+            ->map(fn($b) => ['mime' => $b['mime'], 'data' => base64_encode(Storage::disk('local')->get($b['path']))])->values()->all();
+        abort_if(!$foto && !trim((string) $k->jawaban), 422, 'Kiriman ini tidak punya foto atau jawaban tertulis untuk dibaca AI.');
+        // Tanpa nama siswa: hanya tugas, jawaban tertulis, rubrik, dan foto
+        $konteks = ['judul' => $t->judul, 'petunjuk' => $t->petunjuk, 'mapel' => Subject::whereKey($t->id_mapel)->value('nama_mapel'),
+            'kelas' => Classes::whereKey($t->id_kelas)->value('nama_kelas'), 'jenis_karya' => $rubrik->jenis_karya, 'jawaban_tertulis_siswa' => $k->jawaban];
+        $rubrikAi = collect($rubrik->kriteria)->map(fn($x) => ['kode' => $x['kode'], 'nama' => $x['nama'], 'dimensi' => $x['dimensi'], 'deskripsi' => $x['deskripsi'] ?? null,
+            'level' => collect($x['level'])->map(fn($l) => ['skor' => $l['skor'], 'deskriptor' => $l['deskriptor']])->all()])->all();
+        $hasil = $ai->nilaiKarya($rubrikAi, $konteks, $foto, $v['ai_mode']);
+        if ($hasil === null) return response()->json(['message' => $ai->galat()], 422);
+        $kode = collect($rubrik->kriteria)->pluck('kode')->all();
+        $skor = $alasan = [];
+        foreach ($hasil['kriteria'] as $x) {
+            if (!is_array($x) || !in_array($x['kode'] ?? null, $kode, true)) continue;
+            $lv = isset($x['level']) && is_numeric($x['level']) ? max(1, min(4, (int) round($x['level']))) : null;
+            if ($lv) $skor[$x['kode']] = $lv;
+            $alasan[$x['kode']] = mb_substr((string) ($x['alasan'] ?? ''), 0, 400);
+        }
+        $h = RubrikStnkm::hitung($rubrik->kriteria, $skor);
+        if ((int) $t->id_rubrik !== $rubrik->id) $t->update(['id_rubrik' => $rubrik->id]);
+        return response()->json(['message' => count($skor) . ' dari ' . count($kode) . ' kriteria dinilai AI. Periksa sebelum menyimpan.', 'data' => [
+            'kriteria' => collect($rubrik->kriteria)->map(fn($x) => ['kode' => $x['kode'], 'nama' => $x['nama'], 'dimensi' => $x['dimensi']])->values(),
+            'skor' => (object) $skor, 'alasan' => (object) $alasan, 'nilai' => $h['nilai'], 'poin' => $h['poin'],
+            'umpan_balik' => mb_substr((string) ($hasil['umpan_balik'] ?? ''), 0, 1000) ?: null,
+            'transkrip' => is_string($hasil['transkrip'] ?? null) ? mb_substr($hasil['transkrip'], 0, 5000) : null,
+        ]]);
+    }
+
+    /** Pesan WA untuk orang tua: BELUM (belum mengumpulkan / perlu diperbaiki) atau DINILAI (nilai + komentar). */
+    public function notifikasi(Request $request, int $id)
+    {
+        $t = $this->tugas($request, $id);
+        $v = $request->validate(['jenis' => 'required|in:BELUM,DINILAI', 'id_siswa' => 'required|array|min:1|max:60', 'id_siswa.*' => 'string|max:50']);
+        $siswa = RiwayatRombel::anggota($t->id_kelas, $t->id_periode)->whereIn('students.id_siswa', $v['id_siswa'])
+            ->with(['ortu:id_ortu,nama_ayah,nama_ibu,no_wa', 'wali:id_wali,nama_wali,no_wa'])->orderBy('nama_siswa')->get();
+        $kiriman = $t->kiriman()->whereIn('id_siswa', $siswa->pluck('id_siswa'))->get()->keyBy('id_siswa');
+        $settings = SchoolSetting::first();
+        $sekolah = $settings?->nama_sekolah ?: 'sekolah';
+        $u = $request->user();
+        $guru = $u->guru?->nama_guru ?: $u->name;
+        $mapel = Subject::whereKey($t->id_mapel)->value('nama_mapel');
+        $tenggat = $t->tenggat->copy()->setTimezone(config('app.zona_sekolah'))->locale('id')->translatedFormat('l, j F Y H.i');
+        $data = $siswa->map(function ($s) use ($t, $v, $kiriman, $sekolah, $guru, $mapel, $tenggat) {
+            $k = $kiriman->get($s->id_siswa);
+            if ($v['jenis'] === 'DINILAI' && $k?->status !== 'DINILAI') return null;
+            if ($v['jenis'] === 'BELUM' && $k && $k->status !== 'DIKEMBALIKAN') return null;
+            $namaOrtu = $s->ortu?->nama_ayah ?: ($s->ortu?->nama_ibu ?: $s->wali?->nama_wali);
+            $sapaan = $namaOrtu ? "Bapak/Ibu {$namaOrtu}" : "Bapak/Ibu Orang Tua/Wali dari {$s->nama_siswa}";
+            $konteks = "👦 Siswa: *{$s->nama_siswa}*\n📚 Mata pelajaran: {$mapel}\n📝 Tugas: *{$t->judul}*\n⏰ Tenggat: {$tenggat}\n";
+            if ($v['jenis'] === 'DINILAI') {
+                $isi = "Kami dari *{$sekolah}* menyampaikan hasil tugas ananda:\n\n{$konteks}✅ Nilai: *" . (fmod((float) $k->nilai, 1.0) == 0.0 ? (int) $k->nilai : $k->nilai) . "*\n"
+                    . ($k->komentar ? "💬 Catatan guru: {$k->komentar}\n" : '') . "\nTerima kasih atas dukungan Bapak/Ibu mendampingi ananda belajar.";
+            } elseif ($k) {
+                $isi = "Kami dari *{$sekolah}* menginformasikan bahwa tugas ananda perlu diperbaiki:\n\n{$konteks}"
+                    . "💬 Catatan guru: {$k->komentar}\n\nMohon bantu ananda memperbaiki lalu mengirim ulang lewat Portal → tab Tugas.";
+            } else {
+                $isi = "Kami dari *{$sekolah}* mengingatkan bahwa ananda *belum mengumpulkan* tugas berikut:\n\n{$konteks}"
+                    . ($t->cara === 'KELAS' ? "\nMohon bantu ananda menyelesaikan dan membawanya ke sekolah." : "\nMohon bantu ananda menyelesaikan lalu mengirim foto hasil kerjanya lewat Portal → tab Tugas.");
+            }
+            return [
+                'kunci' => $s->id_siswa, 'id_siswa' => $s->id_siswa, 'nama_siswa' => $s->nama_siswa,
+                'nomor' => WhatsAppService::formatNomor($s->ortu?->no_wa ?: ($s->wali?->no_wa ?: $s->no_wa)),
+                'message' => "Selamat pagi/siang {$sapaan},\n\n{$isi}\n\nSalam,\n*{$guru}*",
+            ];
+        })->filter()->values();
+        return response()->json(['wa_otomatis' => (bool) ($settings?->status_wa_api && $settings?->wa_api_token), 'data' => $data]);
     }
 }

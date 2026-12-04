@@ -87,6 +87,29 @@ test("Tugas & PR: buat, kumpulkan dari portal, kembalikan, dikumpulkan di kelas,
     await page.locator('[data-saring-tugas="DINILAI"]').click();
     await expect(page.locator("[data-siswa-tugas]")).toHaveCount(1);
 
+    // Tahap B: Kabari orang tua (pesan nilai Rahel), unduh rekap Excel tugas ini
+    await page.locator("[data-kabari-ortu-tugas]").click();
+    await page.locator('.swal2-radio input[value="DINILAI"]').check();
+    await page.locator(".swal2-confirm").click();
+    await expect(page.locator('[data-pesan-wa="Rahel Yikwa"]')).toContainText("80", { timeout: 30_000 });
+    await expect(page.locator("[data-pesan-wa]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    const [xlsx] = await Promise.all([page.waitForEvent("download"), page.locator('[data-ekspor-tugas="xlsx"]').click()]);
+    expect(xlsx.suggestedFilename()).toMatch(/\.xlsx$/);
+
+    // Kalender beban (tenggat seminggu lagi = pekan berikutnya) dan rekap kelas 4A
+    await page.goto("/dashboard/tugas");
+    await page.locator('[data-tampilan-tugas="kalender"]').click({ timeout: 90_000 });
+    await expect(page.locator("[data-kalender-beban]")).toBeVisible();
+    await page.getByRole("button", { name: "Pekan berikutnya" }).click();
+    await expect(page.locator("[data-kalender-beban]")).toContainText(JUDUL, { timeout: 30_000 });
+    await page.locator('[data-tampilan-tugas="rekap"]').click();
+    await page.locator("#rk-kelas").selectOption({ label: "4A" });
+    await expect(page.locator('[data-rekap-siswa="Rahel Yikwa"]')).toContainText("80", { timeout: 30_000 });
+    await expect(page.locator("[data-rekap-kelas]")).toContainText(JUDUL);
+    const [pdf] = await Promise.all([page.waitForEvent("download"), page.locator('[data-ekspor-rekap="pdf"]').click()]);
+    expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+
     // Orang tua Abner mengumpulkan dari portal; guru menilai; nilai tampil di portal
     await masuk("ortu");
     await page.goto("/dashboard/portal?tab=tugas");

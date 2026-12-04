@@ -14,7 +14,7 @@ class Tugas extends Model
     public const CARA = ['FOTO_TEKS', 'KELAS'];
 
     protected $table = 'tugas';
-    protected $fillable = ['judul', 'petunjuk', 'id_kelas', 'id_mapel', 'id_materi', 'id_jenis', 'id_periode', 'id_guru', 'tanggal_beri', 'tenggat',
+    protected $fillable = ['judul', 'petunjuk', 'id_kelas', 'id_mapel', 'id_materi', 'id_jenis', 'id_rubrik', 'id_periode', 'id_guru', 'tanggal_beri', 'tenggat',
         'cara', 'ditutup', 'lampiran', 'dibuat_oleh', 'nama_pembuat', 'terkirim_pada'];
     protected $casts = ['tanggal_beri' => 'date:Y-m-d', 'tenggat' => 'datetime', 'ditutup' => 'boolean', 'lampiran' => 'array', 'terkirim_pada' => 'datetime'];
     protected $hidden = ['lampiran'];

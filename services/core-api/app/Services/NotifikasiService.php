@@ -51,6 +51,7 @@ class NotifikasiService
 
         if ($u->isPortal()) {
             $item = $item->merge($this->untukPortal());
+            if ($siswa = $u->siswaTerjangkau()) $item = $item->merge($this->tugasPortal($siswa));
             $item = $item->merge($this->pesanBaru());
             $item = $item->merge($this->kaldik());
         } else {
@@ -68,6 +69,7 @@ class NotifikasiService
             $item = $item->merge($this->atp());
             $item = $item->merge($this->pembinaanPresensi());
             if (!$u->isPeninjau() && $u->id_guru) $item = $item->merge($this->ekskul());
+            if (!$u->isPeninjau()) $item = $item->merge($this->tugas());
             if ($u->isPengelola() || $u->kelasBinaan()) $item = $item->merge($this->peringatanDini());
             if ($u->isAdmin() || $u->isKepsek() || $u->kelasBinaan()) $item = $item->merge($this->pesanBaru());
             if (!$u->isPeninjau() && $u->bolehAdministrasi('SPMB')) $item = $item->merge($this->spmb());
@@ -382,6 +384,51 @@ class NotifikasiService
                 'judul' => "Nilai ekskul {$n} siswa belum diisi",
                 'pesan' => self::daftarNama($belum->map(fn($e) => "{$e['nama']} ({$e['belum']} dari {$e['anggota']})")) . '. Rapor ' . $this->tanggal($batas->toDateString()) . '; siswa tanpa predikat tidak tercetak di bagian Ekstrakurikuler.',
                 'jumlah' => $n, 'tautan' => '/dashboard/ekskul?id=' . $belum->first()['id'], 'waktu' => $this->hariIni . 'T00:00:03',
+            ]);
+        }
+        return $hasil;
+    }
+
+    /** Tugas & PR (guru): kiriman yang menunggu diperiksa pada tugas yang dibuat/diampu akun ini. */
+    private function tugas(): array
+    {
+        $daftar = \App\Services\TugasService::perhatianGuru($this->user, $this->sekarang)->where('perlu_periksa', '>', 0)->values();
+        if ($daftar->isEmpty()) return [];
+        $n = (int) $daftar->sum('perlu_periksa');
+        return [$this->buat('tugas-periksa', [$daftar->map(fn($t) => "{$t['id']}:{$t['perlu_periksa']}")->all()], [
+            'tingkat' => 'info', 'kategori' => 'Tugas & PR', 'ikon' => 'bi-journal-arrow-up',
+            'judul' => "{$n} kiriman tugas menunggu diperiksa",
+            'pesan' => self::daftarNama($daftar->map(fn($t) => "{$t['judul']} – {$t['nama_kelas']} ({$t['perlu_periksa']})"), 3) . '.',
+            'jumlah' => $n, 'tautan' => $daftar->count() === 1 ? '/dashboard/tugas?id=' . $daftar[0]['id'] : '/dashboard/tugas', 'waktu' => $this->hariIni . 'T00:00:04',
+        ])];
+    }
+
+    /** Tugas & PR (portal): tenggat dekat / perlu diperbaiki, dan tugas yang baru dinilai. */
+    private function tugasPortal(array $siswa): array
+    {
+        $p = \App\Services\TugasService::pengingatPortal($siswa, $this->periode, $this->sekarang);
+        if ($p['belum']->isEmpty() && $p['dinilai']->isEmpty()) return [];
+        $nama = \App\Models\Student::whereIn('id_siswa', $siswa)->pluck('nama_siswa', 'id_siswa');
+        $mapel = \App\Models\Subject::pluck('nama_mapel', 'id_mapel');
+        $hasil = [];
+        foreach ($p['belum'] as $x) {
+            $t = $x['tugas'];
+            $balik = $x['status'] === 'DIKEMBALIKAN';
+            $hasil[] = $this->buat('portal-tugas', [$t->id, $x['id_siswa'], $x['status'], $t->tenggat->timestamp], [
+                'tingkat' => $balik ? 'warning' : 'info', 'kategori' => 'Tugas & PR', 'ikon' => $balik ? 'bi-arrow-return-left' : 'bi-journal-arrow-up',
+                'judul' => ($nama[$x['id_siswa']] ?? 'Ananda') . ($balik ? ": tugas \"{$t->judul}\" perlu diperbaiki" : ": tugas \"{$t->judul}\" belum dikumpulkan"),
+                'pesan' => ($mapel[$t->id_mapel] ?? $t->id_mapel) . ', tenggat ' . \App\Services\TugasService::teksTenggat($t->tenggat, $this->sekarang) . '.'
+                    . ($balik && $x['komentar'] ? ' Catatan guru: ' . \Illuminate\Support\Str::limit($x['komentar'], 120) : ''),
+                'tautan' => self::tautanPortal('tugas', $x['id_siswa'], ['tugas' => $t->id]), 'waktu' => $this->hariIni . 'T00:00:01',
+            ]);
+        }
+        foreach ($p['dinilai'] as $k) {
+            $hasil[] = $this->buat('portal-tugas-nilai', [$k->id, $k->nilai, $k->dinilai_pada->timestamp], [
+                'tingkat' => 'success', 'kategori' => 'Tugas & PR', 'ikon' => 'bi-check2-circle',
+                'judul' => ($nama[$k->id_siswa] ?? 'Ananda') . ": tugas \"{$k->tugas?->judul}\" sudah dinilai",
+                'pesan' => ($mapel[$k->tugas?->id_mapel] ?? '') . ' – nilai ' . (fmod((float) $k->nilai, 1.0) == 0.0 ? (int) $k->nilai : $k->nilai) . '.'
+                    . ($k->komentar ? ' ' . \Illuminate\Support\Str::limit($k->komentar, 120) : ''),
+                'tautan' => self::tautanPortal('tugas', $k->id_siswa, ['tugas' => $k->id_tugas]), 'waktu' => $k->dinilai_pada->toIso8601String(),
             ]);
         }
         return $hasil;

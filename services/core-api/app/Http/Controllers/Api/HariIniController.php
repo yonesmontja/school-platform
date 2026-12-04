@@ -98,6 +98,8 @@ class HariIniController extends Controller
             'kelas_binaan' => $dataKelas,
             // Ekskul terjadwal hari ini yang diisi akun ini (pembina, atau wali kelas untuk ekskul berpelatih luar)
             'ekskul' => \App\Services\EkskulService::jadwalHariIni($u, $sekarang, $periode)->values(),
+            // Tugas & PR milik akun ini: tenggat hari ini/besok atau kiriman menunggu diperiksa
+            'tugas' => \App\Services\TugasService::perhatianGuru($u, $sekarang),
             'pengingat' => $notif->take(4)->values(),
             'jumlah_pengingat' => $notif->count(),
             'peringatan_dini' => $peringatan,

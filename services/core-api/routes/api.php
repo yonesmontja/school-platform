@@ -388,6 +388,10 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::delete('/{id}/siswa/{idSiswa}', [\App\Http\Controllers\Api\TugasController::class, 'hapusKiriman'])->whereNumber('id');
         Route::put('/{id}/siswa/{idSiswa}', [\App\Http\Controllers\Api\TugasController::class, 'nilai'])->whereNumber('id');
         Route::post('/{id}/kirim', [\App\Http\Controllers\Api\TugasController::class, 'kirim'])->whereNumber('id');
+        Route::get('/beban', [\App\Http\Controllers\Api\TugasController::class, 'beban']);
+        Route::get('/rekap', [\App\Http\Controllers\Api\TugasController::class, 'rekap']);
+        Route::post('/{id}/siswa/{idSiswa}/ai', [\App\Http\Controllers\Api\TugasController::class, 'ai'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/{id}/notifikasi', [\App\Http\Controllers\Api\TugasController::class, 'notifikasi'])->whereNumber('id');
     });
     // Ekstrakurikuler: semua staf melihat; pengelolaan & pengisian dicek di EkskulService (pembina, wali kelas untuk pelatih luar)
     Route::middleware('role:admin,kepsek,guru')->prefix('ekskul')->group(function () {

@@ -6,6 +6,10 @@ import Swal from "sweetalert2";
 import { panggilTugas, teksTenggat } from "@/app/lib/tugas";
 import FormTugas from "@/components/tugas/FormTugas";
 import DetailTugas from "@/components/tugas/DetailTugas";
+import KalenderBeban from "@/components/tugas/KalenderBeban";
+import RekapKelas from "@/components/tugas/RekapKelas";
+
+const TAMPILAN = [["daftar", "Daftar", "bi-list-task"], ["kalender", "Kalender beban", "bi-calendar-week"], ["rekap", "Rekap kelas", "bi-table"]];
 
 function BarisTugas({ t }) {
   const persen = t.jumlah_siswa ? Math.round((100 * t.terkumpul) / t.jumlah_siswa) : 0;
@@ -37,6 +41,7 @@ export default function TugasPage() {
   const [data, setData] = useState(null);
   const [saring, setSaring] = useState({ id_periode: "", id_kelas: "" });
   const [form, setForm] = useState(false);
+  const [tampil, setTampil] = useState("daftar");
 
   useEffect(() => {
     const baca = () => setId(new URLSearchParams(window.location.search).get("id"));
@@ -91,7 +96,19 @@ export default function TugasPage() {
         <button type="button" className="btn btn-primary btn-sm" onClick={() => setForm(true)} data-tugas-baru><i className="bi bi-plus-lg me-1" aria-hidden="true"></i>Tugas baru</button>
       </div>
 
-      {data.data.length === 0 ? (
+      <ul className="nav nav-pills mb-3 gap-1" role="tablist">
+        {TAMPILAN.map(([k, l, ikon]) => (
+          <li key={k} className="nav-item" role="presentation">
+            <button type="button" role="tab" aria-selected={tampil === k} className={`nav-link py-1 px-3 ${tampil === k ? "active" : ""}`} onClick={() => setTampil(k)} data-tampilan-tugas={k}>
+              <i className={`bi ${ikon} me-1`} aria-hidden="true"></i>{l}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {tampil === "kalender" && <KalenderBeban kelas={data.pilihan.kelas} idKelas={saring.id_kelas} />}
+      {tampil === "rekap" && <RekapKelas key={saring.id_kelas || "semua"} kelas={data.pilihan.kelas} idKelasAwal={saring.id_kelas} idPeriode={saring.id_periode} />}
+      {tampil === "daftar" && (data.data.length === 0 ? (
         <div className="text-center text-body-secondary py-5 border rounded">
           <i className="bi bi-journal-arrow-up fs-1 d-block mb-2" aria-hidden="true"></i>
           Belum ada tugas di semester ini. Tekan <strong>Tugas baru</strong> untuk memberi PR atau tugas kelas.
@@ -109,7 +126,7 @@ export default function TugasPage() {
             </div>
           )}
         </>
-      )}
+      ))}
 
       {form && <FormTugas pilihan={data.pilihan} idPeriode={saring.id_periode} onTutup={() => setForm(false)}
         onSimpan={(t) => { setForm(false); window.history.pushState(null, "", `/dashboard/tugas?id=${t.id}`); setId(String(t.id)); }} />}

@@ -24,6 +24,7 @@ export default function FormTugas({ awal, pilihan, idPeriode, onTutup, onSimpan 
   }));
   const [materi, setMateri] = useState([]);
   const [simpan, setSimpan] = useState(false);
+  const [beban, setBeban] = useState([]);
   const ubah = (k, v) => setF((x) => ({ ...x, [k]: v }));
 
   useEffect(() => {
@@ -31,6 +32,14 @@ export default function FormTugas({ awal, pilihan, idPeriode, onTutup, onSimpan 
     panggilTugas(`/nilai/materi?${new URLSearchParams({ id_kelas: f.id_kelas, id_mapel: f.id_mapel, id_periode: awal?.id_periode || idPeriode || "" })}`)
       .then((r) => setMateri(r.data || [])).catch(() => setMateri([]));
   }, [f.id_kelas, f.id_mapel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Tugas lain di kelas ini yang bertenggat di hari yang sama (semua mapel), agar beban siswa tidak menumpuk
+  useEffect(() => {
+    if (!f.id_kelas || !f.tgl_tenggat) return setBeban([]);
+    const h = setTimeout(() => panggilTugas(`/tugas/beban?${new URLSearchParams({ id_kelas: f.id_kelas, dari: f.tgl_tenggat, sampai: f.tgl_tenggat })}`)
+      .then((r) => setBeban((r.data || []).filter((t) => t.id !== awal?.id))).catch(() => setBeban([])), 300);
+    return () => clearTimeout(h);
+  }, [f.id_kelas, f.tgl_tenggat, awal?.id]);
 
   const kirim = async (e) => {
     e.preventDefault();
@@ -92,6 +101,14 @@ export default function FormTugas({ awal, pilihan, idPeriode, onTutup, onSimpan 
                 <label className="form-label" htmlFor="tg-jam">Jam</label>
                 <input id="tg-jam" type="time" className="form-control" required value={f.jam_tenggat} onChange={(e) => ubah("jam_tenggat", e.target.value)} />
               </div>
+              {beban.length > 0 && (
+                <div className="col-12">
+                  <div className={`alert py-2 small mb-0 ${beban.length >= 2 ? "alert-warning" : "alert-light border"}`} data-peringatan-beban>
+                    <i className="bi bi-calendar-week me-1" aria-hidden="true"></i>Sudah ada {beban.length} tugas lain bertenggat di hari itu untuk kelas ini: {beban.map((t) => `${t.nama_mapel} (${t.judul})`).join(", ")}.
+                    {beban.length >= 2 ? " Pertimbangkan tanggal lain agar beban siswa tidak menumpuk." : ""}
+                  </div>
+                </div>
+              )}
               <div className="col-12">
                 <span className="form-label d-block">Cara mengumpulkan</span>
                 <div className="btn-group flex-wrap" role="group" aria-label="Cara mengumpulkan">

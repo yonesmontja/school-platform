@@ -239,6 +239,29 @@ export default function HariIniPage() {
         </>
       )}
 
+      {/* TUGAS & PR: tenggat hari ini/besok dan kiriman yang perlu diperiksa (tugas yang Anda buat atau ampu) */}
+      {(data.tugas || []).length > 0 && (
+        <>
+          <div className="d-flex align-items-center mb-2 mt-3">
+            <h6 className="fw-bold mb-0 me-auto"><i className="bi bi-journal-arrow-up me-1 text-primary"></i>Tugas &amp; PR</h6>
+            <Link href="/dashboard/tugas" className="small">Semua tugas</Link>
+          </div>
+          {data.tugas.map((t) => (
+            <a key={t.id} href={`/dashboard/tugas?id=${t.id}`} className="card mb-2 text-decoration-none text-body" data-tugas-hari-ini={t.judul}>
+              <div className="card-body py-2 d-flex align-items-center gap-2">
+                <div className="me-auto min-w-0">
+                  <div className="fw-semibold text-truncate">{t.judul}</div>
+                  <div className="small text-body-secondary">{[t.nama_kelas, t.nama_mapel, t.tenggat_teks].filter(Boolean).join(" · ")} · {t.terkumpul}/{t.jumlah_siswa} terkumpul</div>
+                </div>
+                {t.perlu_periksa > 0
+                  ? <span className="btn btn-sm btn-primary text-nowrap">Periksa {t.perlu_periksa}</span>
+                  : <span className="badge text-bg-light border">Tenggat {t.tenggat_teks}</span>}
+              </div>
+            </a>
+          ))}
+        </>
+      )}
+
       {/* PERINGATAN & PENGINGAT */}
       {data.peringatan_dini > 0 && (
         <Link href="/dashboard/peringatan-dini" className="card card-body mb-2 mt-3 text-decoration-none border-danger-subtle" data-hi-peringatan>

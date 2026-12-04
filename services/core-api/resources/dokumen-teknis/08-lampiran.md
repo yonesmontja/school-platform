@@ -52,7 +52,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | 34 | Gladi Tutup Semester di aplikasi | Gladi pada salinan data dari menu admin & kepala sekolah, pemeriksaan tersimpan dengan tindak lanjut, berita acara resmi bertanda tangan | Selesai (1 Des 2026) |
 | 35 | Penilaian karya dengan AI | Rubrik STNKM umum & spesifik dari AI, foto karya dari kamera HP, usulan level per kriteria, persetujuan guru, kirim ke Input Nilai & e-portofolio; LJK bulatan dicetak per siswa dan dipindai kamera HP di peramban; kartu jawaban kelas (mirip Plickers) dipindai serentak untuk satu soal | Selesai (Tahap A 1 Des, Tahap B dan C 2 Des 2026) |
 | 36 | Ekstrakurikuler | Ekskul wajib & pilihan, pembina guru atau pelatih luar, pertemuan & presensi, predikat + keterangan di rapor bagian C, portal, buku induk, ekspor e-Rapor; Hari Ini pembina, pengingat nilai menjelang rapor, Tutup Semester (periksa & salin anggota), rekap PDF/Excel | Selesai (Tahap A dan B 4 Des 2026) |
-| 37 | Tugas & PR online | Tugas per kelas dan mapel dengan lampiran dan tenggat; pengumpulan foto/PDF dan jawaban dari portal siswa atau orang tua, dikumpulkan di kelas, nilai dan komentar atau dikembalikan, kirim ke Input Nilai | Berjalan (Tahap A 4 Des 2026) |
+| 37 | Tugas & PR online | Tugas per kelas dan mapel dengan lampiran dan tenggat; pengumpulan foto/PDF dan jawaban dari portal siswa atau orang tua, dikumpulkan di kelas, nilai dan komentar atau dikembalikan, kirim ke Input Nilai; kalender beban, usulan nilai AI, rekap PDF/Excel, pengingat, pesan WA orang tua | Selesai (5 Des 2026) |
 
 ## Lampiran D. Glosarium
 

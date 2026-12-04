@@ -663,12 +663,17 @@ export const BAGIAN = [
       "Buka tugasnya untuk melihat siapa yang Belum mengumpulkan, Terkumpul, Dikembalikan, atau Dinilai. Tekan Periksa, lihat jawaban dan fotonya, lalu isi nilai dan komentar dan tekan Simpan nilai, atau tekan Kembalikan untuk diperbaiki dengan catatan.",
       "Untuk siswa yang mengumpulkan di kertas, tekan Buka → Dikumpulkan di kelas, atau Foto kertas tugas untuk memotretnya, lalu beri nilai.",
       "Bila semua sudah dinilai, tekan Kirim ke Input Nilai dan pilih tanggal lembarnya. Nilai masuk sebagai lembar jenis penilaian tugas (mis. Tugas Harian) pada materi yang dipilih.",
+      "Saat memeriksa kiriman berfoto, tekan Usulan nilai AI, pilih rubrik STNKM (dari Penilaian Karya) dan penyedia AI. Usulan level per kriteria, nilai, dan umpan balik mengisi formulir; periksa dan ubah dulu sebelum Simpan nilai.",
+      "Tekan Kabari orang tua untuk menyiapkan pesan WhatsApp: pengingat bagi yang belum mengumpulkan atau perlu memperbaiki, atau kabar nilai bagi yang sudah dinilai. Kirim satu per satu, atau otomatis bila WhatsApp API sekolah aktif.",
+      "Tab Kalender beban menampilkan tenggat semua tugas per kelas dalam seminggu (semua mapel), dan tab Rekap kelas menampilkan status dan nilai tiap siswa untuk semua tugas semester ini. Tombol PDF/Excel mengunduh rekap per tugas atau per kelas.",
     ],
     tips: [
       "Wali kelas bisa memberi tugas semua mapel di kelasnya; guru mapel memberi tugas untuk mapel yang diampunya. Kepala sekolah dan admin melihat semuanya.",
       "Kiriman setelah tenggat tetap diterima dengan tanda Terlambat. Tekan Tutup bila tugas tidak menerima kiriman lagi.",
       "Materi (TP) dan jenis penilaian boleh diisi belakangan lewat Ubah, tetapi wajib ada sebelum Kirim ke Input Nilai. Siswa yang belum dinilai tidak ikut terkirim.",
       "Foto dan PDF disimpan tertutup: hanya guru tugas itu, wali kelas, kepala sekolah, admin, serta siswa dan orang tuanya yang bisa membukanya.",
+      "Saat menentukan tenggat, formulir memberi peringatan bila kelas itu sudah punya tugas lain di hari yang sama. Hari dengan 3 tugas atau lebih ditandai padat di Kalender beban.",
+      "Hari Ini dan Perlu Tindakan mengingatkan tugas Anda yang bertenggat hari ini atau besok dan kiriman yang menunggu diperiksa. Usulan AI dikirim tanpa nama siswa.",
     ],
   },
   {
@@ -1295,6 +1300,7 @@ export const BAGIAN = [
     tips: [
       "Kiriman masih bisa diganti selama belum dinilai. Kiriman setelah tenggat tetap diterima, tetapi ditandai Terlambat.",
       "Tugas bertanda Dikumpulkan di kelas cukup dibawa ke sekolah; tidak perlu dikirim lewat portal.",
+      "Pemberitahuan di portal mengingatkan tugas yang tenggatnya dua hari lagi, tugas yang perlu diperbaiki, dan tugas yang baru dinilai. Guru juga bisa mengabari lewat WhatsApp.",
     ],
   },
   {
