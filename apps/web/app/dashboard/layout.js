@@ -67,6 +67,7 @@ const MENU_GROUPS = [
       { href: "/dashboard/bank-soal", label: "Bank Soal", icon: "bi-patch-question" },
       { href: "/dashboard/sesi-ujian", label: "Sesi Ujian (CBT)", icon: "bi-pc-display" },
       { href: "/dashboard/diagnostik", label: "Asesmen Diagnostik", icon: "bi-clipboard2-pulse" },
+      { href: "/dashboard/tugas", label: "Tugas & PR", icon: "bi-journal-arrow-up", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/penilaian-karya", label: "Penilaian Karya (AI)", icon: "bi-camera", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/p5", label: "Proyek (P5)", icon: "bi-stars" },
       { href: "/dashboard/ekskul", label: "Ekstrakurikuler", icon: "bi-trophy", peran: ["admin", "kepsek", "guru"] },

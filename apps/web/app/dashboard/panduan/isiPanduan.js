@@ -654,6 +654,24 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "tugas", kelompok: "guru", judul: "Tugas & PR online", icon: "bi-journal-arrow-up",
+    href: "/dashboard/tugas", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Buka Asesmen → Tugas & PR, lalu tekan Tugas baru. Isi judul, kelas, mapel, petunjuk, tanggal diberikan, dan tenggat (tanggal dan jam).",
+      "Pilih cara mengumpulkan: Lewat portal (siswa atau orang tua mengirim foto hasil kerja/jawaban dari HP) atau Dikumpulkan di kelas (siswa hanya melihat tugasnya).",
+      "Setelah tersimpan, tekan Lampirkan foto/PDF bila ada lembar soal atau contoh. Tugas langsung tampil di tab Tugas pada portal siswa dan orang tua.",
+      "Buka tugasnya untuk melihat siapa yang Belum mengumpulkan, Terkumpul, Dikembalikan, atau Dinilai. Tekan Periksa, lihat jawaban dan fotonya, lalu isi nilai dan komentar dan tekan Simpan nilai, atau tekan Kembalikan untuk diperbaiki dengan catatan.",
+      "Untuk siswa yang mengumpulkan di kertas, tekan Buka → Dikumpulkan di kelas, atau Foto kertas tugas untuk memotretnya, lalu beri nilai.",
+      "Bila semua sudah dinilai, tekan Kirim ke Input Nilai dan pilih tanggal lembarnya. Nilai masuk sebagai lembar jenis penilaian tugas (mis. Tugas Harian) pada materi yang dipilih.",
+    ],
+    tips: [
+      "Wali kelas bisa memberi tugas semua mapel di kelasnya; guru mapel memberi tugas untuk mapel yang diampunya. Kepala sekolah dan admin melihat semuanya.",
+      "Kiriman setelah tenggat tetap diterima dengan tanda Terlambat. Tekan Tutup bila tugas tidak menerima kiriman lagi.",
+      "Materi (TP) dan jenis penilaian boleh diisi belakangan lewat Ubah, tetapi wajib ada sebelum Kirim ke Input Nilai. Siswa yang belum dinilai tidak ikut terkirim.",
+      "Foto dan PDF disimpan tertutup: hanya guru tugas itu, wali kelas, kepala sekolah, admin, serta siswa dan orang tuanya yang bisa membukanya.",
+    ],
+  },
+  {
     id: "ekskul", kelompok: "guru", judul: "Ekstrakurikuler: anggota, presensi, dan nilai rapor", icon: "bi-trophy",
     href: "/dashboard/ekskul", peran: ["admin", "kepsek", "guru"],
     langkah: [
@@ -1262,6 +1280,21 @@ export const BAGIAN = [
     ],
     tips: [
       "Keaslian rapor kertas bisa dicek dengan memindai QR di bawah tanda tangan. Halaman verifikasi menampilkan status pengesahan, lalu nilai yang tercatat di sekolah setelah Anda mengetik dua huruf awal nama anak.",
+    ],
+  },
+  {
+    id: "tugas-ortu", kelompok: "ortu", judul: "Mengumpulkan tugas dan PR", icon: "bi-journal-arrow-up",
+    href: "/dashboard/portal?tab=tugas",
+    langkah: [
+      "Buka Portal → tab Tugas. Bagian Perlu dikerjakan berisi tugas yang belum dikumpulkan atau dikembalikan guru, diurutkan dari tenggat terdekat.",
+      "Baca petunjuk dan buka lampirannya, lalu kerjakan tugasnya.",
+      "Tekan Kumpulkan, tulis jawaban bila perlu, tekan Ambil foto untuk memotret hasil kerja (atau Pilih foto/PDF), lalu Kirim.",
+      "Bila guru mengembalikan tugas, catatannya tampil berwarna kuning. Perbaiki, lalu tekan Perbaiki & kirim ulang.",
+      "Setelah dinilai, nilai dan komentar guru tampil di kartu tugas.",
+    ],
+    tips: [
+      "Kiriman masih bisa diganti selama belum dinilai. Kiriman setelah tenggat tetap diterima, tetapi ditandai Terlambat.",
+      "Tugas bertanda Dikumpulkan di kelas cukup dibawa ke sekolah; tidak perlu dikirim lewat portal.",
     ],
   },
   {

@@ -132,6 +132,9 @@ Route::prefix('spmb')->group(function () {
 Route::get('/siswa/{id}/foto', [FotoSiswaController::class, 'tampil'])->name('siswa.foto')->middleware(['signed:relative', 'throttle:240,1']);
 // Berkas e-portofolio siswa lewat tautan bertanda tangan (diberikan hanya kepada akun yang boleh melihat siswa itu)
 Route::get('/portofolio/{id}/berkas', [\App\Http\Controllers\Api\PortofolioController::class, 'berkas'])->whereNumber('id')->name('portofolio.berkas')->middleware(['signed:relative', 'throttle:600,1']);
+// Lampiran tugas & berkas kiriman tugas lewat tautan bertanda tangan (diberikan hanya kepada akun yang boleh melihatnya)
+Route::get('/tugas/{id}/lampiran/{n}/berkas', [\App\Http\Controllers\Api\TugasController::class, 'berkasLampiran'])->whereNumber(['id', 'n'])->name('tugas.lampiran')->middleware(['signed:relative', 'throttle:600,1']);
+Route::get('/tugas-kiriman/{id}/berkas/{n}', [\App\Http\Controllers\Api\TugasController::class, 'berkasKiriman'])->whereNumber(['id', 'n'])->name('tugas.kiriman')->middleware(['signed:relative', 'throttle:600,1']);
 Route::get('/verifikasi-siswa/{kode}', [\App\Http\Controllers\Api\KartuSiswaController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{12}')->middleware('throttle:30,1');
 Route::get('/verifikasi-rapor/{kode}', [\App\Http\Controllers\Api\RaporTerbitController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
 Route::get('/verifikasi-surat/{kode}', [SuratController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
@@ -369,6 +372,22 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/pekan', [PortalController::class, 'pekan']);
         Route::get('/pantauan-kenaikan', [\App\Http\Controllers\Api\PantauanKenaikanController::class, 'portal']);
         Route::get('/ekskul', [\App\Http\Controllers\Api\EkskulController::class, 'portal']);
+        Route::get('/tugas', [\App\Http\Controllers\Api\TugasController::class, 'portal']);
+        Route::post('/tugas/{id}/kirim', [\App\Http\Controllers\Api\TugasController::class, 'portalKirim'])->whereNumber('id')->middleware('throttle:40,1');
+    });
+    // Tugas/PR online: guru pengampu mapel, wali kelas, kepala sekolah, admin (dicek di TugasService::bolehKelola)
+    Route::middleware('role:admin,kepsek,guru')->prefix('tugas')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\TugasController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Api\TugasController::class, 'store']);
+        Route::get('/{id}', [\App\Http\Controllers\Api\TugasController::class, 'show'])->whereNumber('id');
+        Route::put('/{id}', [\App\Http\Controllers\Api\TugasController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\Api\TugasController::class, 'destroy'])->whereNumber('id');
+        Route::post('/{id}/lampiran', [\App\Http\Controllers\Api\TugasController::class, 'unggahLampiran'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/{id}/lampiran/{n}', [\App\Http\Controllers\Api\TugasController::class, 'hapusLampiran'])->whereNumber(['id', 'n']);
+        Route::post('/{id}/siswa/{idSiswa}/kelas', [\App\Http\Controllers\Api\TugasController::class, 'kumpulKelas'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::delete('/{id}/siswa/{idSiswa}', [\App\Http\Controllers\Api\TugasController::class, 'hapusKiriman'])->whereNumber('id');
+        Route::put('/{id}/siswa/{idSiswa}', [\App\Http\Controllers\Api\TugasController::class, 'nilai'])->whereNumber('id');
+        Route::post('/{id}/kirim', [\App\Http\Controllers\Api\TugasController::class, 'kirim'])->whereNumber('id');
     });
     // Ekstrakurikuler: semua staf melihat; pengelolaan & pengisian dicek di EkskulService (pembina, wali kelas untuk pelatih luar)
     Route::middleware('role:admin,kepsek,guru')->prefix('ekskul')->group(function () {

@@ -5,8 +5,8 @@ const { test, expect } = require("../bantu");
 const HALAMAN = {
   admin: ["", "master-siswa", "master-keluarga", "master-guru", "master-kelas", "master-mapel", "master-materi",
     "master-periode", "hari-libur", "master-kategori", "master-mbk", "nilai", "bank-soal", "import-excel", "jurnal", "jadwal", "program-ajar", "presensi",
-    "diagnostik", "p5", "ekskul", "rapor", "laporan-stnkm", "pengguna", "pengaturan", "api-render", "log-aktivitas", "notifikasi", "akun", "panduan"],
-  guru: ["", "nilai", "bank-soal", "jurnal", "jadwal", "program-ajar", "hari-libur", "presensi", "diagnostik", "p5", "ekskul", "rapor", "laporan-stnkm", "notifikasi", "akun", "panduan"],
+    "diagnostik", "p5", "ekskul", "tugas", "rapor", "laporan-stnkm", "pengguna", "pengaturan", "api-render", "log-aktivitas", "notifikasi", "akun", "panduan"],
+  guru: ["", "nilai", "bank-soal", "jurnal", "jadwal", "program-ajar", "hari-libur", "presensi", "diagnostik", "p5", "ekskul", "tugas", "rapor", "laporan-stnkm", "notifikasi", "akun", "panduan"],
   ortu: ["portal", "notifikasi", "akun", "panduan"],
 };
 
