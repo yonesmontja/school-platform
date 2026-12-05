@@ -135,6 +135,7 @@ Route::get('/portofolio/{id}/berkas', [\App\Http\Controllers\Api\PortofolioContr
 // Lampiran tugas & berkas kiriman tugas lewat tautan bertanda tangan (diberikan hanya kepada akun yang boleh melihatnya)
 Route::get('/tugas/{id}/lampiran/{n}/berkas', [\App\Http\Controllers\Api\TugasController::class, 'berkasLampiran'])->whereNumber(['id', 'n'])->name('tugas.lampiran')->middleware(['signed:relative', 'throttle:600,1']);
 Route::get('/tugas-kiriman/{id}/berkas/{n}', [\App\Http\Controllers\Api\TugasController::class, 'berkasKiriman'])->whereNumber(['id', 'n'])->name('tugas.kiriman')->middleware(['signed:relative', 'throttle:600,1']);
+Route::get('/pengumuman/{id}/lampiran/{n}/berkas', [\App\Http\Controllers\Api\PengumumanController::class, 'berkasLampiran'])->whereNumber(['id', 'n'])->name('pengumuman.lampiran')->middleware(['signed:relative', 'throttle:600,1']);
 Route::get('/verifikasi-siswa/{kode}', [\App\Http\Controllers\Api\KartuSiswaController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{12}')->middleware('throttle:30,1');
 Route::get('/verifikasi-rapor/{kode}', [\App\Http\Controllers\Api\RaporTerbitController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
 Route::get('/verifikasi-surat/{kode}', [SuratController::class, 'verifikasi'])->where('kode', '[A-Za-z0-9]{6,16}')->middleware('throttle:30,1');
@@ -404,6 +405,20 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/{id}/pertemuan', [\App\Http\Controllers\Api\EkskulController::class, 'simpanPertemuan'])->whereNumber('id');
         Route::delete('/pertemuan/{idPertemuan}', [\App\Http\Controllers\Api\EkskulController::class, 'hapusPertemuan'])->whereNumber('idPertemuan');
         Route::put('/{id}/nilai', [\App\Http\Controllers\Api\EkskulController::class, 'simpanNilai'])->whereNumber('id');
+    });
+    // Pengumuman: semua akun membaca sesuai sasaran; pembuatan & pengelolaan dicek di PengumumanService
+    Route::middleware('role:admin,kepsek,guru,operator,siswa,ortu')->prefix('pengumuman')->controller(\App\Http\Controllers\Api\PengumumanController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::get('/belum', 'belum');
+        Route::post('/', 'store')->middleware('throttle:60,1');
+        Route::get('/{id}', 'show')->whereNumber('id');
+        Route::put('/{id}', 'update')->whereNumber('id');
+        Route::delete('/{id}', 'destroy')->whereNumber('id');
+        Route::put('/{id}/arsip', 'arsip')->whereNumber('id');
+        Route::put('/{id}/sematkan', 'sematkan')->whereNumber('id');
+        Route::get('/{id}/rekap', 'rekap')->whereNumber('id');
+        Route::post('/{id}/lampiran', 'unggahLampiran')->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/{id}/lampiran/{n}', 'hapusLampiran')->whereNumber(['id', 'n']);
     });
     // Supervisi akademik: kepala sekolah menjadwalkan; supervisor menilai; guru mengisi pra-observasi & refleksi (dicek di SupervisiService)
     Route::middleware('role:admin,kepsek,guru')->prefix('supervisi')->controller(\App\Http\Controllers\Api\SupervisiController::class)->group(function () {

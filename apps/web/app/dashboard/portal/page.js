@@ -23,6 +23,7 @@ import PortofolioSiswa from "@/components/siswa/Portofolio";
 import KaldikPortal from "@/components/kaldik/KaldikPortal";
 import EkskulPortal from "@/components/ekskul/EkskulPortal";
 import TugasPortal from "@/components/tugas/TugasPortal";
+import DaftarPengumuman from "@/components/pengumuman/DaftarPengumuman";
 import { unduhFoto } from "@/components/siswa/fotoSiswa";
 import { OPSI_TINDAK_LANJUT } from "@/components/nilai/ModalTindakLanjut";
 import { tingkatKktp, tingkatNilai } from "@/app/lib/kktp";
@@ -33,6 +34,7 @@ const BOBOT_RATA = { S: 1, T: 1, N: 1, K: 1, M: 1 };
 
 const TAB = [
   { id: "ringkasan", label: "Ringkasan", icon: "bi-grid-1x2" },
+  { id: "pengumuman", label: "Pengumuman", icon: "bi-megaphone" },
   { id: "capaian", label: "Capaian TP", icon: "bi-bullseye" },
   { id: "nilai", label: "Nilai", icon: "bi-journal-check" },
   { id: "tugas", label: "Tugas", icon: "bi-journal-arrow-up" },
@@ -204,6 +206,8 @@ export default function PortalPageBungkus() {
 function PortalPage() {
   const { role, user } = useAkses();
   const params = useSearchParams();
+  // Lencana tab Pengumuman: jumlah pengumuman tayang yang belum dibaca akun portal ini
+  const [belumPengumuman, setBelumPengumuman] = useState(0);
   const [anak, setAnak] = useState([]);
   const [periodes, setPeriodes] = useState([]);
   const [idSiswa, setIdSiswa] = useState("");
@@ -223,6 +227,12 @@ function PortalPage() {
   // tanpa video pembelajaran, tes online, dan tagihan sekolah
   const staf = Boolean(role) && !["siswa", "ortu"].includes(role);
   const siswaStaf = staf ? params.get("siswa") : null;
+
+  // Pengumuman hanya untuk akun portal sendiri (staf membacanya di menu Pengumuman); muat ulang saat tab berganti
+  useEffect(() => {
+    if (!role || staf) return;
+    ambil("/pengumuman/belum").then((d) => setBelumPengumuman(d.jumlah || 0)).catch(() => {});
+  }, [role, staf, tab]);
 
   useEffect(() => {
     if (!role) return;
@@ -352,7 +362,7 @@ function PortalPage() {
   const remedialTampil = remedial.filter((r) => (saring === "semua" || statusTindak(r).kunci === saring) && cocok(cari, r.mapel, r.materi, r.opsi_tindakan, r.catatan));
   const mapelNilai = [...new Set(rincianNilai.map((n) => n.mapel))].sort();
   const nilaiTampil = rincianNilai.filter((n) => (saring === "semua" || n.mapel === saring) && cocok(cari, n.mapel, n.materi?.nama_materi));
-  const jumlahTab = { capaian: totalInd - totalDikuasai, tindak: remedialAktif.length };
+  const jumlahTab = { capaian: totalInd - totalDikuasai, tindak: remedialAktif.length, pengumuman: belumPengumuman };
 
   const pdfCapaian = () => unduhPdf({
     judul: "Capaian TP", siswa, periode: labelPeriode,
@@ -500,12 +510,12 @@ function PortalPage() {
       {staf && idSiswa && <KartuPeringatanSiswa idSiswa={idSiswa} />}
 
       <ul ref={tabRef} className="nav nav-pills mb-3 gap-1 flex-nowrap overflow-auto">
-        {TAB.map((t) => (
+        {TAB.filter((t) => !(staf && t.id === "pengumuman")).map((t) => (
           <li className="nav-item" key={t.id}>
             <button type="button" className={`nav-link text-nowrap ${tab === t.id ? "active" : ""}`} onClick={() => gantiTab(t.id)}>
               <i className={`bi ${t.icon} me-1`}></i>{t.label}
               {jumlahTab[t.id] > 0 && (
-                <span className="badge rounded-pill text-bg-danger ms-1" title={t.id === "capaian" ? "TP belum dikuasai" : "Tindak lanjut dijadwalkan"}>{jumlahTab[t.id]}</span>
+                <span className="badge rounded-pill text-bg-danger ms-1" title={t.id === "capaian" ? "TP belum dikuasai" : t.id === "pengumuman" ? "Pengumuman belum dibaca" : "Tindak lanjut dijadwalkan"}>{jumlahTab[t.id]}</span>
               )}
             </button>
           </li>
@@ -791,6 +801,8 @@ function PortalPage() {
           {tab === "kalender" && <KaldikPortal />}
 
           {tab === "ekskul" && <EkskulPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
+
+          {tab === "pengumuman" && <DaftarPengumuman portal idBuka={params.get("id")} />}
 
           {tab === "tugas" && <TugasPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
 

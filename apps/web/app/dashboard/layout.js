@@ -14,6 +14,7 @@ import { API_URL, AKSES_EVENT, PENINJAU, ROLE_LABEL, ROLE_WARNA, bacaUser, simpa
 import { catatAktivitas, pasangPelacakOutput } from "@/app/lib/logAktivitas";
 import { hapusSalinanOffline, jumlahAntrean, kirimAntrean } from "@/app/lib/antrean";
 import PencarianGlobal from "@/components/PencarianGlobal";
+import PitaDarurat from "@/components/pengumuman/PitaDarurat";
 
 const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", icon: "bi-speedometer2" };
 const PORTAL_ITEM = { href: "/dashboard/portal", label: "Portal Siswa", icon: "bi-house-heart" };
@@ -22,6 +23,8 @@ const AKUN_ITEM = { href: "/dashboard/akun", label: "Akun Saya", icon: "bi-perso
 // Mode HP guru: jadwal hari ini, presensi cepat, pengingat
 const HARI_INI_ITEM = { href: "/dashboard/hari-ini", label: "Hari Ini", icon: "bi-sun" };
 const NOTIF_ITEM = { href: "/dashboard/notifikasi", label: "Perlu Tindakan", icon: "bi-bell" };
+// Pengumuman sekolah/kelas/ekskul untuk staf & operator (orang tua/siswa membacanya di tab portal)
+const PENGUMUMAN_ITEM = { href: "/dashboard/pengumuman", label: "Pengumuman", icon: "bi-megaphone" };
 const PANDUAN_ITEM = { href: "/dashboard/panduan", label: "Panduan", icon: "bi-question-circle" };
 // Administrasi Sekolah (Fase 26): tampil bila akun punya minimal satu submodul (admin/kepsek/peninjau semua; guru & operator yang ditunjuk)
 const ADMINISTRASI_ITEM = { href: "/dashboard/administrasi", label: "Administrasi", icon: "bi-briefcase", syarat: (u) => (u?.administrasi || []).length > 0 };
@@ -165,7 +168,7 @@ const KEY_MINI = "sidebar_mini";
 const DESKTOP_QUERY = "(min-width: 992px)";
 
 // Nama halaman untuk audit trail (Log Aktivitas)
-const SEMUA_HALAMAN = [DASHBOARD_ITEM, PORTAL_ITEM, UJIAN_ITEM, NOTIF_ITEM, ...MENU_GROUPS.flatMap((g) => g.items)];
+const SEMUA_HALAMAN = [DASHBOARD_ITEM, PORTAL_ITEM, UJIAN_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM, ...MENU_GROUPS.flatMap((g) => g.items)];
 const namaHalaman = (pathname) =>
   [...SEMUA_HALAMAN].sort((a, b) => b.href.length - a.href.length)
     .find((it) => pathname === it.href || pathname.startsWith(`${it.href}/`))?.label || pathname;
@@ -216,7 +219,7 @@ export default function DashboardLayout({ children }) {
   const isOperator = role === "operator";
   const homeItem = isPortal ? PORTAL_ITEM : isOperator ? ADMINISTRASI_ITEM : DASHBOARD_ITEM;
   // Item teratas di luar grup: beranda, dan untuk staf juga "Perlu Tindakan"
-  const itemAtas = useMemo(() => (isPortal ? [PORTAL_ITEM] : isOperator ? [NOTIF_ITEM] : ["admin", "kepsek", "guru"].includes(role) ? [DASHBOARD_ITEM, HARI_INI_ITEM, NOTIF_ITEM] : [DASHBOARD_ITEM, NOTIF_ITEM]), [isPortal, isOperator, role]);
+  const itemAtas = useMemo(() => (isPortal ? [PORTAL_ITEM] : isOperator ? [NOTIF_ITEM, PENGUMUMAN_ITEM] : ["admin", "kepsek", "guru"].includes(role) ? [DASHBOARD_ITEM, HARI_INI_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM] : [DASHBOARD_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM]), [isPortal, isOperator, role]);
   const menuGroups = useMemo(() => menuUntuk(role, user), [role, user]);
   // Pencarian global (Ctrl+K): menu + data sekolah sesuai hak akses
   const [cariBuka, setCariBuka] = useState(false);
@@ -625,6 +628,7 @@ export default function DashboardLayout({ children }) {
         <div className="app-content">
           <div className="container-fluid">
             <PitaOffline />
+            <PitaDarurat portal={isPortal} />
             {PENINJAU.includes(user?.role) && (
               <div className="alert alert-secondary d-flex align-items-center gap-2 py-2 px-3 small mb-3" role="status">
                 <i className="bi bi-eye fs-5"></i>

@@ -54,6 +54,7 @@ class NotifikasiService
             if ($siswa = $u->siswaTerjangkau()) $item = $item->merge($this->tugasPortal($siswa));
             $item = $item->merge($this->pesanBaru());
             $item = $item->merge($this->kaldik());
+            $item = $item->merge($this->pengumuman());
         } else {
             $mapel = $u->isPengelola() ? null : $u->mapelDiampu(); // null = semua mapel
             if ($u->isPengelola() || $mapel) {
@@ -79,6 +80,7 @@ class NotifikasiService
             if (!$u->isPeninjau() && $u->bolehAdministrasi('INVENTARIS')) $item = $item->merge($this->inventaris($u));
             if (!$u->isPeninjau()) $item = $item->merge($this->disposisiSaya($u));
             $item = $item->merge($this->kaldik());
+            $item = $item->merge($this->pengumuman());
         }
 
         $urutan = ['danger' => 0, 'warning' => 1, 'info' => 2, 'success' => 3];
@@ -416,6 +418,35 @@ class NotifikasiService
     }
 
     /** Tugas & PR (portal): tenggat dekat / perlu diperbaiki, dan tugas yang baru dinilai. */
+    /** Pengumuman tayang yang belum dibaca: Darurat satu per satu (merah), sisanya digabung. */
+    private function pengumuman(): array
+    {
+        $u = $this->user;
+        $belum = PengumumanService::belumDibaca($u);
+        if ($belum->isEmpty()) return [];
+        $tautan = fn(?int $id = null) => ($u->isPortal() ? '/dashboard/portal?tab=pengumuman' : '/dashboard/pengumuman') . ($id ? ($u->isPortal() ? '&' : '?') . 'id=' . $id : '');
+        $hasil = [];
+        foreach ($belum->where('kategori', 'DARURAT')->take(3) as $p) {
+            $hasil[] = $this->buat('pengumuman-darurat', [$p->id], [
+                'tingkat' => 'danger', 'kategori' => 'Pengumuman', 'ikon' => 'bi-exclamation-octagon',
+                'judul' => 'Pengumuman darurat: ' . $p->judul,
+                'pesan' => \Illuminate\Support\Str::limit(\App\Support\HtmlAman::teks($p->isi), 140) ?: 'Buka untuk membaca.',
+                'tautan' => $tautan($p->id), 'waktu' => $p->tayang_mulai->toIso8601String(),
+            ]);
+        }
+        $lain = $belum->where('kategori', '!=', 'DARURAT')->values();
+        if ($lain->isNotEmpty()) {
+            $satu = $lain->count() === 1 ? $lain[0] : null;
+            $hasil[] = $this->buat('pengumuman-baru', $lain->pluck('id')->all(), [
+                'tingkat' => 'info', 'kategori' => 'Pengumuman', 'ikon' => 'bi-megaphone',
+                'judul' => $satu ? 'Pengumuman: ' . $satu->judul : $lain->count() . ' pengumuman belum dibaca',
+                'pesan' => $satu ? ('Dari ' . ($satu->nama_pembuat ?: 'sekolah') . '. Buka untuk membaca.') : self::daftarNama($lain->pluck('judul'), 3) . '.',
+                'jumlah' => $lain->count(), 'tautan' => $tautan($satu?->id), 'waktu' => $lain->max(fn($p) => $p->tayang_mulai)->toIso8601String(),
+            ]);
+        }
+        return $hasil;
+    }
+
     private function tugasPortal(array $siswa): array
     {
         $p = \App\Services\TugasService::pengingatPortal($siswa, $this->periode, $this->sekarang);

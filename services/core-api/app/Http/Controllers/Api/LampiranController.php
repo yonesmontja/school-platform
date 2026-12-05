@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  */
 class LampiranController extends Controller
 {
-    public const ENTITAS = ['pembinaan', 'jurnal'];
+    public const ENTITAS = ['pembinaan', 'jurnal', 'pengumuman'];
     private const MIME = [
         'image/jpeg' => ['FOTO', 'jpg'], 'image/png' => ['FOTO', 'png'], 'image/webp' => ['FOTO', 'webp'], 'image/gif' => ['FOTO', 'gif'],
         'video/mp4' => ['VIDEO', 'mp4'], 'video/webm' => ['VIDEO', 'webm'], 'video/quicktime' => ['VIDEO', 'mov'], 'video/3gpp' => ['VIDEO', '3gp'],

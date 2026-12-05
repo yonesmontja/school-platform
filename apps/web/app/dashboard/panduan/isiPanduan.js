@@ -717,6 +717,27 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "pengumuman", kelompok: "guru", judul: "Pengumuman sekolah, kelas, dan ekskul", icon: "bi-megaphone",
+    href: "/dashboard/pengumuman", peran: ["admin", "kepsek", "guru", "operator"],
+    langkah: [
+      "Buka menu Pengumuman, lalu tekan Buat pengumuman. Tombol ini muncul untuk kepala sekolah, admin, operator yang diberi tugas Pengumuman, wali kelas, dan guru pembina ekskul.",
+      "Isi judul dan pilih kategori: Umum, Akademik, Kegiatan, Libur, Keuangan, atau Darurat.",
+      "Pilih sasaran. Kepala sekolah, admin, dan operator bisa memilih Semua warga sekolah, Guru & staf, Semua orang tua & siswa, atau orang tua & siswa per tingkat, per kelas, atau per ekskul. Wali kelas hanya bisa memilih kelas binaannya, dan pembina hanya ekskul yang dibinanya.",
+      "Tulis isi pengumuman. Foto dan video bisa disisipkan langsung di isi.",
+      "Pilih Tayang sekarang atau Jadwalkan dengan tanggal dan jam tayang. Isi Tayang sampai bila pengumuman perlu berhenti tampil pada waktu tertentu; setelah itu pengumuman pindah ke Arsip. Centang Sematkan agar pengumuman tetap di paling atas.",
+      "Tekan Tayangkan (atau Jadwalkan). Formulir tetap terbuka, jadi Anda bisa menekan Lampirkan foto/PDF untuk menambah edaran atau denah (maksimal 5), lalu tekan Selesai.",
+      "Di tab Buatan saya (kepala sekolah dan admin: Kelola semua), tekan angka di kolom Dibaca untuk melihat siapa yang sudah dan belum membaca: orang tua & siswa per siswa, serta guru & staf per akun.",
+    ],
+    tips: [
+      "Pengumuman Darurat tampil sebagai pita merah di atas setiap halaman penerima sampai pengumumannya dibuka, dan muncul paling atas di Perlu Tindakan.",
+      "Pengumuman yang belum dibaca muncul di lonceng Perlu Tindakan, di kartu Pengumuman pada halaman Hari Ini, dan sebagai angka merah di tab Pengumuman portal orang tua & siswa.",
+      "Pengumuman yang diubah setelah tayang ditandai Diperbarui, dan versi lamanya tersimpan di Riwayat versi. Tulis keterangan perubahan agar pembaca tahu apa yang berubah.",
+      "Arsipkan sekarang menghentikan tayangan tanpa menghapus; Tayangkan lagi mengembalikannya. Hapus menghilangkan pengumuman beserta lampiran dan tanda dibacanya.",
+      "Siswa dihitung sudah membaca bila akun siswa atau salah satu akun orang tuanya sudah membuka pengumuman. Siswa yang belum punya akun ditandai di rekap.",
+      "Guru mapel yang bukan wali kelas atau pembina ekskul hanya menerima pengumuman. Kepala sekolah bisa memberi operator atau guru tugas Pengumuman Sekolah lewat Administrasi → Operator.",
+    ],
+  },
+  {
     id: "portofolio", kelompok: "wali", judul: "E-portofolio karya siswa", icon: "bi-images",
     href: "/dashboard/portofolio",
     langkah: [
@@ -1323,6 +1344,19 @@ export const BAGIAN = [
       "Kiriman masih bisa diganti selama belum dinilai. Kiriman setelah tenggat tetap diterima, tetapi ditandai Terlambat.",
       "Tugas bertanda Dikumpulkan di kelas cukup dibawa ke sekolah; tidak perlu dikirim lewat portal.",
       "Pemberitahuan di portal mengingatkan tugas yang tenggatnya dua hari lagi, tugas yang perlu diperbaiki, dan tugas yang baru dinilai. Guru juga bisa mengabari lewat WhatsApp.",
+    ],
+  },
+  {
+    id: "pengumuman-ortu", kelompok: "ortu", judul: "Membaca pengumuman sekolah", icon: "bi-megaphone",
+    href: "/dashboard/portal?tab=pengumuman",
+    langkah: [
+      "Buka Portal → tab Pengumuman. Angka merah di tab menunjukkan pengumuman yang belum dibaca.",
+      "Pengumuman bertanda Baru belum Anda buka. Tekan kartunya untuk membaca isi dan membuka lampirannya.",
+      "Pilih Arsip untuk melihat pengumuman yang sudah lewat masa tayangnya.",
+    ],
+    tips: [
+      "Pengumuman darurat tampil sebagai pita merah di atas halaman sampai dibuka.",
+      "Sekolah bisa melihat bahwa pengumuman sudah dibaca, jadi tidak perlu membalas hanya untuk memberi tahu.",
     ],
   },
   {

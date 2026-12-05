@@ -102,9 +102,24 @@ class HariIniController extends Controller
             'tugas' => \App\Services\TugasService::perhatianGuru($u, $sekarang),
             // Supervisi akademik yang menunggu akun ini (supervisor atau guru yang disupervisi)
             'supervisi' => \App\Services\SupervisiService::perhatian($u, $sekarang),
+            // Pengumuman tayang untuk akun ini: yang belum dibaca dulu, lalu yang disematkan (maks. 5)
+            'pengumuman' => $this->pengumuman($u),
             'pengingat' => $notif->take(4)->values(),
             'jumlah_pengingat' => $notif->count(),
             'peringatan_dini' => $peringatan,
         ]);
+    }
+
+    private function pengumuman($u): array
+    {
+        $daftar = \App\Services\PengumumanService::untukAkun($u);
+        $baca = \App\Services\PengumumanService::dibaca($u, $daftar->pluck('id'));
+        return $daftar->map(fn($p) => [
+            'id' => $p->id, 'judul' => $p->judul, 'kategori' => $p->kategori, 'disematkan' => $p->disematkan,
+            'nama_pembuat' => $p->nama_pembuat, 'tayang_lokal' => \App\Services\PengumumanService::waktuLokal($p->tayang_mulai),
+            'dibaca' => (int) $p->dibuat_oleh === (int) $u->id || $baca->has($p->id),
+        ])->filter(fn($x) => !$x['dibaca'] || $x['disematkan'])
+            ->sortBy([fn($a, $b) => $a['dibaca'] <=> $b['dibaca'], fn($a, $b) => ($b['kategori'] === 'DARURAT') <=> ($a['kategori'] === 'DARURAT')])
+            ->take(5)->values()->all();
     }
 }

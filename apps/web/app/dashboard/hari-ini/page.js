@@ -215,6 +215,28 @@ export default function HariIniPage() {
         );
       })}
 
+      {/* PENGUMUMAN: belum dibaca dulu, lalu yang disematkan */}
+      {(data.pengumuman || []).length > 0 && (
+        <>
+          <div className="d-flex align-items-center mb-2 mt-3">
+            <h6 className="fw-bold mb-0 me-auto"><i className="bi bi-megaphone me-1 text-primary"></i>Pengumuman</h6>
+            <Link href="/dashboard/pengumuman" className="small">Semua pengumuman</Link>
+          </div>
+          {data.pengumuman.map((p) => (
+            <a key={p.id} href={`/dashboard/pengumuman?id=${p.id}`} className={`card mb-2 text-decoration-none text-body ${p.kategori === "DARURAT" && !p.dibaca ? "border-danger" : ""}`} data-pengumuman-hari-ini={p.judul}>
+              <div className="card-body py-2 d-flex align-items-center gap-2">
+                <i className={`bi ${p.kategori === "DARURAT" ? "bi-exclamation-octagon-fill text-danger" : p.disematkan ? "bi-pin-angle-fill text-danger" : "bi-megaphone text-primary"} fs-5`} aria-hidden="true"></i>
+                <div className="me-auto min-w-0">
+                  <div className="fw-semibold text-truncate">{p.judul}</div>
+                  <div className="small text-body-secondary">{[p.nama_pembuat, p.tayang_lokal?.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ")}</div>
+                </div>
+                {!p.dibaca && <span className="badge text-bg-primary">Baru</span>}
+              </div>
+            </a>
+          ))}
+        </>
+      )}
+
       {/* EKSTRAKURIKULER HARI INI (pembina, atau wali kelas untuk ekskul berpelatih luar) */}
       {(data.ekskul || []).length > 0 && (
         <>
