@@ -23,7 +23,7 @@ async function bersihkan(kepsek, admin) {
 }
 
 test("Supervisi akademik: jadwal, pra-observasi, penilaian, refleksi, tanda tangan, PDF", async ({ page, masuk }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   const kepsek = await masukApi("kepsek");
   const admin = await masukApi("admin");
   const guru = await masukApi("guru");
@@ -57,6 +57,9 @@ test("Supervisi akademik: jadwal, pra-observasi, penilaian, refleksi, tanda tang
 
     // Supervisor: skor tiap butir (OB1 = 4, selebihnya 3), kesimpulan, Selesai
     await masuk("guru2");
+    // Hari Ini supervisor: supervisi hari ini menunggu dinilai
+    await page.goto("/dashboard/hari-ini");
+    await expect(page.locator('[data-supervisi-hari-ini="NILAI"]')).toContainText("Supervisi Yakobus Wenda hari ini", { timeout: 90_000 });
     await page.goto("/dashboard/supervisi");
     await expect(page.locator("[data-tunggu-supervisi]")).toContainText("Isi penilaian", { timeout: 90_000 });
     await page.locator('[data-baris-supervisi="Yakobus Wenda"]').click();
@@ -112,10 +115,45 @@ test("Supervisi akademik: jadwal, pra-observasi, penilaian, refleksi, tanda tang
     await page.locator("[data-pdf-supervisi]").click();
     expect((await unduh).suggestedFilename()).toMatch(/^Supervisi_Yakobus_Wenda_.+\.pdf$/);
 
+    // Supervisor menyusun tindak lanjut bertenggat
+    await page.locator("[data-tambah-tl]").click();
+    await page.locator("#tl-jenis").selectOption("COACHING");
+    await page.locator("#tl-tenggat").fill(hariIni());
+    await page.locator("#tl-uraian").fill("Coaching pengatur waktu kegiatan inti");
+    await page.locator("[data-simpan-tl]").click();
+    await expect(page.locator('[data-baris-tl="Coaching pengatur waktu kegiatan inti"]')).toContainText("Coaching", { timeout: 30_000 });
+
+    // Guru: pengingat tindak lanjut di Hari Ini, tandai selesai dengan hasil, riwayat terlihat
+    await masuk("guru");
+    await page.goto("/dashboard/hari-ini");
+    await expect(page.locator('[data-supervisi-hari-ini="TINDAK_LANJUT"]')).toContainText("tenggat hari ini", { timeout: 90_000 });
+    await page.locator('[data-supervisi-hari-ini="TINDAK_LANJUT"]').click();
+    const tl = page.locator('[data-baris-tl="Coaching pengatur waktu kegiatan inti"]');
+    await tl.locator("[data-tandai-tl]").click({ timeout: 60_000 });
+    await page.locator("textarea.swal2-textarea").fill("Coaching selesai; kegiatan inti kini memakai pengatur waktu.");
+    await page.locator(".swal2-confirm").click();
+    await expect(tl).toContainText("Coaching selesai", { timeout: 30_000 });
+    await expect(tl.locator("[data-tandai-tl]")).toHaveText("Batalkan selesai");
+    await expect(page.locator("[data-riwayat-guru]")).toContainText("75,6");
+
     // Kepala sekolah: daftar menampilkan nilai & predikat; tab Instrumen
     await masuk("kepsek");
     await page.goto("/dashboard/supervisi");
     await expect(page.locator('[data-baris-supervisi="Yakobus Wenda"]')).toContainText("75,6", { timeout: 90_000 });
+    // Rekap sekolah: cakupan, butir terlemah, riwayat guru, ekspor PDF & Excel
+    await page.getByRole("tab", { name: "Rekap sekolah" }).click();
+    await expect(page.locator("[data-rekap-cakupan]")).toContainText("1", { timeout: 30_000 });
+    await expect(page.locator("[data-butir-lemah]")).toBeVisible();
+    await expect(page.locator("[data-tabel-rekap]")).toContainText("1/1");
+    await page.locator('[data-buka-riwayat="Yakobus Wenda"]').click();
+    await expect(page.locator(".modal [data-riwayat-guru]")).toContainText("2026/2027 Ganjil", { timeout: 30_000 });
+    await page.locator(".modal .btn-close").click();
+    const pdfRekap = page.waitForEvent("download");
+    await page.locator("[data-rekap-pdf]").click();
+    expect((await pdfRekap).suggestedFilename()).toMatch(/^Rekap_Supervisi_.+\.pdf$/);
+    const xlsxRekap = page.waitForEvent("download");
+    await page.locator("[data-rekap-xlsx]").click();
+    expect((await xlsxRekap).suggestedFilename()).toMatch(/^Rekap_Supervisi_.+\.xlsx$/);
     await page.getByRole("tab", { name: "Instrumen" }).click();
     await expect(page.locator("[data-instrumen=OBSERVASI]")).toContainText("Menggembirakan");
   } finally {

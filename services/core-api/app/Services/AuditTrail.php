@@ -41,7 +41,7 @@ class AuditTrail
         'KeuTujuanBayar' => 'Keuangan', 'AdmPengaturan' => 'Administrasi',
         'SuratTemplat' => 'Surat & Arsip', 'SuratKeluar' => 'Surat & Arsip', 'SuratMasuk' => 'Surat & Arsip', 'SuratDisposisi' => 'Surat & Arsip', 'ArsipDokumen' => 'Surat & Arsip',
         'InvBarang' => 'Inventaris', 'InvPemeriksaan' => 'Inventaris', 'InvPeminjaman' => 'Inventaris', 'InvStok' => 'Inventaris', 'InvStokMutasi' => 'Inventaris', 'InvPengadaan' => 'Inventaris',
-        'Supervisi' => 'Supervisi Akademik', 'SupervisiInstrumen' => 'Supervisi Akademik',
+        'Supervisi' => 'Supervisi Akademik', 'SupervisiInstrumen' => 'Supervisi Akademik', 'SupervisiTindakLanjut' => 'Supervisi Akademik',
     ];
 
     // Kolom yang tidak dicatat karena berubah sendiri atau tidak bermakna bagi audit

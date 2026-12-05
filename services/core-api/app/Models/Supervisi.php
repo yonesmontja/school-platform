@@ -28,5 +28,6 @@ class Supervisi extends Model
     public function kelas(): BelongsTo { return $this->belongsTo(Classes::class, 'id_kelas', 'id_kelas'); }
     public function mapel(): BelongsTo { return $this->belongsTo(Subject::class, 'id_mapel', 'id_mapel'); }
     public function modul(): BelongsTo { return $this->belongsTo(ModulAjar::class, 'id_modul', 'id_modul'); }
+    public function tindakLanjut(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(SupervisiTindakLanjut::class, 'id_supervisi')->orderBy('tenggat'); }
     public function periode(): BelongsTo { return $this->belongsTo(MasterPeriode::class, 'id_periode', 'id_periode'); }
 }

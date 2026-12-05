@@ -6,6 +6,7 @@ import { mintaDenganPin } from "@/components/tte/denganPin";
 import { kecilkanFoto } from "@/app/lib/foto";
 import { SKALA, WARNA_PREDIKAT, angka, hitung, panggilSupervisi, tahap, teksTanggal, urlFoto } from "@/app/lib/supervisi";
 import FormJadwal from "./FormJadwal";
+import { RiwayatGuru, TindakLanjut, kunciUsulanTl } from "./TindakLanjut";
 
 const toast = (title, icon = "success") => Swal.fire({ toast: true, position: "top", icon, title, showConfirmButton: false, timer: 2600 });
 
@@ -166,6 +167,23 @@ function Penilaian({ d, onSimpan }) {
     } catch (e) { Swal.fire(selesai ? "Belum bisa diselesaikan" : "Belum tersimpan", e.message, "warning"); } finally { setSimpan(false); }
   };
 
+  const [mode, setMode] = useState("GEMINI");
+  const [sibukAi, setSibukAi] = useState(false);
+  const usulkanAi = async () => {
+    if (Object.values(akhir).some((v) => v.trim())) {
+      const ok = await Swal.fire({ icon: "question", title: "Ganti isian dengan usulan AI?", text: "Kekuatan, area perbaikan, dan rekomendasi yang sudah ditulis akan diganti. Anda tetap bisa mengubahnya.", showCancelButton: true, confirmButtonText: "Ganti", cancelButtonText: "Batal" });
+      if (!ok.isConfirmed) return;
+    }
+    setSibukAi(true);
+    try {
+      const r = await panggilSupervisi(`/supervisi/${d.id}/ai`, { method: "POST", body: JSON.stringify({ ai_mode: mode, skor, catatan }) });
+      setAkhir({ kekuatan: r.data.kekuatan, perbaikan: r.data.perbaikan, rekomendasi: r.data.rekomendasi });
+      setUbah(true);
+      sessionStorage.setItem(kunciUsulanTl(d.id), JSON.stringify(r.data.tindak_lanjut || []));
+      toast(r.data.tindak_lanjut?.length ? "Usulan AI diisi. Usulan tindak lanjut bisa ditambahkan setelah Selesai." : "Usulan AI diisi; periksa dan sesuaikan.");
+    } catch (e) { Swal.fire("Usulan AI gagal", e.message, "warning"); } finally { setSibukAi(false); }
+  };
+
   if (!d.hasil_terbuka) {
     return (
       <section className="card shadow-sm mb-3" data-penilaian>
@@ -225,6 +243,18 @@ function Penilaian({ d, onSimpan }) {
           );
         })}
         <FotoBukti d={d} jumlah={jumlahFoto} setJumlah={setJumlahFoto} boleh={boleh} />
+        {boleh && (
+          <div className="d-flex flex-wrap gap-2 align-items-center mb-2" data-ai-supervisi>
+            <label className="visually-hidden" htmlFor="sv-ai-mode">Penyedia AI</label>
+            <select id="sv-ai-mode" className="form-select form-select-sm w-auto" value={mode} onChange={(e) => setMode(e.target.value)}>
+              {["GEMINI", "CLAUDE", "QWEN", "DEEPSEEK", "OPENKEY"].map((m) => <option key={m} value={m}>{m === "OPENKEY" ? "OpenAI" : m.charAt(0) + m.slice(1).toLowerCase()}</option>)}
+            </select>
+            <button type="button" className="btn btn-sm btn-outline-primary" disabled={sibukAi} onClick={usulkanAi} data-usulkan-ai>
+              {sibukAi ? <span className="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> : <i className="bi bi-stars me-1" aria-hidden="true"></i>}Usulkan kesimpulan dengan AI
+            </button>
+            <small className="text-muted">Dari skor dan catatan di atas, tanpa nama guru maupun siswa.</small>
+          </div>
+        )}
         <div className="row g-2">
           {[["kekuatan", "Kekuatan"], ["perbaikan", "Area perbaikan"], ["rekomendasi", "Rekomendasi / tindak lanjut"]].map(([k, l]) => (
             <div key={k} className="col-md-4">
@@ -370,6 +400,8 @@ export default function DetailSupervisi({ id, data: induk, onKembali }) {
       <Penilaian key={`n${kunci}`} d={d} onSimpan={muat} />
       <Refleksi key={`r${kunci}`} d={d} onSimpan={muat} />
       <TandaTangan d={d} onSimpan={muat} onPdf={pdf} />
+      <TindakLanjut d={d} onUbah={muat} />
+      {d.boleh_riwayat && <RiwayatGuru idGuru={d.id_guru} idAktif={d.id} />}
       {form && daftar && (
         <FormJadwal awal={{ ...d, ada_skor: !!d.skor && Object.keys(d.skor).length > 0 }} guru={daftar.guru} supervisor={daftar.supervisor} idPeriode={d.id_periode}
           onTutup={() => setForm(false)} onSimpan={() => { setForm(false); muat(); }} />

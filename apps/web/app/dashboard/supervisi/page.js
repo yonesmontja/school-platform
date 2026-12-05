@@ -5,6 +5,7 @@ import { WARNA_PREDIKAT, angka, panggilSupervisi, tahap, teksTanggal, tungguSaya
 import DetailSupervisi from "@/components/supervisi/DetailSupervisi";
 import FormJadwal from "@/components/supervisi/FormJadwal";
 import InstrumenSupervisi from "@/components/supervisi/InstrumenSupervisi";
+import RekapSupervisi from "@/components/supervisi/RekapSupervisi";
 
 /** Supervisi akademik: program & jadwal per semester, instrumen; ?id= membuka satu supervisi. */
 export default function SupervisiPage() {
@@ -63,12 +64,12 @@ export default function SupervisiPage() {
       {periode?.terkunci && <div className="alert alert-secondary py-2 small"><i className="bi bi-lock me-1" aria-hidden="true"></i>Semester ini sudah ditutup; data supervisinya hanya bisa dibaca.</div>}
 
       <ul className="nav nav-tabs mb-3" role="tablist">
-        {[["program", "Program & jadwal"], ["instrumen", "Instrumen"]].map(([k, l]) => (
+        {[["program", "Program & jadwal"], ...(data.boleh_rekap ? [["rekap", "Rekap sekolah"]] : []), ["instrumen", "Instrumen"]].map(([k, l]) => (
           <li key={k} className="nav-item" role="presentation"><button type="button" role="tab" aria-selected={tab === k} className={`nav-link ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>{l}</button></li>
         ))}
       </ul>
 
-      {tab === "instrumen" ? <InstrumenSupervisi bolehUbah={data.boleh_kelola} /> : (
+      {tab === "instrumen" ? <InstrumenSupervisi bolehUbah={data.boleh_kelola} /> : tab === "rekap" ? <RekapSupervisi idPeriode={idPeriode} onBuka={buka} /> : (
         <>
           {tunggu.length > 0 && (
             <div className="alert alert-info py-2 small" data-tunggu-supervisi>

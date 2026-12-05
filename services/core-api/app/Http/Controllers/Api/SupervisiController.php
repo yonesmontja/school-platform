@@ -9,6 +9,8 @@ use App\Models\ModulAjar;
 use App\Models\Subject;
 use App\Models\Supervisi;
 use App\Models\SupervisiInstrumen;
+use App\Models\SupervisiTindakLanjut;
+use App\Services\SoalAIService;
 use App\Models\Teacher;
 use App\Models\TransJadwal;
 use App\Models\User;
@@ -87,6 +89,8 @@ class SupervisiController extends Controller
             'selesai_pada' => $s->selesai_pada?->toIso8601String(),
             'ttd_supervisor' => (bool) $s->id_tte_supervisor && !($tte[$s->id_tte_supervisor]['dicabut'] ?? false),
             'ttd_guru' => (bool) $s->id_tte_guru && !($tte[$s->id_tte_guru]['dicabut'] ?? false),
+            'jumlah_tl' => $terbuka ? $s->tindakLanjut->count() : 0,
+            'tl_selesai' => $terbuka ? $s->tindakLanjut->where('status', 'SELESAI')->count() : 0,
             'peran' => [
                 'supervisor' => SupervisiService::supervisor($u, $s), 'guru' => (bool) SupervisiService::gurunya($u, $s),
                 'menilai' => SupervisiService::bolehMenilai($u, $s), 'kelola' => SupervisiService::bolehKelola($u),
@@ -107,7 +111,23 @@ class SupervisiController extends Controller
             'diisi_oleh' => $diisi ? ['name' => $diisi['name'], 'id_guru' => $diisi['id_guru']] : null,
             'periode' => $s->periode?->only(['id_periode', 'tahun_ajaran', 'semester']),
             'modul' => $s->modul ? $s->modul->only(['id_modul', 'judul', 'status', 'fase', 'tp', 'isi', 'jumlah_pertemuan', 'jp_per_pertemuan']) : null,
+            'tindak_lanjut' => $terbuka ? $this->bentukTl($s->tindakLanjut) : [],
+            'jenis_tindak_lanjut' => SupervisiTindakLanjut::JENIS,
+            'boleh_riwayat' => $u->isPengelola() || SupervisiService::gurunya($u, $s),
         ];
+    }
+
+    private function bentukTl($daftar): array
+    {
+        $akun = $this->namaAkun(collect($daftar)->pluck('selesai_oleh'));
+        $hari = now(config('app.zona_sekolah'))->toDateString();
+        return collect($daftar)->map(fn($t) => [
+            'id' => $t->id, 'jenis' => $t->jenis, 'label_jenis' => SupervisiTindakLanjut::JENIS[$t->jenis] ?? $t->jenis, 'uraian' => $t->uraian,
+            'tenggat' => $t->tenggat?->format('Y-m-d'), 'status' => $t->status, 'hasil' => $t->hasil,
+            'selesai_pada' => $t->selesai_pada?->toIso8601String(),
+            'selesai_oleh' => $t->selesai_oleh ? ($akun[$t->selesai_oleh] ?? null) : null,
+            'terlambat' => $t->status === 'RENCANA' && $t->tenggat?->format('Y-m-d') < $hari,
+        ])->values()->all();
     }
 
     // ============================== DAFTAR ==============================
@@ -115,7 +135,7 @@ class SupervisiController extends Controller
     {
         $idPeriode = $this->periode($request);
         $u = $request->user();
-        $q = Supervisi::with(['guru:id_guru,nama_guru', 'kelas:id_kelas,nama_kelas', 'mapel:id_mapel,nama_mapel', 'modul:id_modul,judul'])
+        $q = Supervisi::with(['guru:id_guru,nama_guru', 'kelas:id_kelas,nama_kelas', 'mapel:id_mapel,nama_mapel', 'modul:id_modul,judul', 'tindakLanjut:id,id_supervisi,status,tenggat'])
             ->where('id_periode', $idPeriode);
         if (!$u->isPengelola()) $q->where(fn($w) => $w->where('id_supervisor', $u->id)->when($u->id_guru, fn($x) => $x->orWhere('id_guru', $u->id_guru)));
         $daftar = $q->orderBy('tanggal')->orderBy('jam_mulai')->get();
@@ -123,7 +143,7 @@ class SupervisiController extends Controller
         $kelola = SupervisiService::bolehKelola($u);
         return response()->json([
             'id_periode' => $idPeriode,
-            'boleh_kelola' => $kelola,
+            'boleh_kelola' => $kelola, 'boleh_rekap' => $u->isPengelola(),
             'data' => $daftar->map(fn($s) => $this->bentuk($s, $u, $akun))->values(),
             'guru' => $kelola || $u->isPengelola() ? Teacher::orderBy('nama_guru')->get(['id_guru', 'nama_guru']) : [],
             'supervisor' => $kelola ? $this->calonSupervisor() : [],
@@ -235,7 +255,7 @@ class SupervisiController extends Controller
 
     public function show(Request $request, int $id)
     {
-        $s = $this->ambil($request, $id)->load(['guru:id_guru,nama_guru', 'kelas:id_kelas,nama_kelas', 'mapel:id_mapel,nama_mapel', 'modul', 'periode']);
+        $s = $this->ambil($request, $id)->load(['guru:id_guru,nama_guru', 'kelas:id_kelas,nama_kelas', 'mapel:id_mapel,nama_mapel', 'modul', 'periode', 'tindakLanjut']);
         $akun = $this->namaAkun([$s->id_supervisor, $s->diisi_oleh]);
         return response()->json(['data' => $this->bentuk($s, $request->user(), $akun, true), 'skala' => SupervisiInstrumen::SKALA, 'predikat' => SupervisiService::PREDIKAT]);
     }
@@ -381,6 +401,191 @@ class SupervisiController extends Controller
             return $t;
         });
         return response()->json(['message' => "Ditandatangani secara elektronik (kode {$t->kode}).", 'data' => TteService::ringkas([$t->id])[$t->id]]);
+    }
+
+    // ============================== USULAN AI ==============================
+    /**
+     * Usulan kekuatan/perbaikan/rekomendasi dan tindak lanjut dari skor & catatan (yang sedang diisi di layar atau tersimpan)
+     * serta pra-observasi. Tanpa nama guru dan siswa; hasil hanya usulan yang diperiksa supervisor.
+     */
+    public function ai(Request $request, int $id, SoalAIService $ai)
+    {
+        $s = $this->ambil($request, $id)->load(['mapel:id_mapel,nama_mapel', 'kelas:id_kelas,nama_kelas']);
+        abort_unless(SupervisiService::bolehMenilai($request->user(), $s), 403, 'Usulan AI dipakai supervisor yang ditunjuk atau kepala sekolah.');
+        $v = $request->validate(['ai_mode' => ['required', Rule::in(SoalAIService::MODES)], 'skor' => 'nullable|array', 'catatan' => 'nullable|array', 'catatan.*' => 'nullable|string|max:3000']);
+        $skor = $request->has('skor') ? ($v['skor'] ?? []) : ($s->skor ?? []);
+        $catatan = $request->has('catatan') ? ($v['catatan'] ?? []) : ($s->catatan ?? []);
+        $bersih = [];
+        foreach ($s->instrumen ?? [] as $ins) foreach ($ins['butir'] ?? [] as $b) {
+            $x = $skor[$ins['kode']][$b['kode']] ?? null;
+            if (is_numeric($x) && in_array((int) $x, [1, 2, 3, 4], true)) $bersih[$ins['kode']][$b['kode']] = (int) $x;
+        }
+        abort_unless($bersih, 422, 'Beri skor pada butir instrumen dulu; usulan AI disusun dari skor dan catatan.');
+        $h = SupervisiService::hitung($s->instrumen ?? [], $bersih);
+        $konteks = [
+            'mapel' => $s->mapel?->nama_mapel, 'kelas' => $s->kelas?->nama_kelas,
+            'pra_observasi' => array_filter((array) ($s->pra ?? [])),
+            'instrumen' => collect($s->instrumen ?? [])->map(fn($ins) => [
+                'nama' => $ins['nama'], 'nilai' => $h['per'][$ins['kode']] ?? null,
+                'butir' => collect($ins['butir'] ?? [])->map(fn($b) => ['kelompok' => $b['kelompok'], 'uraian' => $b['uraian'], 'skor' => $bersih[$ins['kode']][$b['kode']] ?? null])->values()->all(),
+                'catatan' => trim((string) ($catatan[$ins['kode']] ?? '')) ?: null,
+            ])->values()->all(),
+            'nilai_akhir' => $h['nilai'], 'predikat' => $h['predikat'],
+        ];
+        $hasil = $ai->catatanSupervisi($konteks, $v['ai_mode']);
+        if ($hasil === null) return response()->json(['message' => $ai->galat() ?: 'AI tidak memberi jawaban.'], 422);
+        $hari = now(config('app.zona_sekolah'))->startOfDay();
+        $teks = fn($x) => mb_substr(trim((string) $x), 0, 3000);
+        return response()->json(['data' => [
+            'kekuatan' => $teks($hasil['kekuatan'] ?? ''), 'perbaikan' => $teks($hasil['perbaikan'] ?? ''), 'rekomendasi' => $teks($hasil['rekomendasi'] ?? ''),
+            'tindak_lanjut' => collect($hasil['tindak_lanjut'] ?? [])->filter(fn($t) => is_array($t) && trim((string) ($t['uraian'] ?? '')) !== '')->take(3)->map(fn($t) => [
+                'jenis' => isset(SupervisiTindakLanjut::JENIS[$t['jenis'] ?? '']) ? $t['jenis'] : 'LAINNYA',
+                'uraian' => mb_substr(trim((string) $t['uraian']), 0, 1000),
+                'tenggat' => $hari->copy()->addWeeks(min(max((int) ($t['minggu'] ?? 2), 1), 8))->toDateString(),
+            ])->values()->all(),
+        ]]);
+    }
+
+    // ============================== TINDAK LANJUT ==============================
+    private function aturanTl(): array
+    {
+        return ['jenis' => ['required', Rule::in(array_keys(SupervisiTindakLanjut::JENIS))], 'uraian' => 'required|string|max:1000', 'tenggat' => 'required|date_format:Y-m-d'];
+    }
+
+    private function tl(Request $request, int $idTl): SupervisiTindakLanjut
+    {
+        $t = SupervisiTindakLanjut::with('supervisi')->findOrFail($idTl);
+        abort_unless(SupervisiService::bolehLihat($request->user(), $t->supervisi), 403, 'Anda tidak terlibat dalam supervisi ini.');
+        return $t;
+    }
+
+    public function tambahTl(Request $request, int $id)
+    {
+        $s = $this->ambil($request, $id);
+        abort_unless(SupervisiService::bolehMenilai($request->user(), $s), 403, 'Tindak lanjut disusun supervisor atau kepala sekolah.');
+        abort_unless($s->status === 'SELESAI', 422, 'Tindak lanjut disusun setelah supervisi selesai.');
+        $v = $request->validate($this->aturanTl());
+        $t = SupervisiTindakLanjut::create(['id_supervisi' => $s->id, 'jenis' => $v['jenis'], 'uraian' => trim($v['uraian']), 'tenggat' => $v['tenggat'], 'status' => 'RENCANA', 'dibuat_oleh' => $request->user()->id]);
+        return response()->json(['message' => 'Tindak lanjut ditambahkan.', 'data' => ['id' => $t->id]], 201);
+    }
+
+    public function ubahTl(Request $request, int $idTl)
+    {
+        $t = $this->tl($request, $idTl);
+        abort_unless(SupervisiService::bolehMenilai($request->user(), $t->supervisi), 403, 'Tindak lanjut diubah supervisor atau kepala sekolah.');
+        $v = $request->validate($this->aturanTl());
+        $t->update(['jenis' => $v['jenis'], 'uraian' => trim($v['uraian']), 'tenggat' => $v['tenggat']]);
+        return response()->json(['message' => 'Tindak lanjut disimpan.']);
+    }
+
+    public function hapusTl(Request $request, int $idTl)
+    {
+        $t = $this->tl($request, $idTl);
+        abort_unless(SupervisiService::bolehMenilai($request->user(), $t->supervisi), 403, 'Tindak lanjut dihapus supervisor atau kepala sekolah.');
+        $t->delete();
+        return response()->json(['message' => 'Tindak lanjut dihapus.']);
+    }
+
+    /** Tandai selesai (dengan catatan hasil) atau kembalikan ke rencana: guru, supervisor, atau kepala sekolah. */
+    public function statusTl(Request $request, int $idTl)
+    {
+        $t = $this->tl($request, $idTl);
+        $u = $request->user();
+        abort_unless(SupervisiService::gurunya($u, $t->supervisi) || SupervisiService::bolehMenilai($u, $t->supervisi), 403, 'Status tindak lanjut diubah guru, supervisor, atau kepala sekolah.');
+        $v = $request->validate(['selesai' => 'required|boolean', 'hasil' => 'nullable|string|max:2000']);
+        if ($v['selesai']) {
+            abort_unless(trim((string) ($v['hasil'] ?? '')) !== '', 422, 'Tulis hasil tindak lanjutnya.');
+            $t->update(['status' => 'SELESAI', 'hasil' => trim($v['hasil']), 'selesai_pada' => now(), 'selesai_oleh' => $u->id]);
+            return response()->json(['message' => 'Tindak lanjut ditandai selesai.']);
+        }
+        $t->update(['status' => 'RENCANA', 'selesai_pada' => null, 'selesai_oleh' => null]);
+        return response()->json(['message' => 'Tindak lanjut dikembalikan ke rencana.']);
+    }
+
+    // ============================== REKAP & RIWAYAT ==============================
+    /** Ringkas satu supervisi untuk rekap/riwayat: nilai per instrumen, tindak lanjut. */
+    private function barisRekap(Supervisi $s, array $akun): array
+    {
+        $h = SupervisiService::hitung($s->instrumen ?? [], $s->skor);
+        $hari = now(config('app.zona_sekolah'))->toDateString();
+        return [
+            'id' => $s->id, 'id_periode' => $s->id_periode, 'periode' => $s->periode ? "{$s->periode->tahun_ajaran} {$s->periode->semester}" : $s->id_periode,
+            'tanggal' => $s->tanggal?->format('Y-m-d'), 'id_guru' => $s->id_guru, 'nama_guru' => $s->guru?->nama_guru ?? $s->id_guru,
+            'nama_mapel' => $s->mapel?->nama_mapel, 'nama_kelas' => $s->kelas?->nama_kelas, 'nama_supervisor' => $akun[$s->id_supervisor]['nama'] ?? null,
+            'status' => $s->status, 'nilai' => $s->status === 'SELESAI' ? $s->nilai : null, 'predikat' => $s->status === 'SELESAI' ? $s->predikat : null,
+            'per_instrumen' => $s->status === 'SELESAI' ? $h['per'] : [],
+            'ttd_guru' => (bool) $s->id_tte_guru, 'ttd_supervisor' => (bool) $s->id_tte_supervisor,
+            'tl_jumlah' => $s->tindakLanjut->count(), 'tl_selesai' => $s->tindakLanjut->where('status', 'SELESAI')->count(),
+            'tl_terlambat' => $s->tindakLanjut->filter(fn($t) => $t->status === 'RENCANA' && $t->tenggat?->format('Y-m-d') < $hari)->count(),
+        ];
+    }
+
+    /** Rekap sekolah satu semester (kepala sekolah, admin, peninjau): per supervisi, sebaran predikat, butir terlemah, guru belum disupervisi. */
+    public function rekap(Request $request)
+    {
+        abort_unless($request->user()->isPengelola(), 403, 'Rekap supervisi sekolah untuk kepala sekolah, admin, dan peninjau.');
+        $idPeriode = $this->periode($request);
+        $daftar = Supervisi::with(['guru:id_guru,nama_guru', 'kelas:id_kelas,nama_kelas', 'mapel:id_mapel,nama_mapel', 'periode', 'tindakLanjut:id,id_supervisi,status,tenggat'])
+            ->where('id_periode', $idPeriode)->orderBy('tanggal')->get();
+        $akun = $this->namaAkun($daftar->pluck('id_supervisor'));
+        $baris = $daftar->map(fn($s) => $this->barisRekap($s, $akun))->values();
+        $selesai = $daftar->where('status', 'SELESAI');
+        // Rata-rata skor per butir dari salinan instrumen tiap supervisi yang selesai
+        $butir = [];
+        $instrumen = [];
+        foreach ($selesai as $s) foreach ($s->instrumen ?? [] as $ins) {
+            $instrumen[$ins['kode']] ??= $ins['nama'];
+            foreach ($ins['butir'] ?? [] as $b) {
+                $x = $s->skor[$ins['kode']][$b['kode']] ?? null;
+                if ($x === null) continue;
+                $k = "{$ins['kode']}|{$b['kode']}";
+                $butir[$k] ??= ['instrumen' => $ins['nama'], 'kode' => $b['kode'], 'kelompok' => $b['kelompok'], 'uraian' => $b['uraian'], 'jumlah' => 0, 'n' => 0];
+                $butir[$k]['jumlah'] += $x;
+                $butir[$k]['n']++;
+            }
+        }
+        $butir = collect($butir)->map(fn($b) => ['rata' => round($b['jumlah'] / $b['n'], 2)] + $b)->sortBy([['rata', 'asc'], ['n', 'desc']])->values();
+        foreach (SupervisiInstrumen::orderBy('urutan')->get(['kode', 'nama']) as $i) $instrumen[$i->kode] ??= $i->nama;
+        $rataInstrumen = collect($instrumen)->map(function ($nama, $kode) use ($baris) {
+            $v = $baris->pluck("per_instrumen.{$kode}")->filter(fn($x) => $x !== null);
+            return $v->isNotEmpty() ? round($v->avg(), 2) : null;
+        });
+        $terjadwal = $daftar->pluck('id_guru')->unique();
+        $p = MasterPeriode::find($idPeriode);
+        return response()->json([
+            'periode' => $p?->only(['id_periode', 'tahun_ajaran', 'semester']),
+            'instrumen' => $instrumen,
+            'data' => $baris,
+            'ringkas' => [
+                'jumlah_guru' => Teacher::count(), 'terjadwal' => $terjadwal->count(), 'supervisi' => $daftar->count(), 'selesai' => $selesai->count(),
+                'rata' => $selesai->count() ? round($selesai->avg('nilai'), 2) : null,
+                'predikat' => collect(SupervisiService::PREDIKAT)->mapWithKeys(fn($x) => [$x[1] => $selesai->where('predikat', $x[1])->count()]),
+                'rata_instrumen' => $rataInstrumen,
+                'tl_jumlah' => $baris->sum('tl_jumlah'), 'tl_selesai' => $baris->sum('tl_selesai'), 'tl_terlambat' => $baris->sum('tl_terlambat'),
+            ],
+            'butir_lemah' => $butir->take(8)->values(),
+            'belum' => Teacher::whereNotIn('id_guru', $terjadwal)->orderBy('nama_guru')->get(['id_guru', 'nama_guru']),
+            'periodes' => MasterPeriode::orderByDesc('tahun_ajaran')->orderByDesc('semester')->get(['id_periode', 'tahun_ajaran', 'semester', 'status_aktif']),
+        ]);
+    }
+
+    /** Riwayat supervisi seorang guru lintas semester (guru itu sendiri, kepala sekolah, admin, peninjau). */
+    public function riwayat(Request $request)
+    {
+        $v = $request->validate(['id_guru' => 'required|exists:teachers,id_guru']);
+        $u = $request->user();
+        abort_unless($u->isPengelola() || ($u->id_guru && $u->id_guru === $v['id_guru']), 403, 'Riwayat supervisi hanya untuk guru itu sendiri dan pimpinan sekolah.');
+        $daftar = Supervisi::with(['guru:id_guru,nama_guru', 'kelas:id_kelas,nama_kelas', 'mapel:id_mapel,nama_mapel', 'periode', 'tindakLanjut:id,id_supervisi,status,tenggat'])
+            ->where('id_guru', $v['id_guru'])->where('status', 'SELESAI')->orderBy('tanggal')->get();
+        $akun = $this->namaAkun($daftar->pluck('id_supervisor'));
+        $baris = $daftar->map(fn($s) => $this->barisRekap($s, $akun))->values();
+        $instrumen = [];
+        foreach ($daftar as $s) foreach ($s->instrumen ?? [] as $ins) $instrumen[$ins['kode']] ??= $ins['nama'];
+        return response()->json([
+            'guru' => Teacher::where('id_guru', $v['id_guru'])->first(['id_guru', 'nama_guru']),
+            'instrumen' => $instrumen,
+            'data' => $baris->map(fn($b, $i) => $b + ['selisih' => $i > 0 && $b['nilai'] !== null && $baris[$i - 1]['nilai'] !== null ? round($b['nilai'] - $baris[$i - 1]['nilai'], 2) : null])->values(),
+        ]);
     }
 
     // ============================== INSTRUMEN ==============================

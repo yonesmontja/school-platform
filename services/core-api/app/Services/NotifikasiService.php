@@ -70,6 +70,7 @@ class NotifikasiService
             $item = $item->merge($this->pembinaanPresensi());
             if (!$u->isPeninjau() && $u->id_guru) $item = $item->merge($this->ekskul());
             if (!$u->isPeninjau()) $item = $item->merge($this->tugas());
+            if (!$u->isPeninjau()) $item = $item->merge($this->supervisi());
             if ($u->isPengelola() || $u->kelasBinaan()) $item = $item->merge($this->peringatanDini());
             if ($u->isAdmin() || $u->isKepsek() || $u->kelasBinaan()) $item = $item->merge($this->pesanBaru());
             if (!$u->isPeninjau() && $u->bolehAdministrasi('SPMB')) $item = $item->merge($this->spmb());
@@ -401,6 +402,17 @@ class NotifikasiService
             'pesan' => self::daftarNama($daftar->map(fn($t) => "{$t['judul']} – {$t['nama_kelas']} ({$t['perlu_periksa']})"), 3) . '.',
             'jumlah' => $n, 'tautan' => $daftar->count() === 1 ? '/dashboard/tugas?id=' . $daftar[0]['id'] : '/dashboard/tugas', 'waktu' => $this->hariIni . 'T00:00:04',
         ])];
+    }
+
+    /** Supervisi akademik: penilaian, pra-observasi, refleksi, tanda tangan, dan tindak lanjut yang menunggu akun ini. */
+    private function supervisi(): array
+    {
+        $ikon = ['NILAI' => 'bi-clipboard2-check', 'PRA' => 'bi-pencil', 'REFLEKSI' => 'bi-chat-left-text', 'TTD' => 'bi-pen', 'TINDAK_LANJUT' => 'bi-flag'];
+        return \App\Services\SupervisiService::perhatian($this->user, $this->sekarang)->take(8)->map(fn($x) => $this->buat('supervisi-' . strtolower($x['jenis']),
+            [$x['id'], $x['id_tl'], $x['jenis'], $x['tanggal'], $x['judul']], [
+                'tingkat' => $x['tingkat'], 'kategori' => 'Supervisi Akademik', 'ikon' => $ikon[$x['jenis']] ?? 'bi-clipboard2-check',
+                'judul' => $x['judul'], 'pesan' => $x['pesan'], 'tautan' => '/dashboard/supervisi?id=' . $x['id'], 'waktu' => $this->hariIni . 'T00:00:05',
+            ]))->values()->all();
     }
 
     /** Tugas & PR (portal): tenggat dekat / perlu diperbaiki, dan tugas yang baru dinilai. */

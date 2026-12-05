@@ -100,6 +100,8 @@ class HariIniController extends Controller
             'ekskul' => \App\Services\EkskulService::jadwalHariIni($u, $sekarang, $periode)->values(),
             // Tugas & PR milik akun ini: tenggat hari ini/besok atau kiriman menunggu diperiksa
             'tugas' => \App\Services\TugasService::perhatianGuru($u, $sekarang),
+            // Supervisi akademik yang menunggu akun ini (supervisor atau guru yang disupervisi)
+            'supervisi' => \App\Services\SupervisiService::perhatian($u, $sekarang),
             'pengingat' => $notif->take(4)->values(),
             'jumlah_pengingat' => $notif->count(),
             'peringatan_dini' => $peringatan,

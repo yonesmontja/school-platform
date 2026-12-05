@@ -412,6 +412,13 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/sesi', 'sesi');
         Route::get('/modul', 'modul');
         Route::get('/instrumen', 'instrumen');
+        Route::get('/rekap', 'rekap');
+        Route::get('/riwayat', 'riwayat');
+        Route::put('/tindak-lanjut/{idTl}', 'ubahTl')->whereNumber('idTl');
+        Route::delete('/tindak-lanjut/{idTl}', 'hapusTl')->whereNumber('idTl');
+        Route::put('/tindak-lanjut/{idTl}/status', 'statusTl')->whereNumber('idTl');
+        Route::post('/{id}/tindak-lanjut', 'tambahTl')->whereNumber('id');
+        Route::post('/{id}/ai', 'ai')->whereNumber('id')->middleware('throttle:20,1');
         Route::put('/instrumen/{kode}', 'simpanInstrumen')->whereIn('kode', \App\Models\SupervisiInstrumen::KODE);
         Route::get('/{id}', 'show')->whereNumber('id');
         Route::put('/{id}', 'update')->whereNumber('id');

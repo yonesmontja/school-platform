@@ -262,6 +262,27 @@ export default function HariIniPage() {
         </>
       )}
 
+      {/* SUPERVISI AKADEMIK: observasi, pra-observasi, refleksi, tanda tangan, tindak lanjut yang menunggu Anda */}
+      {(data.supervisi || []).length > 0 && (
+        <>
+          <div className="d-flex align-items-center mb-2 mt-3">
+            <h6 className="fw-bold mb-0 me-auto"><i className="bi bi-clipboard2-check me-1 text-primary"></i>Supervisi Akademik</h6>
+            <Link href="/dashboard/supervisi" className="small">Semua supervisi</Link>
+          </div>
+          {data.supervisi.map((x) => (
+            <a key={`${x.jenis}-${x.id}-${x.id_tl || 0}`} href={`/dashboard/supervisi?id=${x.id}`} className={`card mb-2 text-decoration-none text-body ${x.tingkat === "warning" ? "border-warning" : ""}`} data-supervisi-hari-ini={x.jenis}>
+              <div className="card-body py-2 d-flex align-items-center gap-2">
+                <div className="me-auto min-w-0">
+                  <div className="fw-semibold text-truncate">{x.judul}</div>
+                  <div className="small text-body-secondary">{x.pesan}</div>
+                </div>
+                <span className={`btn btn-sm ${x.jenis === "NILAI" ? "btn-primary" : "btn-outline-primary"} text-nowrap`}>{{ NILAI: "Nilai", PRA: "Isi", REFLEKSI: "Refleksi", TTD: "Tandatangani", TINDAK_LANJUT: "Buka" }[x.jenis] || "Buka"}</span>
+              </div>
+            </a>
+          ))}
+        </>
+      )}
+
       {/* PERINGATAN & PENGINGAT */}
       {data.peringatan_dini > 0 && (
         <Link href="/dashboard/peringatan-dini" className="card card-body mb-2 mt-3 text-decoration-none border-danger-subtle" data-hi-peringatan>

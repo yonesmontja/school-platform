@@ -158,4 +158,88 @@ class SupervisiTest extends TestCase
         $this->assertSame(['B' => 1], $h['kurang']);
         $this->assertEquals(75, $h['nilai']);
     }
+
+    public function test_tahap_b_pengingat_ai_tindak_lanjut_rekap_riwayat(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2030-03-04 00:00', 'UTC')); // Senin 4 Mar 2030 09.00 WIT
+        $this->buatSekolah();
+        $s = $this->sekolah;
+        $this->mock(\App\Services\SoalAIService::class, function ($m) {
+            $m->shouldReceive('catatanSupervisi')->once()
+                ->withArgs(fn($k, $mode) => !str_contains(json_encode($k), 'Guru A') && $k['instrumen'][0]['butir'][0]['skor'] === 2 && $mode === 'GEMINI')
+                ->andReturn(['kekuatan' => 'Pembukaan menarik.', 'perbaikan' => 'Waktu inti.', 'rekomendasi' => 'Pakai pengatur waktu.',
+                    'tindak_lanjut' => [['jenis' => 'COACHING', 'uraian' => 'Coaching manajemen waktu', 'minggu' => 2], ['jenis' => 'ANEH', 'uraian' => 'Baca buku', 'minggu' => 99], ['uraian' => '']]]);
+        });
+
+        Sanctum::actingAs($s->kepsek);
+        $id = $this->postJson('/api/supervisi', ['id_guru' => 'GR-A', 'id_supervisor' => $s->guruB->id, 'tanggal' => '2030-03-04', 'jam_mulai' => '08:00', 'id_mapel' => 'MPL-A', 'instrumen' => ['OBSERVASI']])
+            ->assertCreated()->json('data.id');
+
+        // Pengingat: supervisor menilai hari ini; guru mengisi pra-observasi
+        Sanctum::actingAs($s->guruB);
+        $this->assertSame('NILAI', $this->getJson('/api/hari-ini')->assertOk()->json('supervisi.0.jenis'));
+        $this->assertTrue(collect($this->getJson('/api/notifikasi')->json('data'))->contains(fn($n) => $n['jenis'] === 'supervisi-nilai' && str_contains($n['judul'], 'Guru A hari ini')));
+        Sanctum::actingAs($s->guruA);
+        $this->assertTrue(collect($this->getJson('/api/notifikasi')->json('data'))->contains(fn($n) => $n['jenis'] === 'supervisi-pra'));
+        $this->postJson("/api/supervisi/{$id}/ai", ['ai_mode' => 'GEMINI'])->assertForbidden();
+
+        // Usulan AI dari skor di layar: mode salah / tanpa skor ditolak; tanpa nama; jenis asing → LAINNYA; tenggat dari minggu (maks 8)
+        Sanctum::actingAs($s->guruB);
+        $ins = Supervisi::find($id)->instrumen;
+        $kode = array_column($ins[0]['butir'], 'kode');
+        $this->postJson("/api/supervisi/{$id}/ai", ['ai_mode' => 'XYZ'])->assertStatus(422);
+        $this->postJson("/api/supervisi/{$id}/ai", ['ai_mode' => 'GEMINI', 'skor' => []])->assertStatus(422);
+        $layar = ['OBSERVASI' => array_fill_keys($kode, 4)];
+        $layar['OBSERVASI']['OB1'] = 2;
+        $r = $this->postJson("/api/supervisi/{$id}/ai", ['ai_mode' => 'GEMINI', 'skor' => $layar])->assertOk()->json('data');
+        $this->assertSame('Pembukaan menarik.', $r['kekuatan']);
+        $this->assertCount(2, $r['tindak_lanjut']);
+        $this->assertSame(['COACHING', '2030-03-18'], [$r['tindak_lanjut'][0]['jenis'], $r['tindak_lanjut'][0]['tenggat']]);
+        $this->assertSame(['LAINNYA', '2030-04-29'], [$r['tindak_lanjut'][1]['jenis'], $r['tindak_lanjut'][1]['tenggat']]);
+
+        // Tindak lanjut hanya setelah selesai
+        $this->postJson("/api/supervisi/{$id}/tindak-lanjut", ['jenis' => 'COACHING', 'uraian' => 'x', 'tenggat' => '2030-03-18'])->assertStatus(422);
+        $this->putJson("/api/supervisi/{$id}/penilaian", ['skor' => ['OBSERVASI' => array_fill_keys($kode, 4)], 'kekuatan' => 'a', 'perbaikan' => 'b', 'rekomendasi' => 'c', 'selesai' => true])
+            ->assertOk()->assertJsonPath('predikat', 'Amat Baik');
+        $tl = $this->postJson("/api/supervisi/{$id}/tindak-lanjut", ['jenis' => 'COACHING', 'uraian' => 'Coaching manajemen waktu', 'tenggat' => '2030-03-18'])->assertCreated()->json('data.id');
+        $lewat = $this->postJson("/api/supervisi/{$id}/tindak-lanjut", ['jenis' => 'OBSERVASI_ULANG', 'uraian' => 'Observasi ulang', 'tenggat' => '2030-03-01'])->assertCreated()->json('data.id');
+        $this->postJson("/api/supervisi/{$id}/tindak-lanjut", ['jenis' => 'ANEH', 'uraian' => 'x', 'tenggat' => '2030-03-18'])->assertStatus(422);
+        $this->putJson("/api/supervisi/tindak-lanjut/{$tl}", ['jenis' => 'PELATIHAN', 'uraian' => 'Workshop diferensiasi', 'tenggat' => '2030-03-20'])->assertOk();
+
+        // Guru: tidak bisa menambah; menandai selesai butuh hasil; tindak lanjut terlewat muncul di pengingat
+        Sanctum::actingAs($s->guruA);
+        $this->postJson("/api/supervisi/{$id}/tindak-lanjut", ['jenis' => 'COACHING', 'uraian' => 'x', 'tenggat' => '2030-03-18'])->assertForbidden();
+        $this->deleteJson("/api/supervisi/tindak-lanjut/{$tl}")->assertForbidden();
+        $this->assertTrue(collect($this->getJson('/api/notifikasi')->json('data'))->contains(fn($n) => $n['jenis'] === 'supervisi-tindak_lanjut' && $n['tingkat'] === 'warning' && str_contains($n['judul'], 'lewat 3 hari')));
+        $this->putJson("/api/supervisi/tindak-lanjut/{$lewat}/status", ['selesai' => true])->assertStatus(422);
+        $this->putJson("/api/supervisi/tindak-lanjut/{$lewat}/status", ['selesai' => true, 'hasil' => 'Sudah diobservasi ulang, waktu lebih rapi.'])->assertOk();
+        $d = $this->getJson("/api/supervisi/{$id}")->assertOk()->json('data');
+        $this->assertSame(['OBSERVASI_ULANG', 'PELATIHAN'], array_column($d['tindak_lanjut'], 'jenis')); // urut tenggat
+        $this->assertSame(['SELESAI', 'RENCANA'], array_column($d['tindak_lanjut'], 'status'));
+        $this->assertSame('GR-A', $d['tindak_lanjut'][0]['selesai_oleh']['id_guru']);
+
+        // Rekap: hanya pimpinan; butir terlemah; guru belum disupervisi
+        $this->getJson('/api/supervisi/rekap')->assertForbidden();
+        Sanctum::actingAs($s->kepsek);
+        $rk = $this->getJson('/api/supervisi/rekap')->assertOk()->assertJsonCount(1, 'data')->json();
+        $this->assertSame(1, $rk['ringkas']['predikat']['Amat Baik']);
+        $this->assertEquals(100, $rk['ringkas']['rata_instrumen']['OBSERVASI']);
+        $this->assertSame(['tl_jumlah' => 2, 'tl_selesai' => 1], ['tl_jumlah' => $rk['data'][0]['tl_jumlah'], 'tl_selesai' => $rk['data'][0]['tl_selesai']]);
+        $this->assertSame(['GR-B'], array_column($rk['belum'], 'id_guru'));
+        $this->assertCount(8, $rk['butir_lemah']);
+
+        // Riwayat lintas semester: supervisi semester lalu (nilai 80) → selisih +20
+        MasterPeriode::create(['id_periode' => 'PER-L', 'tahun_ajaran' => '2029/2030', 'semester' => 'Ganjil', 'status_aktif' => 'TUTUP']);
+        Supervisi::create(['id_periode' => 'PER-L', 'id_guru' => 'GR-A', 'id_supervisor' => $s->kepsek->id, 'tanggal' => '2029-10-10', 'instrumen' => $ins,
+            'status' => 'SELESAI', 'nilai' => 80, 'predikat' => 'Cukup']);
+        $rw = $this->getJson('/api/supervisi/riwayat?id_guru=GR-A')->assertOk()->assertJsonCount(2, 'data')->json('data');
+        $this->assertSame('2029/2030 Ganjil', $rw[0]['periode']);
+        $this->assertEquals(20, $rw[1]['selisih']);
+        Sanctum::actingAs($s->guruA);
+        $this->getJson('/api/supervisi/riwayat?id_guru=GR-A')->assertOk();
+        $this->getJson('/api/supervisi/riwayat?id_guru=GR-B')->assertForbidden();
+        Sanctum::actingAs($s->guruB);
+        $this->getJson('/api/supervisi/riwayat?id_guru=GR-A')->assertForbidden();
+        \Illuminate\Support\Carbon::setTestNow();
+    }
 }

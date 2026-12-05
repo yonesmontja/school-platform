@@ -89,6 +89,14 @@ export async function eksporLembarSupervisi(d) {
   paragraf([["Kekuatan", d.kekuatan || "-"], ["Area perbaikan", d.perbaikan || "-"], ["Rekomendasi", d.rekomendasi || "-"]]);
   judulBagian(`${huruf(2)}. Refleksi guru`);
   paragraf([["Refleksi", d.refleksi || "-"]]);
+  if (d.tindak_lanjut?.length) {
+    judulBagian(`${huruf(3)}. Rencana tindak lanjut`);
+    autoTable(doc, { ...gaya, startY: y, head: [["No", "Jenis", "Uraian", "Tenggat", "Hasil"].map(t)],
+      columnStyles: { 0: { cellWidth: 9, halign: "center" }, 1: { cellWidth: 28 }, 3: { cellWidth: 24 }, 4: { cellWidth: 52 } },
+      body: d.tindak_lanjut.map((x, i) => [String(i + 1), t(x.label_jenis), t(x.uraian), t(new Date(`${x.tenggat}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })),
+        t(x.status === "SELESAI" ? `Selesai: ${x.hasil || ""}` : x.terlambat ? "Belum (terlewat)" : "Belum")]) });
+    y = doc.lastAutoTable.finalY + 4;
+  }
 
   // Tanda tangan: guru (kiri) & supervisor (kanan); kepala sekolah mengetahui bila supervisor guru senior
   const tinggi = d.supervisor_kepsek ? 44 : 88;
@@ -115,4 +123,83 @@ export async function eksporLembarSupervisi(d) {
 
   selesaikanPdf(doc, sek, { judul, sub });
   doc.save(`Supervisi_${aman(d.nama_guru)}_${aman(d.tanggal)}.pdf`);
+}
+
+// ============================== REKAP SEKOLAH ==============================
+/** Baris rekap satu semester: per supervisi, nilai tiap instrumen, nilai akhir, predikat, tanda tangan, tindak lanjut. */
+export function susunRekapSupervisi(r) {
+  const kode = Object.keys(r.instrumen || {});
+  const kepala = ["No", "Tanggal", "Guru", "Mapel / Kelas", "Supervisor", ...kode.map((k) => r.instrumen[k]), "Nilai", "Predikat", "Tanda tangan", "Tindak lanjut"];
+  const isi = r.data.map((x, i) => [i + 1, x.tanggal, x.nama_guru, [x.nama_mapel, x.nama_kelas].filter(Boolean).join(" / ") || "-", x.nama_supervisor || "-",
+    ...kode.map((k) => (x.per_instrumen?.[k] ?? "-")), x.nilai ?? "-", x.predikat || (x.status === "SELESAI" ? "-" : "Belum selesai"),
+    x.status !== "SELESAI" ? "-" : x.ttd_guru && x.ttd_supervisor ? "Lengkap" : x.ttd_guru || x.ttd_supervisor ? "Sebagian" : "Belum",
+    x.tl_jumlah ? `${x.tl_selesai}/${x.tl_jumlah}${x.tl_terlambat ? ` (${x.tl_terlambat} terlewat)` : ""}` : "-"]);
+  const lemah = (r.butir_lemah || []).map((b, i) => [i + 1, b.instrumen, b.uraian, b.rata, b.n]);
+  return { kepala, isi, lemah };
+}
+
+export async function eksporRekapPdf(r) {
+  const [{ default: jsPDF }, { default: autoTable }, pdf, { tandatanganiEkspor }] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi"), import("@/components/tte/ekspor")]);
+  const { kopPdf, selesaikanPdf, ttdPdf, teksPdf, gayaTabelResmi, ATAS_ISI, BAWAH_ISI } = pdf;
+  const { kepala, isi, lemah } = susunRekapSupervisi(r);
+  const judul = "Rekap Supervisi Akademik";
+  const sub = r.periode ? `${r.periode.tahun_ajaran} ${r.periode.semester}` : "";
+  const sek = await tandatanganiEkspor(await muatSekolah(null), { jenis: "SUPERVISI_REKAP", idDokumen: r.periode?.id_periode || "", judul: `${judul} ${sub}`, isi: [isi] });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const t = (v) => teksPdf(String(v ?? ""));
+  const margin = { ...gayaTabelResmi.margin, top: ATAS_ISI, bottom: BAWAH_ISI + 4 };
+  kopPdf(doc, sek, { judul, sub });
+  const g = r.ringkas;
+  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(17, 24, 39);
+  doc.text(t(`Guru terjadwal ${g.terjadwal} dari ${g.jumlah_guru}  ·  supervisi selesai ${g.selesai} dari ${g.supervisi}  ·  rata-rata nilai ${angka(g.rata)}  ·  `
+    + Object.entries(g.predikat).map(([k, v]) => `${k} ${v}`).join(", ") + `  ·  tindak lanjut selesai ${g.tl_selesai} dari ${g.tl_jumlah}${g.tl_terlambat ? ` (${g.tl_terlambat} terlewat)` : ""}`), 14, ATAS_ISI);
+  autoTable(doc, { ...gayaTabelResmi, styles: { ...gayaTabelResmi.styles, fontSize: 7.5, cellPadding: 1, valign: "middle" }, margin, startY: ATAS_ISI + 3,
+    columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 20 } },
+    head: [kepala.map(t)], body: isi.length ? isi.map((x) => x.map((v) => t(typeof v === "number" ? angka(v) : v))) : [[{ content: "Belum ada supervisi.", colSpan: kepala.length }]] });
+  let y = doc.lastAutoTable.finalY + 5;
+  if (lemah.length) {
+    autoTable(doc, { ...gayaTabelResmi, styles: { ...gayaTabelResmi.styles, fontSize: 7.5, cellPadding: 1 }, margin, startY: y,
+      columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 50 }, 3: { cellWidth: 20, halign: "center" }, 4: { cellWidth: 20, halign: "center" } },
+      head: [["No", "Instrumen", "Butir dengan rata-rata skor terendah (prioritas pengembangan)", "Rata skor", "Jumlah"].map(t)], body: lemah.map((x) => x.map((v) => t(typeof v === "number" ? angka(v) : v))) });
+    y = doc.lastAutoTable.finalY + 4;
+  }
+  if (r.belum?.length) {
+    doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(70, 80, 95);
+    const teks = doc.splitTextToSize(t(`Guru belum dijadwalkan: ${r.belum.map((x) => x.nama_guru).join(", ")}.`), doc.internal.pageSize.getWidth() - 28);
+    doc.text(teks, 14, y + 2);
+    y += teks.length * 4 + 2;
+  }
+  ttdPdf(doc, sek, y + 4, { tanggal: new Date() });
+  selesaikanPdf(doc, sek, { judul, sub });
+  doc.save(`Rekap_Supervisi_${aman(sub)}.pdf`);
+}
+
+export async function eksporRekapXlsx(r) {
+  const [{ default: ExcelJS }, sek] = await Promise.all([import("exceljs"), muatSekolah(null)]);
+  const { kepala, isi, lemah } = susunRekapSupervisi(r);
+  const sub = r.periode ? `${r.periode.tahun_ajaran} ${r.periode.semester}` : "";
+  const wb = new ExcelJS.Workbook();
+  const garis = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+  const lembar = (nama, judul, kp, baris, lebar) => {
+    const ws = wb.addWorksheet(nama, { views: [{ state: "frozen", ySplit: 5 }], pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    ws.getCell("A1").value = String(sek?.nama_sekolah || "").toUpperCase();
+    ws.getCell("A1").font = { bold: true, size: 14 };
+    ws.getCell("A2").value = judul;
+    ws.getCell("A2").font = { bold: true, size: 12 };
+    ws.getCell("A3").value = sub;
+    const h = ws.getRow(5);
+    h.values = kp;
+    h.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; c.border = garis; });
+    baris.forEach((b, i) => { const row = ws.getRow(6 + i); row.values = b; row.eachCell((c) => { c.border = garis; c.alignment = { vertical: "top", wrapText: true }; }); });
+    kp.forEach((_, i) => { ws.getColumn(i + 1).width = lebar[i] ?? 12; });
+  };
+  lembar("Rekap", "REKAP SUPERVISI AKADEMIK", kepala, isi, [5, 12, 26, 22, 22]);
+  lembar("Butir Terlemah", "BUTIR DENGAN RATA-RATA SKOR TERENDAH", ["No", "Instrumen", "Butir", "Rata skor", "Jumlah"], lemah, [5, 30, 70, 10, 10]);
+  if (r.belum?.length) lembar("Belum Disupervisi", "GURU BELUM DIJADWALKAN", ["No", "Nama guru"], r.belum.map((x, i) => [i + 1, x.nama_guru]), [5, 40]);
+  const buf = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `Rekap_Supervisi_${aman(sub)}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
