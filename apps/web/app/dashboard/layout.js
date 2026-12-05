@@ -56,6 +56,7 @@ const MENU_GROUPS = [
       { href: "/dashboard/kaldik", label: "Kalender Akademik", icon: "bi-calendar2-range" },
       { href: "/dashboard/perangkat-ajar", label: "Perangkat Ajar", icon: "bi-journal-richtext" },
       { href: "/dashboard/program-ajar", label: "Prota & Promes", icon: "bi-bar-chart-steps" },
+      { href: "/dashboard/supervisi", label: "Supervisi Akademik", icon: "bi-clipboard2-check", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/master-materi", label: "Materi", icon: "bi-journal-bookmark" },
       { href: "/dashboard/iktp", label: "IKTP & Ketuntasan", icon: "bi-list-check" },
       { href: "/dashboard/pustaka-dokumen", label: "Pustaka Dokumen", icon: "bi-folder2-open" },

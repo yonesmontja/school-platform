@@ -695,6 +695,24 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "supervisi", kelompok: "guru", judul: "Supervisi akademik: jadwal, observasi, refleksi, tanda tangan", icon: "bi-clipboard2-check",
+    href: "/dashboard/supervisi", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Kepala sekolah membuka Perencanaan Ajar → Supervisi Akademik, tekan Jadwalkan supervisi, lalu pilih guru dan tanggal. Pilih sesi jadwal mengajar yang akan diobservasi (kelas, mapel, jam, dan modul ajarnya terisi otomatis), supervisor (kepala sekolah sendiri atau guru senior), dan instrumen yang dipakai.",
+      "Guru yang disupervisi membuka supervisinya dan mengisi Pra-observasi: tujuan pembelajaran, hal yang ingin diamati, dan kendala yang dihadapi.",
+      "Saat observasi, supervisor membuka supervisi itu (bisa di HP), menelaah modul ajar lewat Lihat isi, memberi skor 1–4 tiap butir, menulis catatan, dan memotret bukti dengan Ambil/unggah. Tekan Simpan draf kapan saja.",
+      "Setelah pasca-observasi, supervisor mengisi Kekuatan, Area perbaikan, dan Rekomendasi, lalu menekan Selesai. Nilai dan predikat dihitung otomatis, penilaian terkunci, dan hasilnya kini terlihat oleh guru.",
+      "Guru menulis Refleksi, lalu guru dan supervisor masing-masing menekan Tandatangani dengan PIN. Tombol Lembar PDF mengunduh lembar supervisi lengkap dengan kode dan QR tanda tangan yang bisa dicek.",
+    ],
+    tips: [
+      "Nilai tiap instrumen = jumlah skor ÷ skor maksimal × 100; nilai akhir = rata-rata instrumen. Predikat: Amat Baik 91–100, Baik 81–90, Cukup 71–80, Kurang 70 ke bawah.",
+      "Sebelum supervisor menekan Selesai, guru belum melihat skor, catatan, dan foto bukti.",
+      "Tab Instrumen berisi tiga instrumen bawaan (Telaah Modul Ajar RPM, Observasi Pembelajaran, Pasca-Observasi). Kepala sekolah bisa mengubah, menambah, atau menghapus butirnya; supervisi yang sudah dijadwalkan tetap memakai butir lama.",
+      "Bila penilaian perlu dikoreksi, kepala sekolah menekan Buka kembali dan menulis alasannya; tanda tangan yang sudah ada otomatis dicabut.",
+      "Admin, wakasek, dan yayasan hanya melihat. Supervisi yang sudah selesai tidak bisa dihapus agar riwayat kinerja guru tetap utuh.",
+    ],
+  },
+  {
     id: "portofolio", kelompok: "wali", judul: "E-portofolio karya siswa", icon: "bi-images",
     href: "/dashboard/portofolio",
     langkah: [

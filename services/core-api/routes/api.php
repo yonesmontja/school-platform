@@ -405,6 +405,26 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::delete('/pertemuan/{idPertemuan}', [\App\Http\Controllers\Api\EkskulController::class, 'hapusPertemuan'])->whereNumber('idPertemuan');
         Route::put('/{id}/nilai', [\App\Http\Controllers\Api\EkskulController::class, 'simpanNilai'])->whereNumber('id');
     });
+    // Supervisi akademik: kepala sekolah menjadwalkan; supervisor menilai; guru mengisi pra-observasi & refleksi (dicek di SupervisiService)
+    Route::middleware('role:admin,kepsek,guru')->prefix('supervisi')->controller(\App\Http\Controllers\Api\SupervisiController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('/sesi', 'sesi');
+        Route::get('/modul', 'modul');
+        Route::get('/instrumen', 'instrumen');
+        Route::put('/instrumen/{kode}', 'simpanInstrumen')->whereIn('kode', \App\Models\SupervisiInstrumen::KODE);
+        Route::get('/{id}', 'show')->whereNumber('id');
+        Route::put('/{id}', 'update')->whereNumber('id');
+        Route::delete('/{id}', 'destroy')->whereNumber('id');
+        Route::put('/{id}/pra', 'pra')->whereNumber('id');
+        Route::put('/{id}/penilaian', 'penilaian')->whereNumber('id');
+        Route::post('/{id}/buka', 'buka')->whereNumber('id');
+        Route::put('/{id}/refleksi', 'refleksi')->whereNumber('id');
+        Route::post('/{id}/tandatangan', 'tandatangan')->whereNumber('id')->middleware('throttle:20,1');
+        Route::post('/{id}/foto', 'unggahFoto')->whereNumber('id')->middleware('throttle:60,1');
+        Route::get('/{id}/foto/{n}', 'foto')->whereNumber(['id', 'n']);
+        Route::delete('/{id}/foto/{n}', 'hapusFoto')->whereNumber(['id', 'n']);
+    });
     // Pesan wali kelas - orang tua/siswa (akses per utas dicek di PesanService)
     Route::middleware('role:siswa,ortu,admin,kepsek,guru')->prefix('pesan')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\PesanController::class, 'utas']);

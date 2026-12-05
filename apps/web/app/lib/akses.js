@@ -80,6 +80,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/tugas", peran: ["admin", "kepsek", "guru"] },
   // Ekstrakurikuler: semua staf melihat; pengisian dicek di server (pembina, wali kelas untuk pelatih luar)
   { awalan: "/dashboard/ekskul", peran: ["admin", "kepsek", "guru"] },
+  // Supervisi akademik: kepala sekolah menjadwalkan; guru melihat supervisi dirinya atau yang ia supervisi (dicek di server)
+  { awalan: "/dashboard/supervisi", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/pemetaan-rombel", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/kenaikan", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/pantauan-kenaikan", peran: ["admin", "kepsek", "guru"] },
