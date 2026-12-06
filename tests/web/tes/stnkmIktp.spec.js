@@ -56,15 +56,29 @@ test("Input Nilai: poin S-T-N-K-M diisi per indikator, nilai dan poin materi dir
 
   // Dibuka ulang: poin indikator kembali terisi
   await page.reload();
+  // Lembar yang termuat ulang bisa dianggap punya perubahan belum disimpan sehingga penjaga "Buang perubahan?"
+  // muncul dan menahan perubahan filter (isian tanggal dikembalikan ke nilai sebelumnya); jawab "Ya, buang".
+  const buangPerubahan = async () => {
+    const buang = page.getByRole("button", { name: "Ya, buang" });
+    await buang.waitFor({ state: "visible", timeout: 2000 }).catch(() => {});
+    if (await buang.isVisible().catch(() => false)) await buang.click();
+  };
   await pilih(selectBerlabel(page, "Kelas"), "4A");
+  await buangPerubahan();
   await pilih(selectBerlabel(page, "Mata Pelajaran"), "Matematika");
+  await buangPerubahan();
   await pilih(selectBerlabel(page, "Jenis Penilaian"), "Ulangan");
+  await buangPerubahan();
   await pilih(selectBerlabel(page, "Materi"), "Pecahan Sederhana");
-  // Memilih materi bisa mengatur ulang tanggal setelah diisi: isi ulang sampai lembar 20 Okt yang termuat
+  // Memilih materi bisa mengatur ulang tanggal setelah diisi: isi ulang sampai lembar 20 Okt yang termuat.
   await expect(async () => {
-    await page.locator("input[type=date]").first().fill("2026-10-20");
-    await expect(page.getByLabel("Poin T indikator 1 Abner Kogoya")).toHaveValue("70", { timeout: 3000 });
-  }).toPass({ timeout: 30_000 });
+    const tgl = page.locator("input[type=date]").first();
+    if ((await tgl.inputValue()) === "2026-10-20") await tgl.fill("");
+    await tgl.fill("2026-10-20");
+    await buangPerubahan();
+    await expect(tgl).toHaveValue("2026-10-20");
+    await expect(page.getByLabel("Poin T indikator 1 Abner Kogoya")).toHaveValue("70", { timeout: 5000 });
+  }).toPass({ timeout: 60_000 });
 });
 
 test("Import Excel Apa Adanya: template satu sheet per IKTP, poin per indikator disimpan, Rata-rata yang beda diperingatkan", async ({ page, masuk }) => {

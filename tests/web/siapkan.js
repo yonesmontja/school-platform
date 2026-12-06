@@ -21,6 +21,9 @@ async function tunggu(url, kali = 60) {
 module.exports = async () => {
   const infra = path.resolve(__dirname, "../../infra");
   jalankan(`docker compose -f "${path.join(infra, "docker-compose.yml")}" --profile e2e up -d --build core-api-e2e`);
+  // Pastikan server web (build produksi di :3002 / jalur kerja :3001) sudah melayani sebelum tes pertama.
+  // Tanpa ini tes masuk pertama bisa menabrak server yang belum siap dan gagal tanpa sebab yang jelas.
+  await tunggu(`${WEB}/login`, 120);
   // Panaskan halaman sambil API tes bersiap
   const panas = Promise.all(HALAMAN.map((p) => fetch(WEB + p).catch(() => {})));
   await tunggu(`${API}/api/health`, 120);

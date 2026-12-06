@@ -2,7 +2,7 @@
 // dari portal; guru mengembalikan dengan catatan, mencatat Rahel "dikumpulkan di kelas" dan menilainya; orang tua Abner
 // mengumpulkan, lalu dinilai dan nilai tampil di portal. Nilai TIDAK dikirim ke Input Nilai di sini (dicakup tes backend)
 // agar lembar nilai tes lain tetap seperti semula; tugas dibersihkan lewat API.
-const { test, expect, masukApi, API } = require("../bantu");
+const { test, expect, masukApi, API, hariIni } = require("../bantu");
 
 const JUDUL = "PR Pecahan E2E";
 const kirim = async (sesi, metode, p, isi) => {
@@ -19,7 +19,9 @@ async function bersihkan(guru) {
   }
 }
 
-const tanggal = (tambah) => { const t = new Date(); t.setDate(t.getDate() + tambah); if (t.getDay() === 0) t.setDate(t.getDate() + 1); return t.toISOString().slice(0, 10); };
+// Berpijak pada "hari ini" versi tes (jam halaman dibekukan di hari sekolah terakhir saat akhir pekan),
+// bukan jam mesin: di akhir pekan keduanya beda dan tenggat bisa jatuh di pekan yang salah.
+const tanggal = (tambah) => { const t = new Date(`${hariIni()}T12:00:00`); t.setDate(t.getDate() + tambah); if (t.getDay() === 0) t.setDate(t.getDate() + 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 
 test("Tugas & PR: buat, kumpulkan dari portal, kembalikan, dikumpulkan di kelas, nilai", async ({ page, masuk }) => {
   test.setTimeout(300_000);
