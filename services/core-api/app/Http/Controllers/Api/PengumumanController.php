@@ -134,6 +134,9 @@ class PengumumanController extends Controller
             'pertanyaan_konfirmasi' => 'nullable|string|max:200',
             'tenggat_konfirmasi' => 'nullable|date_format:Y-m-d H:i',
             'publik' => 'nullable|boolean',
+            'sumber' => 'nullable|array',
+            'sumber.jenis' => 'required_with:sumber|in:KALDIK',
+            'sumber.id_agenda' => 'required_with:sumber|integer|exists:kaldik_agenda,id',
             'keterangan' => 'nullable|string|max:300',
         ], ['judul.required' => 'Judul pengumuman wajib diisi.']);
     }
@@ -162,13 +165,51 @@ class PengumumanController extends Controller
         $tenggatKonfirmasi = $minta ? self::waktu($v['tenggat_konfirmasi'] ?? null) : null;
         if ($tenggatKonfirmasi && $tenggatKonfirmasi->lte($tayang)) throw ValidationException::withMessages(['tenggat_konfirmasi' => 'Tenggat konfirmasi harus sesudah waktu tayang.']);
 
+        // Tampil di beranda publik: hanya kepala sekolah/admin, hanya sasaran Semua warga sekolah
+        $bolehPublik = $u->isAdmin() || $u->isKepsek();
+        $mintaPublik = (bool) ($v['publik'] ?? false);
+        if ($mintaPublik && !$bolehPublik) abort(403, 'Hanya kepala sekolah atau admin yang bisa menampilkan pengumuman di beranda publik.');
+        if ($mintaPublik && $v['sasaran'] !== 'SEMUA') throw ValidationException::withMessages(['publik' => 'Beranda publik hanya untuk pengumuman sasaran Semua warga sekolah.']);
+        // Yang tidak berhak tetap mempertahankan status publik lama (form mereka tidak menampilkan pilihan ini)
+        $publik = $bolehPublik ? $mintaPublik : ((bool) ($lama?->publik) && $v['sasaran'] === 'SEMUA');
+
         return [
             'judul' => trim($v['judul']), 'isi' => $isi, 'kategori' => $v['kategori'], 'sasaran' => $v['sasaran'], 'target' => $target,
             'disematkan' => (bool) ($v['disematkan'] ?? false), 'tayang_mulai' => $tayang, 'kedaluwarsa' => $habis, 'peran_pembuat' => $peran,
             'perlu_konfirmasi' => $minta, 'pertanyaan_konfirmasi' => $minta ? $pertanyaan : null,
             'tenggat_konfirmasi' => $tenggatKonfirmasi,
-            'publik' => (bool) ($v['publik'] ?? false),
+            'publik' => $publik,
+            // Asal pengumuman (mis. agenda Kaldik); tanpa kiriman, asal lama dipertahankan
+            'sumber' => array_key_exists('sumber', $v) ? self::sumber($v['sumber']) : $lama?->sumber,
         ];
+    }
+
+    /** Asal pengumuman yang disimpan: hanya jenis & id yang sudah tervalidasi (agenda Kaldik harus ada). */
+    private static function sumber(?array $s): ?array
+    {
+        if (!$s) return null;
+        $agenda = \App\Models\KaldikAgenda::find((int) $s['id_agenda']);
+        return ['jenis' => 'KALDIK', 'id_agenda' => (int) $s['id_agenda'], 'id_kaldik' => $agenda?->id_kaldik, 'nama' => $agenda?->nama];
+    }
+
+    /**
+     * Beranda publik (tanpa login): pengumuman yang ditandai tampil di beranda, sudah tayang & belum lewat.
+     * Hanya judul, tanggal, dan ringkasan teks; tanpa lampiran, konfirmasi, atau data penerima.
+     */
+    public function publik()
+    {
+        $sekarang = now();
+        $data = Pengumuman::query()->where('publik', true)->where('sasaran', 'SEMUA')
+            ->where(fn ($q) => $q->whereNull('tayang_mulai')->orWhere('tayang_mulai', '<=', $sekarang))
+            ->where(fn ($q) => $q->whereNull('kedaluwarsa')->orWhere('kedaluwarsa', '>', $sekarang))
+            ->orderByDesc('disematkan')->orderByDesc('tayang_mulai')->limit(5)->get();
+        return response()->json(['data' => $data->map(fn (Pengumuman $p) => [
+            'id' => $p->id, 'judul' => $p->judul,
+            'kategori' => Pengumuman::KATEGORI[$p->kategori] ?? $p->kategori,
+            'tayang' => PengumumanService::waktuLokal($p->tayang_mulai),
+            'sematkan' => (bool) $p->disematkan,
+            'ringkas' => \Illuminate\Support\Str::limit(HtmlAman::teks($p->isi), 280),
+        ])->values()]);
     }
 
     public function store(Request $request)

@@ -295,6 +295,13 @@ export default function KaldikPage() {
                         {boleh.ubah && <td><MenuAksi label={`Aksi untuk ${g.nama}`} items={[
                           aksiUbah(() => formAgenda(g)),
                           ...(g.perlu_cek ? [{ label: "Tandai sudah dicek", ikon: "bi-check2-circle", onClick: () => tandaiCek(g) }] : []),
+                          { label: "Buat pengumuman", ikon: "bi-megaphone", onClick: () => {
+                            // Draf pengumuman dari agenda: pengguna meninjau & menyimpan di halaman Pengumuman (belum tayang)
+                            const tanggal = `${tgl(g.mulai)}${g.selesai && g.selesai !== g.mulai ? ` sampai ${tgl(g.selesai)}` : ""}`;
+                            sessionStorage.setItem("pengumuman-draf", JSON.stringify({ judul: g.nama, isi: `<p>${tanggal}.</p>`,
+                              kategori: g.kategori === "LIBUR" ? "LIBUR" : "AKADEMIK", sasaran: "SEMUA", sumber: { jenis: "KALDIK", id_agenda: g.id } }));
+                            window.location.assign("/dashboard/pengumuman");
+                          } },
                           aksiHapus(() => hapusAgenda(g)),
                         ]} /></td>}
                       </tr>

@@ -741,6 +741,8 @@ export const BAGIAN = [
       "Jawaban konfirmasi terakhir yang berlaku; orang tua masih bisa mengubah jawabannya. Jawaban setelah tenggat tetap diterima tetapi ditandai terlambat di rekap.",
       "Kabari WhatsApp tidak dikirim pada jam tenang 21.00–06.00 waktu sekolah agar tidak mengganggu orang tua. Pengumuman kategori Darurat dikecualikan, dan Anda bisa melewati jam tenang dengan tombol Kirim sekarang.",
       "Tekan Rapikan dengan AI di bawah isi untuk mendapat usulan judul dan isi yang lebih jelas dan santun. Hanya judul dan isi yang dikirim ke AI, tanpa nama siswa atau orang tua. Usulan baru masuk ke isi setelah Anda tekan Pakai usulan, lalu Simpan.",
+      "Kepala sekolah dapat mencentang Tampilkan di beranda publik untuk pengumuman sasaran Semua warga sekolah. Judul, tanggal, dan ringkasan isi tampil di halaman depan situs sekolah; lampiran dan konfirmasi tidak ditampilkan. Halaman depan diperbarui tiap 5 menit.",
+      "Di menu Kalender Akademik, tekan Aksi pada sebuah agenda lalu Buat pengumuman. Judul dan tanggal agenda terisi sebagai draf; tinjau dan simpan dahulu di halaman Pengumuman.",
     ],
   },
   {

@@ -14,6 +14,17 @@ export async function muatSekolah() {
   }
 }
 
+/** Pengumuman yang ditampilkan di beranda (judul, tanggal, ringkasan); kosong bila API belum terjangkau. */
+export async function muatPengumumanPublik() {
+  try {
+    const r = await fetch(`${API_INTERNAL_URL}/api/pengumuman-publik`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return [];
+    return (await r.json()).data || [];
+  } catch {
+    return [];
+  }
+}
+
 /** Gelombang SPMB yang sedang/akan dibuka (untuk pita pengumuman di beranda); kosong bila API belum terjangkau. */
 export async function muatSpmb() {
   try {

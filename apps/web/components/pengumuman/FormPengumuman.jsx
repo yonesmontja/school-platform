@@ -12,11 +12,14 @@ const MODE_AI = [["GEMINI", "Gemini"], ["CLAUDE", "Claude"], ["QWEN", "Qwen"], [
  * Formulir buat/ubah pengumuman. pilihan = { sekolah, sasaran, tingkat, kelas, ekskul } dari server.
  * Setelah tersimpan formulir tetap terbuka agar lampiran bisa ditambahkan; onSimpan dipanggil saat ditutup.
  */
-export default function FormPengumuman({ awal = null, pilihan, operator = false, onTutup }) {
+export default function FormPengumuman({ awal = null, draf = null, pilihan, operator = false, onTutup }) {
   const [p, setP] = useState(awal);
+  // Beranda publik hanya untuk kepala sekolah/admin (operator tidak), dan hanya sasaran Semua warga sekolah
+  const publikBoleh = Boolean(pilihan.sekolah) && !operator;
   const [f, setF] = useState(() => ({
-    judul: awal?.judul || "", isi: awal?.isi || "", kategori: awal?.kategori || "UMUM",
-    sasaran: awal?.sasaran || pilihan.sasaran[0] || "SEMUA", target: (awal?.target || []).map(String),
+    judul: awal?.judul || draf?.judul || "", isi: awal?.isi || draf?.isi || "", kategori: awal?.kategori || draf?.kategori || "UMUM",
+    sasaran: awal?.sasaran || draf?.sasaran || pilihan.sasaran[0] || "SEMUA", target: (awal?.target || []).map(String),
+    publik: Boolean(awal?.publik), sumber: awal?.sumber ?? draf?.sumber ?? null,
     disematkan: Boolean(awal?.disematkan), jadwal: awal ? awal.status === "TERJADWAL" : false,
     tayang: keInput(awal?.tayang_lokal), kedaluwarsa: keInput(awal?.kedaluwarsa_lokal), keterangan: "",
     perlu: Boolean(awal?.perlu_konfirmasi), pertanyaan: awal?.pertanyaan_konfirmasi || "", tenggat: keInput(awal?.tenggat_konfirmasi_lokal),
@@ -47,6 +50,10 @@ export default function FormPengumuman({ awal = null, pilihan, operator = false,
         kedaluwarsa: dariInput(f.kedaluwarsa), keterangan: f.keterangan || undefined,
         perlu_konfirmasi: f.perlu && bolehKonfirmasi, pertanyaan_konfirmasi: f.perlu && bolehKonfirmasi ? f.pertanyaan : null,
         tenggat_konfirmasi: f.perlu && bolehKonfirmasi ? dariInput(f.tenggat) : null,
+        // Hanya dikirim bila berhak; tanpa kiriman, server mempertahankan status lama
+        ...(publikBoleh ? { publik: f.publik && f.sasaran === "SEMUA" } : {}),
+        // Asal (agenda Kaldik) hanya dikirim bila ada; tanpa kiriman, server mempertahankan asal lama
+        ...(f.sumber?.id_agenda ? { sumber: { jenis: "KALDIK", id_agenda: f.sumber.id_agenda } } : {}),
       };
       const d = await panggilPengumuman(p ? `/pengumuman/${p.id}` : "/pengumuman", { method: p ? "PUT" : "POST", body: JSON.stringify(badan) });
       setP(d.data);
@@ -189,6 +196,13 @@ export default function FormPengumuman({ awal = null, pilihan, operator = false,
               <input className="form-check-input" type="checkbox" id="pg-sematkan" checked={f.disematkan} onChange={ganti("disematkan")} />
               <label className="form-check-label" htmlFor="pg-sematkan">Sematkan di paling atas</label>
             </div>
+            {publikBoleh && f.sasaran === "SEMUA" && (
+              <div className="form-check mb-2" data-publik-form>
+                <input className="form-check-input" type="checkbox" id="pg-publik" checked={f.publik} onChange={ganti("publik")} />
+                <label className="form-check-label" htmlFor="pg-publik">Tampilkan di beranda publik situs sekolah</label>
+                <div className="form-text">Judul, tanggal, dan ringkasan isi tampil di halaman depan. Lampiran dan pertanyaan konfirmasi tidak ditampilkan.</div>
+              </div>
+            )}
             {bolehKonfirmasi && (
               <div className="border rounded p-2 mb-2" data-konfirmasi-form>
                 <div className="form-check">

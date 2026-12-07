@@ -34,6 +34,14 @@ export default function PengumumanPage() {
     panggilPengumuman("/pengumuman?kelola=1").then(setKelola).catch((e) => Swal.fire("Gagal memuat", e.message, "error"));
   }, []);
   useEffect(() => { muatKelola(); }, [muatKelola]);
+  // Draf dari agenda Kaldik ("Buat pengumuman" di Kaldik): dibuka sebagai formulir baru sekali, lalu dihapus
+  useEffect(() => {
+    if (!kelola?.pilihan || !kelola?.boleh_buat) return;
+    const simpan = sessionStorage.getItem("pengumuman-draf");
+    if (!simpan) return;
+    sessionStorage.removeItem("pengumuman-draf");
+    try { setForm({ draf: JSON.parse(simpan) }); } catch { /* draf rusak diabaikan */ }
+  }, [kelola]);
 
   const bolehKelola = kelola && (kelola.boleh_buat || kelola.boleh_lihat_semua);
 
@@ -137,7 +145,7 @@ export default function PengumumanPage() {
       )}
 
       {form && kelola?.pilihan && (
-        <FormPengumuman awal={form.id ? form : null} pilihan={kelola.pilihan} operator={role === "operator"}
+        <FormPengumuman awal={form.id ? form : null} draf={form.draf ?? null} pilihan={kelola.pilihan} operator={role === "operator"}
           onTutup={(berubah) => { setForm(null); if (berubah) { muatKelola(); setSegar((x) => x + 1); if (!form.id) setTab("kelola"); } }} />
       )}
       {lihat && <DetailPengumuman id={lihat} onTutup={() => { setLihat(null); muatKelola(); }} onRekap={setRekap} />}
