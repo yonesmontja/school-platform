@@ -5,7 +5,8 @@
 const { test, expect, masukApi, SANDI, API } = require("../bantu");
 
 // Sesi jadwal e2e dibuat pada tanggal kalender hari ini (zona sekolah), termasuk akhir pekan
-const hariIni = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jayapura" });
+// Tanggal yang sama dengan seed (siapkan.js mengisi E2E_TANGGAL); cadangan: hari ini saat tes berjalan
+const hariIni = () => process.env.E2E_TANGGAL || new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jayapura" });
 
 const kirim = async (sesi, metode, p, isi) => {
   const res = await fetch(`${API}/api${p}`, { method: metode, headers: { Authorization: `Bearer ${sesi.access_token}`, Accept: "application/json", "Content-Type": "application/json" }, body: isi === undefined ? undefined : JSON.stringify(isi) });

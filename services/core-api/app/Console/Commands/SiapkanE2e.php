@@ -50,7 +50,8 @@ class SiapkanE2e extends Command
 
     private function isiSekolah(): void
     {
-        $hariIni = now(config('app.zona_sekolah'))->toDateString();
+        // Tanggal dikirim dari siapkan.js (E2E_TANGGAL) agar sama dengan tanggal yang dipakai tes saat run melewati tengah malam
+        $hariIni = getenv('E2E_TANGGAL') ?: now(config('app.zona_sekolah'))->toDateString();
 
         Model::unguarded(function () use ($hariIni) {
             SchoolSetting::create([

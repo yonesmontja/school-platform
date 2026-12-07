@@ -27,6 +27,9 @@ module.exports = async () => {
   // Panaskan halaman sambil API tes bersiap
   const panas = Promise.all(HALAMAN.map((p) => fetch(WEB + p).catch(() => {})));
   await tunggu(`${API}/api/health`, 120);
-  jalankan("docker exec school_core_api_e2e php artisan e2e:siapkan");
+  // Tanggal seed = tanggal tes (zona sekolah), diteruskan ke spec lewat env agar tidak berbeda bila run melewati tengah malam
+  const tanggal = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jayapura" });
+  process.env.E2E_TANGGAL = tanggal;
+  jalankan(`docker exec -e E2E_TANGGAL=${tanggal} school_core_api_e2e php artisan e2e:siapkan`);
   await panas;
 };
