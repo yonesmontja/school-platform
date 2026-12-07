@@ -208,6 +208,7 @@ function PortalPage() {
   const params = useSearchParams();
   // Lencana tab Pengumuman: jumlah pengumuman tayang yang belum dibaca akun portal ini
   const [belumPengumuman, setBelumPengumuman] = useState(0);
+  const [perluKonfirmasi, setPerluKonfirmasi] = useState(0);
   const [anak, setAnak] = useState([]);
   const [periodes, setPeriodes] = useState([]);
   const [idSiswa, setIdSiswa] = useState("");
@@ -231,7 +232,7 @@ function PortalPage() {
   // Pengumuman hanya untuk akun portal sendiri (staf membacanya di menu Pengumuman); muat ulang saat tab berganti
   useEffect(() => {
     if (!role || staf) return;
-    ambil("/pengumuman/belum").then((d) => setBelumPengumuman(d.jumlah || 0)).catch(() => {});
+    ambil("/pengumuman/belum").then((d) => { setBelumPengumuman(d.jumlah || 0); setPerluKonfirmasi(d.konfirmasi || 0); }).catch(() => {});
   }, [role, staf, tab]);
 
   useEffect(() => {
@@ -362,7 +363,7 @@ function PortalPage() {
   const remedialTampil = remedial.filter((r) => (saring === "semua" || statusTindak(r).kunci === saring) && cocok(cari, r.mapel, r.materi, r.opsi_tindakan, r.catatan));
   const mapelNilai = [...new Set(rincianNilai.map((n) => n.mapel))].sort();
   const nilaiTampil = rincianNilai.filter((n) => (saring === "semua" || n.mapel === saring) && cocok(cari, n.mapel, n.materi?.nama_materi));
-  const jumlahTab = { capaian: totalInd - totalDikuasai, tindak: remedialAktif.length, pengumuman: belumPengumuman };
+  const jumlahTab = { capaian: totalInd - totalDikuasai, tindak: remedialAktif.length, pengumuman: belumPengumuman + perluKonfirmasi };
 
   const pdfCapaian = () => unduhPdf({
     judul: "Capaian TP", siswa, periode: labelPeriode,

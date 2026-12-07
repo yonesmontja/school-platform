@@ -6,6 +6,8 @@ import { kecilkanFoto } from "@/app/lib/foto";
 import EditorKaya from "@/components/editor/EditorKaya";
 import BerkasTugas from "@/components/tugas/BerkasTugas";
 
+const MODE_AI = [["GEMINI", "Gemini"], ["CLAUDE", "Claude"], ["QWEN", "Qwen"], ["DEEPSEEK", "DeepSeek"], ["OPENKEY", "OpenKey"]];
+
 /**
  * Formulir buat/ubah pengumuman. pilihan = { sekolah, sasaran, tingkat, kelas, ekskul } dari server.
  * Setelah tersimpan formulir tetap terbuka agar lampiran bisa ditambahkan; onSimpan dipanggil saat ditutup.
@@ -17,25 +19,34 @@ export default function FormPengumuman({ awal = null, pilihan, operator = false,
     sasaran: awal?.sasaran || pilihan.sasaran[0] || "SEMUA", target: (awal?.target || []).map(String),
     disematkan: Boolean(awal?.disematkan), jadwal: awal ? awal.status === "TERJADWAL" : false,
     tayang: keInput(awal?.tayang_lokal), kedaluwarsa: keInput(awal?.kedaluwarsa_lokal), keterangan: "",
+    perlu: Boolean(awal?.perlu_konfirmasi), pertanyaan: awal?.pertanyaan_konfirmasi || "", tenggat: keInput(awal?.tenggat_konfirmasi_lokal),
   }));
   const [sibuk, setSibuk] = useState(false);
   const [berubah, setBerubah] = useState(false);
+  const [aiMode, setAiMode] = useState("GEMINI");
+  const [aiSibuk, setAiSibuk] = useState(false);
+  const [usul, setUsul] = useState(null); // hasil perapi AI, belum dipakai sebelum disetujui
   const ubah = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const ganti = (k) => (e) => ubah(k, e.target.type === "checkbox" ? e.target.checked : e.target.value);
   const centang = (v) => ubah("target", f.target.includes(v) ? f.target.filter((x) => x !== v) : [...f.target, v]);
   const butuhTarget = ["TINGKAT", "KELAS", "EKSKUL"].includes(f.sasaran);
+  // Konfirmasi hanya untuk sasaran yang menyentuh portal (orang tua & siswa)
+  const bolehKonfirmasi = ["SEMUA", "PORTAL", "TINGKAT", "KELAS", "EKSKUL"].includes(f.sasaran);
   const sudahTayang = p && p.status !== "TERJADWAL";
 
   const simpan = async () => {
     if (!f.judul.trim()) return Swal.fire("Judul belum diisi", "Tulis judul pengumuman.", "warning");
     if (butuhTarget && !f.target.length) return Swal.fire("Sasaran belum dipilih", "Pilih minimal satu tingkat, kelas, atau ekskul.", "warning");
     if (f.jadwal && !f.tayang) return Swal.fire("Waktu tayang belum diisi", "Isi tanggal dan jam tayang, atau pilih Tayang sekarang.", "warning");
+    if (f.perlu && bolehKonfirmasi && !f.pertanyaan.trim()) return Swal.fire("Pertanyaan konfirmasi belum diisi", "Tulis pertanyaan yang harus dijawab orang tua, mis. \"Apakah Bapak/Ibu bisa hadir?\".", "warning");
     setSibuk(true);
     try {
       const badan = {
         judul: f.judul, isi: f.isi, kategori: f.kategori, sasaran: f.sasaran, target: butuhTarget ? f.target : [],
         disematkan: f.disematkan, tayang_mulai: f.jadwal ? dariInput(f.tayang) : (p ? p.tayang_lokal : null),
         kedaluwarsa: dariInput(f.kedaluwarsa), keterangan: f.keterangan || undefined,
+        perlu_konfirmasi: f.perlu && bolehKonfirmasi, pertanyaan_konfirmasi: f.perlu && bolehKonfirmasi ? f.pertanyaan : null,
+        tenggat_konfirmasi: f.perlu && bolehKonfirmasi ? dariInput(f.tenggat) : null,
       };
       const d = await panggilPengumuman(p ? `/pengumuman/${p.id}` : "/pengumuman", { method: p ? "PUT" : "POST", body: JSON.stringify(badan) });
       setP(d.data);
@@ -63,6 +74,23 @@ export default function FormPengumuman({ awal = null, pilihan, operator = false,
     if (!ok.isConfirmed) return;
     try { const d = await panggilPengumuman(`/pengumuman/${p.id}/lampiran/${n}`, { method: "DELETE" }); setP(d.data); setBerubah(true); }
     catch (e) { Swal.fire("Gagal", e.message, "error"); }
+  };
+
+  // Perapi AI: hanya judul & isi yang dikirim (server membuang HTML); usulan tidak menimpa isi sebelum disetujui
+  const rapikanAi = async () => {
+    if (!f.judul.trim()) return Swal.fire("Judul belum diisi", "Tulis judul dulu agar bisa dirapikan.", "warning");
+    if (!f.isi.replace(/<[^>]*>/g, " ").trim()) return Swal.fire("Isi belum diisi", "Tulis isi pengumuman dulu.", "warning");
+    setAiSibuk(true);
+    try {
+      const d = await panggilPengumuman(`/pengumuman/${p ? p.id : 0}/ai`, { method: "POST",
+        body: JSON.stringify({ ai_mode: aiMode, judul: f.judul, isi: f.isi, kategori: f.kategori, sasaran: f.sasaran }) });
+      setUsul(d.data);
+    } catch (e) { Swal.fire("Gagal merapikan", e.message, "error"); } finally { setAiSibuk(false); }
+  };
+  const pakaiUsul = () => {
+    ubah("judul", usul.judul.slice(0, 200));
+    ubah("isi", usul.isi_html);
+    setUsul(null);
   };
 
   return (
@@ -109,6 +137,34 @@ export default function FormPengumuman({ awal = null, pilihan, operator = false,
             )}
             <div className="mb-3">
               <EditorKaya value={f.isi} onChange={(v) => ubah("isi", v)} label="Isi pengumuman" placeholder="Tulis isi pengumuman…" entitas={operator ? undefined : "pengumuman"} />
+              <div className="d-flex flex-wrap align-items-center gap-2 mt-2" data-ai-pengumuman>
+                <select className="form-select form-select-sm w-auto" aria-label="Penyedia AI" value={aiMode} onChange={(e) => setAiMode(e.target.value)} disabled={aiSibuk}>
+                  {MODE_AI.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+                <button type="button" className="btn btn-sm btn-outline-primary" onClick={rapikanAi} disabled={aiSibuk} data-rapikan-ai>
+                  {aiSibuk ? <span className="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> : <i className="bi bi-stars me-1" aria-hidden="true"></i>}Rapikan dengan AI
+                </button>
+                <span className="small text-muted">Hanya judul dan isi yang dikirim ke AI, tanpa nama siswa atau orang tua.</span>
+              </div>
+              {usul && (
+                <div className="border rounded p-2 mt-2 bg-light" role="region" aria-label="Usulan perapian AI" data-usul-ai>
+                  <div className="small fw-semibold">Usulan judul</div>
+                  <div className="mb-2">{usul.judul}</div>
+                  <div className="small fw-semibold">Usulan isi</div>
+                  <div className="small mb-2" style={{ whiteSpace: "pre-line" }}>{usul.isi}</div>
+                  {usul.catatan?.length > 0 && (
+                    <>
+                      <div className="small fw-semibold">Catatan untuk Anda</div>
+                      <ul className="small mb-2">{usul.catatan.map((c, i) => <li key={i}>{c}</li>)}</ul>
+                    </>
+                  )}
+                  <div className="d-flex gap-2">
+                    <button type="button" className="btn btn-sm btn-primary" onClick={pakaiUsul}>Pakai usulan</button>
+                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setUsul(null)}>Tutup</button>
+                  </div>
+                  <div className="form-text">Belum tersimpan. Usulan baru berlaku setelah Anda menekan Pakai usulan lalu Simpan.</div>
+                </div>
+              )}
             </div>
             <div className="row g-2 mb-2">
               <div className="col-md-6">
@@ -133,6 +189,24 @@ export default function FormPengumuman({ awal = null, pilihan, operator = false,
               <input className="form-check-input" type="checkbox" id="pg-sematkan" checked={f.disematkan} onChange={ganti("disematkan")} />
               <label className="form-check-label" htmlFor="pg-sematkan">Sematkan di paling atas</label>
             </div>
+            {bolehKonfirmasi && (
+              <div className="border rounded p-2 mb-2" data-konfirmasi-form>
+                <div className="form-check">
+                  <input className="form-check-input" type="checkbox" id="pg-perlu" checked={f.perlu} onChange={ganti("perlu")} />
+                  <label className="form-check-label" htmlFor="pg-perlu">Minta konfirmasi orang tua/siswa (Setuju / Tidak setuju)</label>
+                </div>
+                {f.perlu && (
+                  <div className="mt-2">
+                    <label className="form-label small fw-semibold" htmlFor="pg-tanya">Pertanyaan</label>
+                    <input id="pg-tanya" className="form-control form-control-sm" maxLength={200} value={f.pertanyaan} onChange={ganti("pertanyaan")}
+                      placeholder="mis. Apakah Bapak/Ibu bisa hadir pada Sabtu pagi?" />
+                    <label className="form-label small fw-semibold mt-2" htmlFor="pg-tenggat-konf">Tenggat jawaban (opsional)</label>
+                    <input id="pg-tenggat-konf" type="datetime-local" className="form-control form-control-sm" value={f.tenggat} onChange={ganti("tenggat")} />
+                    <div className="form-text">Jawaban setelah tenggat tetap diterima, tetapi ditandai terlambat di rekap. Jawaban wajib beralasan bila tidak setuju.</div>
+                  </div>
+                )}
+              </div>
+            )}
             {sudahTayang && (
               <div className="mb-2">
                 <label className="form-label small fw-semibold" htmlFor="pg-ket">Keterangan perubahan (opsional)</label>

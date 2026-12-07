@@ -4,10 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengumuman;
+use App\Models\PengumumanKonfirmasi;
+use App\Models\SchoolSetting;
+use App\Services\PengumumanAIService;
 use App\Services\PengumumanService;
+use App\Services\PengumumanWaService;
 use App\Services\RiwayatRombel;
 use App\Services\TugasService;
 use App\Services\VersiCatatan;
+use App\Services\WhatsAppService;
 use App\Support\HtmlAman;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Pengumuman: kepala sekolah/admin/operator ditunjuk untuk seluruh sekolah; wali kelas ke kelas binaannya; pembina ke
@@ -40,11 +46,17 @@ class PengumumanController extends Controller
                 ->orderByDesc('tayang_mulai')->orderByDesc('id')->limit(300)->get();
             $jumlahBaca = DB::table('pengumuman_dibaca')->whereIn('id_pengumuman', $daftar->pluck('id'))->selectRaw('id_pengumuman, count(*) as n')
                 ->groupBy('id_pengumuman')->pluck('n', 'id_pengumuman');
-            $data = $daftar->map(fn($p) => PengumumanService::ringkas($p, $u) + ['jumlah_dibaca' => (int) ($jumlahBaca[$p->id] ?? 0)]);
+            $data = $daftar->map(fn($p) => PengumumanService::ringkas($p, $u) + [
+                'jumlah_dibaca' => (int) ($jumlahBaca[$p->id] ?? 0),
+                'konfirmasi' => PengumumanService::ringkasKonfirmasi($p),
+            ]);
         } else {
             $daftar = PengumumanService::untukAkun($u, $request->boolean('arsip'));
             $baca = PengumumanService::dibaca($u, $daftar->pluck('id'));
-            $data = $daftar->map(fn($p) => PengumumanService::ringkas($p, $u, $baca[$p->id] ?? null));
+            $jawabku = PengumumanService::jawabanSaya($u, $daftar->pluck('id'));
+            $data = $daftar->map(fn($p) => PengumumanService::ringkas($p, $u, $baca[$p->id] ?? null) + [
+                'jawaban_saya' => $jawabku->get($p->id)?->values()->map(fn($k) => $k->ringkas())->values() ?? [],
+            ]);
         }
         return response()->json([
             'data' => $data->values(),
@@ -52,17 +64,25 @@ class PengumumanController extends Controller
             'boleh_lihat_semua' => PengumumanService::bolehLihatSemua($u),
             'pilihan' => $bolehBuat ? PengumumanService::pilihan($u) : null,
             'belum' => PengumumanService::belumDibaca($u)->count(),
+            'perlu_konfirmasi' => PengumumanService::perluKonfirmasi($u)->count(),
         ]);
     }
 
-    /** Pengumuman tayang yang belum dibaca (untuk lencana & pita Darurat). */
+    /** Pengumuman tayang yang belum dibaca (untuk lencana & pita Darurat) dan yang menunggu konfirmasi. */
     public function belum(Request $request)
     {
-        $belum = PengumumanService::belumDibaca($request->user());
+        $u = $request->user();
+        $belum = PengumumanService::belumDibaca($u);
+        $konfirmasi = PengumumanService::perluKonfirmasi($u);
         return response()->json([
             'jumlah' => $belum->count(),
+            'konfirmasi' => $konfirmasi->count(),
             'darurat' => $belum->where('kategori', 'DARURAT')->take(3)->map(fn($p) => ['id' => $p->id, 'judul' => $p->judul,
                 'tayang_lokal' => PengumumanService::waktuLokal($p->tayang_mulai)])->values(),
+            // Pengumuman yang menunggu konfirmasi (paling lama menunggu lebih dulu)
+            'menunggu' => $konfirmasi->take(3)->map(fn($x) => ['id' => $x['pengumuman']->id, 'judul' => $x['pengumuman']->judul,
+                'pertanyaan' => $x['pengumuman']->pertanyaan_konfirmasi, 'siswa' => $x['siswa']->pluck('nama_siswa')->all(),
+                'tenggat_lokal' => PengumumanService::waktuLokal($x['pengumuman']->tenggat_konfirmasi)])->values(),
         ]);
     }
 
@@ -77,8 +97,24 @@ class PengumumanController extends Controller
         if ($penerima && !$milik && $p->status() === 'AKTIF') PengumumanService::tandaiDibaca($u, $p);
         $baca = PengumumanService::dibaca($u, collect([$p->id]));
         $boleh = PengumumanService::bolehKelola($u, $p) || PengumumanService::bolehRekap($u, $p);
+
+        // Konfirmasi: siswa anak yang tercakup (untuk portal) + jawaban yang sudah ada
+        $konfirmasi = null;
+        if ($p->mintaKonfirmasi() && $u->isPortal()) {
+            $anak = PengumumanService::siswaPenerima($p)->filter(fn($s) => in_array($s['id_siswa'], $u->siswaTerjangkau(), true))->values();
+            if ($anak->isNotEmpty()) {
+                $jawab = PengumumanService::jawaban($p);
+                $konfirmasi = [
+                    'pertanyaan' => $p->pertanyaan_konfirmasi, 'tenggat_lokal' => PengumumanService::waktuLokal($p->tenggat_konfirmasi),
+                    'tutup' => $p->konfirmasiTutup(),
+                    'siswa' => $anak->map(fn($s) => ['id_siswa' => $s['id_siswa'], 'nama_siswa' => $s['nama_siswa'], 'nama_kelas' => $s['nama_kelas']]
+                        + ($jawab->has($s['id_siswa']) ? ['jawaban' => $jawab[$s['id_siswa']]->ringkas()] : []))->all(),
+                ];
+            }
+        }
         return response()->json(['data' => PengumumanService::ringkas($p, $u, $baca[$p->id] ?? null) + [
             'versi' => $boleh ? (VersiCatatan::riwayat('pengumuman', [(string) $p->id])[(string) $p->id] ?? collect())->values() : [],
+            'konfirmasi' => $konfirmasi,
         ]]);
     }
 
@@ -94,6 +130,10 @@ class PengumumanController extends Controller
             'disematkan' => 'nullable|boolean',
             'tayang_mulai' => 'nullable|date_format:Y-m-d H:i',
             'kedaluwarsa' => 'nullable|date_format:Y-m-d H:i',
+            'perlu_konfirmasi' => 'nullable|boolean',
+            'pertanyaan_konfirmasi' => 'nullable|string|max:200',
+            'tenggat_konfirmasi' => 'nullable|date_format:Y-m-d H:i',
+            'publik' => 'nullable|boolean',
             'keterangan' => 'nullable|string|max:300',
         ], ['judul.required' => 'Judul pengumuman wajib diisi.']);
     }
@@ -114,9 +154,20 @@ class PengumumanController extends Controller
         abort_if($habis && $habis->lte($tayang), 422, 'Tanggal kedaluwarsa harus sesudah waktu tayang.');
         $isi = HtmlAman::bersihkan($v['isi'] ?? null);
         abort_if(trim($v['judul']) === '', 422, 'Judul pengumuman wajib diisi.');
+
+        // Konfirmasi hanya masuk akal bila sasarannya menyentuh portal (orang tua & siswa)
+        $minta = (bool) ($v['perlu_konfirmasi'] ?? false) && in_array($v['sasaran'], ['SEMUA', 'PORTAL', 'TINGKAT', 'KELAS', 'EKSKUL'], true);
+        $pertanyaan = trim((string) ($v['pertanyaan_konfirmasi'] ?? ''));
+        if ($minta && $pertanyaan === '') throw ValidationException::withMessages(['pertanyaan_konfirmasi' => 'Tuliskan pertanyaan konfirmasi.']);
+        $tenggatKonfirmasi = $minta ? self::waktu($v['tenggat_konfirmasi'] ?? null) : null;
+        if ($tenggatKonfirmasi && $tenggatKonfirmasi->lte($tayang)) throw ValidationException::withMessages(['tenggat_konfirmasi' => 'Tenggat konfirmasi harus sesudah waktu tayang.']);
+
         return [
             'judul' => trim($v['judul']), 'isi' => $isi, 'kategori' => $v['kategori'], 'sasaran' => $v['sasaran'], 'target' => $target,
             'disematkan' => (bool) ($v['disematkan'] ?? false), 'tayang_mulai' => $tayang, 'kedaluwarsa' => $habis, 'peran_pembuat' => $peran,
+            'perlu_konfirmasi' => $minta, 'pertanyaan_konfirmasi' => $minta ? $pertanyaan : null,
+            'tenggat_konfirmasi' => $tenggatKonfirmasi,
+            'publik' => (bool) ($v['publik'] ?? false),
         ];
     }
 
@@ -184,6 +235,45 @@ class PengumumanController extends Controller
         return response()->json(['data' => PengumumanService::rekap($p)]);
     }
 
+    /** Rekap konfirmasi Setuju/Tidak per siswa + ringkasan. */
+    public function rekapKonfirmasi(Request $request, int $id)
+    {
+        $p = Pengumuman::findOrFail($id);
+        abort_unless(PengumumanService::bolehRekap($request->user(), $p), 403, 'Rekap konfirmasi hanya untuk pembuat pengumuman, kepala sekolah, admin, dan peninjau.');
+        abort_unless($p->mintaKonfirmasi(), 404, 'Pengumuman ini tidak meminta konfirmasi.');
+        return response()->json(['data' => PengumumanService::rekapKonfirmasi($p)]);
+    }
+
+    /**
+     * Jawab konfirmasi untuk satu siswa (akun siswa atau orang tua/walinya). Jawaban terakhir berlaku;
+     * jawaban setelah tenggat tetap diterima tetapi ditandai terlambat di rekap.
+     */
+    public function konfirmasi(Request $request, int $id)
+    {
+        $u = $request->user();
+        abort_unless($u->isPortal(), 403, 'Konfirmasi dijawab orang tua atau siswa lewat portal.');
+        $p = Pengumuman::findOrFail($id);
+        abort_unless($p->mintaKonfirmasi(), 404, 'Pengumuman ini tidak meminta konfirmasi.');
+        $v = $request->validate([
+            'id_siswa' => 'required|string|max:50',
+            'jawaban' => ['required', Rule::in(array_keys(Pengumuman::JAWABAN))],
+            'alasan' => 'nullable|string|max:500',
+        ], ['jawaban.required' => 'Pilih Setuju atau Tidak setuju.']);
+
+        abort_unless(in_array($v['id_siswa'], $u->siswaTerjangkau(), true), 403, 'Konfirmasi hanya untuk anak Anda.');
+        abort_unless(PengumumanService::siswaPenerima($p)->contains(fn($s) => $s['id_siswa'] === $v['id_siswa']), 403, 'Pengumuman ini tidak ditujukan untuk siswa tersebut.');
+        abort_unless(PengumumanService::akunPenjawab($v['id_siswa'], $u)->isNotEmpty(), 403, 'Akun ini tidak berhak menjawab untuk siswa tersebut.');
+        if ($v['jawaban'] === 'TIDAK' && trim((string) ($v['alasan'] ?? '')) === '') throw ValidationException::withMessages(['alasan' => 'Tuliskan alasan bila tidak setuju.']);
+        $k = PengumumanKonfirmasi::updateOrCreate(
+            ['id_pengumuman' => $p->id, 'id_siswa' => $v['id_siswa']],
+            ['jawaban' => $v['jawaban'], 'alasan' => $v['alasan'] ?? null, 'user_id' => $u->id, 'nama_penjawab' => $u->name, 'dijawab_pada' => now()],
+        );
+        return response()->json([
+            'message' => $v['jawaban'] === 'SETUJU' ? 'Konfirmasi Anda tersimpan: setuju.' : 'Konfirmasi Anda tersimpan: tidak setuju.',
+            'data' => $k->ringkas(),
+        ], 201);
+    }
+
     public function unggahLampiran(Request $request, int $id)
     {
         $p = $this->milik($request, $id);
@@ -205,8 +295,88 @@ class PengumumanController extends Controller
         return response()->json(['message' => 'Lampiran dihapus.', 'data' => PengumumanService::ringkas($p->fresh(), $request->user())]);
     }
 
-    /** Berkas lampiran lewat tautan bertanda tangan (hanya diberikan kepada akun yang boleh membuka pengumumannya). */
-    public function berkasLampiran(int $id, int $n)
+    /**
+     * Perapi teks pengumuman lewat AI: merapikan judul & isi agar jelas untuk orang tua.
+     * Hanya teks pengumuman yang dikirim (tanpa nama siswa/orang tua). ai_mode memakai salah satu PengumumanAIService::MODES.
+     */
+    public function ai(Request $request, int $id)
+    {
+        $u = $request->user();
+        $v = $request->validate([
+            'ai_mode' => ['required', Rule::in(PengumumanAIService::MODES)],
+            'judul' => 'required|string|max:200',
+            'isi' => 'nullable|string|max:100000',
+            'kategori' => ['nullable', Rule::in(array_keys(Pengumuman::KATEGORI))],
+            'sasaran' => ['nullable', Rule::in(Pengumuman::SASARAN)],
+        ]);
+        // Tanpa pengumuman tersimpan (mis. sebelum disimpan) tetap boleh: yang penting hak membuat pengumuman
+        if ($id > 0) $this->milik($request, $id);
+        else abort_unless(PengumumanService::bolehBuat($u), 403, 'Perapi teks hanya untuk pembuat pengumuman.');
+
+        $teks = trim(HtmlAman::teks($v['isi'] ?? ''));
+        abort_if($teks === '', 422, 'Isi pengumuman masih kosong.');
+        // Sasaran hanya untuk memberi konteks nada teks kepada AI (mis. "untuk orang tua & siswa per kelas")
+        $sasaran = ['SEMUA' => 'Semua warga sekolah', 'STAF' => 'Guru & staf', 'PORTAL' => 'Semua orang tua & siswa',
+            'TINGKAT' => 'orang tua & siswa per tingkat', 'KELAS' => 'orang tua & siswa per kelas',
+            'EKSKUL' => 'anggota ekskul'][$v['sasaran'] ?? 'SEMUA'] ?? 'Semua warga sekolah';
+        $hasil = app(PengumumanAIService::class)->rapikan(
+            trim($v['judul']), $teks, Pengumuman::KATEGORI[$v['kategori'] ?? 'UMUM'] ?? 'Umum', $sasaran, $v['ai_mode'],
+        );
+        if (!$hasil) return response()->json(['message' => 'AI tidak bisa merapikan teks ini. Coba lagi.'], 422);
+        return response()->json(['data' => $hasil + ['isi_html' => PengumumanAIService::keHtml($hasil['isi'])]]);
+    }
+
+    /**
+     * Kabari WhatsApp: mode siapkan (susun pesan + tautan wa.me) atau kirim (otomatis lewat Fonnte bila aktif).
+     * Jam tenang 21.00–06.00 WIT tidak boleh mengirim kecuali kategori Darurat; paksa=1 menembus jam tenang.
+     */
+    public function kabari(Request $request, int $id)
+    {
+        $p = $this->milik($request, $id);
+        abort_unless(in_array($p->sasaran, ['SEMUA', 'PORTAL', 'TINGKAT', 'KELAS', 'EKSKUL'], true), 422, 'Pengumuman untuk guru & staf tidak dikabarkan ke orang tua.');
+        $v = $request->validate([
+            'mode' => 'required|in:siapkan,kirim',
+            'id_siswa' => 'nullable|array|max:200',
+            'id_siswa.*' => 'string|max:50',
+            'paksa' => 'nullable|boolean',
+        ]);
+        $u = $request->user();
+        $jendela = PengumumanWaService::jendela();
+        $oleh = $u->name;
+
+        // Susun daftar penerima + pesan
+        $daftar = collect(PengumumanWaService::siapkan($p, null, $oleh));
+        if (!empty($v['id_siswa'])) $daftar = $daftar->whereIn('id_siswa', $v['id_siswa'])->values();
+        $denganNomor = $daftar->filter(fn($k) => $k['no_wa']);
+
+        if ($v['mode'] === 'siapkan') {
+            return response()->json([
+                'jendela' => $jendela,
+                'wa_otomatis' => (bool) (SchoolSetting::first()?->status_wa_api && SchoolSetting::first()?->wa_api_token),
+                'data' => $daftar->values(),
+            ]);
+        }
+
+        // mode=kirim
+        if (PengumumanWaService::jendela()['tenang'] && $p->kategori !== 'DARURAT' && empty($v['paksa'])) {
+            return response()->json(['message' => $jendela['keterangan'], 'jendela' => $jendela, 'data' => $daftar->values()], 422);
+        }
+        if ($denganNomor->isEmpty()) {
+            return response()->json(['message' => 'Tidak ada nomor WhatsApp orang tua/wali untuk penerima pengumuman ini.', 'data' => $daftar->values()], 422);
+        }
+        $hasil = app(WhatsAppService::class)->kirim($denganNomor->map(fn($k) => ['target' => $k['no_wa'], 'message' => $k['pesan']])->values()->all());
+        if (!$hasil['sent']) {
+            return response()->json(['message' => $hasil['reason'] ?? 'Pesan gagal dikirim.', 'jendela' => $jendela, 'data' => $daftar->values()], 422);
+        }
+        PengumumanWaService::catat($p, $p->kategori === 'DARURAT' ? 'DARURAT' : (empty($v['paksa']) ? 'OTOMATIS' : 'PAKSA'), $denganNomor->count(), $hasil['count'], $oleh);
+        $tanpa = $daftar->count() - $denganNomor->count();
+        return response()->json([
+            'message' => "{$hasil['count']} pesan WhatsApp dikirim." . ($tanpa ? " {$tanpa} siswa tanpa nomor WA." : ''),
+            'jendela' => $jendela, 'riwayat' => PengumumanWaService::ringkasRiwayat($p->fresh()), 'data' => $daftar->values(),
+        ]);
+    }
+
+    /** Berkas lampiran lewat tautan bertanda tangan (hanya diberikan kepada akun yang boleh membuka pengumumannya). */    public function berkasLampiran(int $id, int $n)
     {
         $b = array_values(Pengumuman::findOrFail($id)->lampiran ?? [])[$n] ?? null;
         abort_unless($b && !empty($b['path']) && Storage::disk('local')->exists($b['path']), 404, 'Berkas tidak ditemukan.');

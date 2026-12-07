@@ -417,6 +417,10 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::put('/{id}/arsip', 'arsip')->whereNumber('id');
         Route::put('/{id}/sematkan', 'sematkan')->whereNumber('id');
         Route::get('/{id}/rekap', 'rekap')->whereNumber('id');
+        Route::get('/{id}/rekap-konfirmasi', 'rekapKonfirmasi')->whereNumber('id');
+        Route::post('/{id}/konfirmasi', 'konfirmasi')->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/{id}/kabari', 'kabari')->whereNumber('id')->middleware('throttle:20,1');
+        Route::post('/{id}/ai', 'ai')->whereNumber('id')->middleware('throttle:20,1');
         Route::post('/{id}/lampiran', 'unggahLampiran')->whereNumber('id')->middleware('throttle:60,1');
         Route::delete('/{id}/lampiran/{n}', 'hapusLampiran')->whereNumber(['id', 'n']);
     });

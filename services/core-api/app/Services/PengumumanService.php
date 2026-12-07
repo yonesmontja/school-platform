@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Classes;
 use App\Models\Ekskul;
 use App\Models\Pengumuman;
+use App\Models\PengumumanKonfirmasi;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -245,6 +246,7 @@ class PengumumanService
             'dibaca_pada' => $dibacaPada ? \Illuminate\Support\Carbon::parse($dibacaPada)->toIso8601String() : null,
             'boleh_kelola' => $u ? self::bolehKelola($u, $p) : false,
             'boleh_rekap' => $u ? self::bolehRekap($u, $p) : false,
+            'tenggat_konfirmasi_lokal' => self::waktuLokal($p->tenggat_konfirmasi),
         ];
     }
 
@@ -318,4 +320,137 @@ class PengumumanService
             ],
         ];
     }
+
+    // ===================== KONFIRMASI (Tahap B) =====================
+
+    /** Siswa penerima pengumuman ini (id_siswa => ['id_siswa','nama_siswa','nama_kelas']). */
+    public static function siswaPenerima(Pengumuman $p): Collection
+    {
+        $periode = $p->id_periode ?: RiwayatRombel::periodeAktif();
+        if (!$periode || $p->sasaran === 'STAF') return collect();
+        $semua = EkskulService::siswaPeriode($periode);
+        $t = $p->target ?? [];
+        return match ($p->sasaran) {
+            'SEMUA', 'PORTAL' => $semua,
+            'TINGKAT' => $semua->filter(fn($s) => in_array($s['tingkat'], array_map('intval', $t), true)),
+            'KELAS' => $semua->filter(fn($s) => in_array($s['id_kelas'], array_map('strval', $t), true)),
+            'EKSKUL' => $semua->only(collect($t)->flatMap(fn($id) => self::anggotaEkskul((int) $id, $periode))->unique()->all()),
+            default => collect(),
+        };
+    }
+
+    /** Akun (siswa atau orang tua/wali) yang boleh menjawab konfirmasi untuk satu siswa. */
+    public static function akunPenjawab(string $idSiswa, ?User $u = null): Collection
+    {
+        $s = Student::whereKey($idSiswa)->first(['id_siswa', 'id_ortu', 'id_wali']);
+        if (!$s) return collect();
+        $akun = User::where('aktif', true)
+            ->where(fn($q) => $q->where(fn($w) => $w->where('role', 'siswa')->where('id_siswa', $idSiswa))
+                ->orWhere(fn($w) => $w->where('role', 'ortu')->where(fn($x) => $x->where('id_ortu', $s->id_ortu)->orWhere('id_wali', $s->id_wali))))
+            ->get(['id', 'name', 'role']);
+        return $u ? $akun->where('id', $u->id)->values() : $akun;
+    }
+
+    /**
+     * Pengumuman yang perlu dikonfirmasi akun portal ini: yang meminta konfirmasi, menerimanya, dan siswa anaknya
+     * tercakup. Dikembalikan sebagai [id_pengumuman => ['id_siswa','nama_siswa', ...]] per siswa yang belum dijawab.
+     */
+    public static function perluKonfirmasi(User $u): Collection
+    {
+        if (!$u->isPortal()) return collect();
+        $daftar = self::untukAkun($u)->filter(fn($p) => $p->mintaKonfirmasi());
+        if ($daftar->isEmpty()) return collect();
+        $jawab = DB::table('pengumuman_konfirmasi')->whereIn('id_pengumuman', $daftar->pluck('id'))
+            ->whereIn('id_siswa', $u->siswaTerjangkau())->pluck('jawaban', 'id_siswa');
+        return $daftar->mapWithKeys(function ($p) use ($u, $jawab) {
+            $anak = self::siswaPenerima($p)->filter(fn($s) => in_array($s['id_siswa'], $u->siswaTerjangkau(), true))
+                ->reject(fn($s) => $jawab->has($s['id_siswa']));
+            return $anak->isEmpty() ? [] : [$p->id => ['pengumuman' => $p, 'siswa' => $anak->values()]];
+        });
+    }
+
+    /** Jawaban konfirmasi sebuah pengumuman: [id_siswa => PengumumanKonfirmasi]. */
+    public static function jawaban(Pengumuman $p): Collection
+    {
+        return PengumumanKonfirmasi::where('id_pengumuman', $p->id)->get()->keyBy('id_siswa');
+    }
+
+    /**
+     * Jawaban akun portal ini untuk beberapa pengumuman sekaligus:
+     * [id_pengumuman => [id_siswa => PengumumanKonfirmasi]] (hanya untuk siswa yang terjangkau akun ini).
+     */
+    public static function jawabanSaya(User $u, Collection $ids): Collection
+    {
+        if (!$u->isPortal() || $ids->isEmpty()) return collect();
+        return PengumumanKonfirmasi::whereIn('id_pengumuman', $ids)->whereIn('id_siswa', $u->siswaTerjangkau())
+            ->get()->groupBy('id_pengumuman')->map(fn($g) => $g->keyBy('id_siswa'));
+    }
+
+    /**
+     * Rekap konfirmasi: per siswa penerima, jawaban (atau belum), waktu, alasan, dan siapa yang menjawab.
+     * Menyertakan ringkasan jumlah setuju/tidak/belum dan siswa tanpa akun.
+     */
+    public static function rekapKonfirmasi(Pengumuman $p): array
+    {
+        $siswa = self::siswaPenerima($p)->sortBy([['nama_kelas', 'asc'], ['nama_siswa', 'asc']])->values();
+        $jawab = self::jawaban($p);
+        $ids = $siswa->pluck('id_siswa');
+        $akunPerSiswa = [];
+        if ($ids->isNotEmpty()) {
+            $keluarga = Student::whereIn('id_siswa', $ids)->get(['id_siswa', 'id_ortu', 'id_wali'])->keyBy('id_siswa');
+            $akunSiswa = User::where('aktif', true)->where('role', 'siswa')->whereIn('id_siswa', $ids)->get(['id', 'id_siswa'])->groupBy('id_siswa');
+            $akunOrtu = User::where('aktif', true)->where('role', 'ortu')
+                ->where(fn($q) => $q->whereIn('id_ortu', $keluarga->pluck('id_ortu')->filter()->unique())->orWhereIn('id_wali', $keluarga->pluck('id_wali')->filter()->unique()))
+                ->get(['id', 'id_ortu', 'id_wali']);
+            foreach ($ids as $id) {
+                $k = $keluarga[$id] ?? null;
+                $akunPerSiswa[$id] = collect($akunSiswa[$id] ?? [])->count()
+                    + $akunOrtu->filter(fn($o) => $k && (($o->id_ortu && $o->id_ortu === $k->id_ortu) || ($o->id_wali && $o->id_wali === $k->id_wali)))->count();
+            }
+        }
+        $baris = $siswa->map(function ($s) use ($jawab, $akunPerSiswa, $p) {
+            $j = $jawab[$s['id_siswa']] ?? null;
+            return [
+                'id_siswa' => $s['id_siswa'], 'nama_siswa' => $s['nama_siswa'], 'nama_kelas' => $s['nama_kelas'],
+                'akun' => $akunPerSiswa[$s['id_siswa']] ?? 0,
+                'jawaban' => $j?->jawaban, 'jawaban_label' => $j ? (Pengumuman::JAWABAN[$j->jawaban] ?? $j->jawaban) : null,
+                'alasan' => $j?->alasan, 'nama_penjawab' => $j?->nama_penjawab,
+                'dijawab_pada' => $j?->dijawab_pada?->toIso8601String(),
+                'terlambat' => (bool) ($j && $p->tenggat_konfirmasi && $j->dijawab_pada && $j->dijawab_pada->gt($p->tenggat_konfirmasi)),
+            ];
+        });
+        $jawabJam = $baris->whereNotNull('dijawab_pada');
+        return [
+            'pertanyaan' => $p->pertanyaan_konfirmasi,
+            'tenggat_lokal' => self::waktuLokal($p->tenggat_konfirmasi),
+            'tutup' => $p->konfirmasiTutup(),
+            'siswa' => $baris->values(),
+            'ringkas' => [
+                'siswa' => $baris->count(),
+                'setuju' => $baris->where('jawaban', 'SETUJU')->count(),
+                'tidak' => $baris->where('jawaban', 'TIDAK')->count(),
+                'belum' => $baris->whereNull('jawaban')->count(),
+                'terlambat' => $baris->where('terlambat', true)->count(),
+                'tanpa_akun' => $baris->where('akun', 0)->count(),
+                'pertama' => $jawabJam->min('dijawab_pada'), 'terakhir' => $jawabJam->max('dijawab_pada'),
+            ],
+        ];
+    }
+
+    /** Ringkasan singkat untuk daftar: x dari y siswa sudah menjawab. */
+    public static function ringkasKonfirmasi(Pengumuman $p): ?array
+    {
+        if (!$p->mintaKonfirmasi()) return null;
+        $total = self::siswaPenerima($p)->count();
+        $jawab = self::jawaban($p);
+        return [
+            'pertanyaan' => $p->pertanyaan_konfirmasi,
+            'tenggat_lokal' => self::waktuLokal($p->tenggat_konfirmasi),
+            'tutup' => $p->konfirmasiTutup(),
+            'total' => $total, 'dijawab' => $jawab->count(),
+            'setuju' => $jawab->where('jawaban', 'SETUJU')->count(), 'tidak' => $jawab->where('jawaban', 'TIDAK')->count(),
+            'belum' => max($total - $jawab->count(), 0),
+        ];
+    }
 }
+

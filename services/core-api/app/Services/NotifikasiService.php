@@ -422,10 +422,10 @@ class NotifikasiService
     private function pengumuman(): array
     {
         $u = $this->user;
+        $hasil = $this->pengumumanKonfirmasi();
         $belum = PengumumanService::belumDibaca($u);
-        if ($belum->isEmpty()) return [];
+        if ($belum->isEmpty()) return $hasil;
         $tautan = fn(?int $id = null) => ($u->isPortal() ? '/dashboard/portal?tab=pengumuman' : '/dashboard/pengumuman') . ($id ? ($u->isPortal() ? '&' : '?') . 'id=' . $id : '');
-        $hasil = [];
         foreach ($belum->where('kategori', 'DARURAT')->take(3) as $p) {
             $hasil[] = $this->buat('pengumuman-darurat', [$p->id], [
                 'tingkat' => 'danger', 'kategori' => 'Pengumuman', 'ikon' => 'bi-exclamation-octagon',
@@ -445,6 +445,27 @@ class NotifikasiService
             ]);
         }
         return $hasil;
+    }
+
+    /** Pengumuman yang menunggu konfirmasi orang tua/siswa (Tahap B): perlu tindakan, tenggat dekat lebih mendesak. */
+    private function pengumumanKonfirmasi(): array
+    {
+        $u = $this->user;
+        $tunggu = PengumumanService::perluKonfirmasi($u);
+        if ($tunggu->isEmpty()) return [];
+        $tautan = fn(int $id) => '/dashboard/portal?tab=pengumuman&id=' . $id;
+        return $tunggu->take(3)->map(function ($x) use ($tautan) {
+            $p = $x['pengumuman'];
+            $anak = $x['siswa']->pluck('nama_siswa')->all();
+            $tutup = $p->konfirmasiTutup();
+            return $this->buat('pengumuman-konfirmasi', [$p->id], [
+                'tingkat' => $tutup ? 'warning' : 'primary', 'kategori' => 'Perlu konfirmasi', 'ikon' => 'bi-patch-question',
+                'judul' => 'Konfirmasi: ' . $p->judul,
+                'pesan' => ($p->pertanyaan_konfirmasi ?: 'Mohon konfirmasi.') . ' — ' . self::daftarNama($anak, 2)
+                    . ($tutup ? ' (tenggat sudah lewat)' : ($p->tenggat_konfirmasi ? ' (tenggat ' . $p->tenggat_konfirmasi->copy()->setTimezone(config('app.zona_sekolah'))->format('j M H.i') . ')' : '')),
+                'tautan' => $tautan($p->id), 'waktu' => $p->tayang_mulai->toIso8601String(),
+            ]);
+        })->values()->all();
     }
 
     private function tugasPortal(array $siswa): array

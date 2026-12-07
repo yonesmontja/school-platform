@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { KATEGORI, PENGUMUMAN_EVENT, kabariBerubah, panggilPengumuman, teksWaktu } from "@/app/lib/pengumuman";
 import BerkasTugas from "@/components/tugas/BerkasTugas";
+import KonfirmasiPengumuman from "@/components/pengumuman/KonfirmasiPengumuman";
 import Pengisi from "@/components/dashboard/Pengisi";
 import RiwayatVersi from "@/components/editor/RiwayatVersi";
 import { teksDariHtml } from "@/components/editor/EditorKaya";
@@ -22,12 +23,11 @@ export function DetailPengumuman({ id, onTutup, onRekap }) {
   const [p, setP] = useState(null);
   const [versi, setVersi] = useState(false);
 
-  useEffect(() => {
-    let batal = false;
-    panggilPengumuman(`/pengumuman/${id}`).then((d) => { if (!batal) { setP(d.data); kabariBerubah(); } })
+  const muat = useCallback(() => {
+    panggilPengumuman(`/pengumuman/${id}`).then((d) => { setP(d.data); kabariBerubah(); })
       .catch((e) => { Swal.fire("Gagal membuka", e.message, "error"); onTutup(); });
-    return () => { batal = true; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { muat(); }, [muat]);
 
   return (
     <div className="modal d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-label={p ? p.judul : "Pengumuman"} style={{ background: "rgba(15,23,42,.45)" }} data-detail-pengumuman>
@@ -51,6 +51,13 @@ export function DetailPengumuman({ id, onTutup, onRekap }) {
                 </div>
                 {p.isi ? <div className="isi-kaya" dangerouslySetInnerHTML={{ __html: p.isi }} /> : <div className="text-muted">Tidak ada isi tambahan.</div>}
                 {p.lampiran?.length > 0 && <div className="mt-3"><div className="small fw-semibold mb-1">Lampiran</div><BerkasTugas daftar={p.lampiran} label="Lampiran" /></div>}
+                {p.konfirmasi && <KonfirmasiPengumuman id={p.id} konfirmasi={p.konfirmasi} onBerubah={muat} />}
+                {p.jawaban_saya?.length > 0 && !p.konfirmasi && (
+                  <div className="alert alert-success border mt-3 mb-0 small" data-jawaban-saya>
+                    <i className="bi bi-check2-circle me-1" aria-hidden="true"></i>
+                    {p.jawaban_saya.map((j) => `${j.jawaban_label}${j.alasan ? ` (${j.alasan})` : ""}`).join(" · ")}
+                  </div>
+                )}
                 {p.kedaluwarsa_lokal && p.status === "AKTIF" && <div className="small text-muted mt-3">Tayang sampai {teksWaktu(p.kedaluwarsa_lokal)}.</div>}
                 {p.versi?.length > 1 && (
                   <div className="mt-3">

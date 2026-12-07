@@ -6,6 +6,8 @@ import { useAkses } from "@/app/lib/akses";
 import DaftarPengumuman, { BadgeKategori, DetailPengumuman } from "@/components/pengumuman/DaftarPengumuman";
 import FormPengumuman from "@/components/pengumuman/FormPengumuman";
 import RekapDibaca from "@/components/pengumuman/RekapDibaca";
+import RekapKonfirmasi from "@/components/pengumuman/RekapKonfirmasi";
+import KabariWa from "@/components/pengumuman/KabariWa";
 import Pengisi from "@/components/dashboard/Pengisi";
 
 /** Pengumuman: "Untuk saya" (semua staf & operator) dan "Kelola" (pembuat pengumuman, kepala sekolah, admin, peninjau). */
@@ -16,6 +18,8 @@ export default function PengumumanPage() {
   const [kelola, setKelola] = useState(null); // respons ?kelola=1
   const [form, setForm] = useState(null); // null | {} (baru) | pengumuman
   const [rekap, setRekap] = useState(null);
+  const [rekapKonf, setRekapKonf] = useState(null);
+  const [kabari, setKabari] = useState(null);
   const [lihat, setLihat] = useState(null);
   const [segar, setSegar] = useState(0);
 
@@ -74,7 +78,7 @@ export default function PengumumanPage() {
         ) : (
           <div className="table-responsive">
             <table className="table table-hover align-middle" data-tabel-pengumuman>
-              <thead className="table-light"><tr><th>Judul</th><th>Sasaran</th><th>Tayang</th><th>Status</th><th className="text-center">Dibaca</th><th></th></tr></thead>
+              <thead className="table-light"><tr><th>Judul</th><th>Sasaran</th><th>Tayang</th><th>Status</th><th className="text-center">Dibaca</th><th className="text-center">Konfirmasi</th><th></th></tr></thead>
               <tbody>
                 {kelola.data.map((p) => (
                   <tr key={p.id} data-baris-pengumuman={p.judul}>
@@ -96,9 +100,23 @@ export default function PengumumanPage() {
                     <td className="text-center">
                       {p.boleh_rekap ? <button type="button" className="btn btn-sm btn-link" onClick={() => setRekap(p)} data-buka-rekap={p.judul}>{p.jumlah_dibaca} akun</button> : p.jumlah_dibaca}
                     </td>
+                    <td className="text-center small">
+                      {p.konfirmasi ? (
+                        <button type="button" className="btn btn-sm btn-link px-1" onClick={() => setRekapKonf(p)} data-buka-konfirmasi={p.judul}
+                          title="Rekap konfirmasi Setuju/Tidak">
+                          <i className="bi bi-patch-question me-1" aria-hidden="true"></i>
+                          <span className="text-success">{p.konfirmasi.setuju}</span>/<span className="text-danger">{p.konfirmasi.tidak}</span>
+                          <span className="text-muted"> dari {p.konfirmasi.total}</span>
+                        </button>
+                      ) : <span className="text-muted">-</span>}
+                    </td>
                     <td className="text-end text-nowrap">
                       {p.boleh_kelola && (
                         <div className="btn-group btn-group-sm">
+                          {p.sasaran !== "STAF" && (
+                            <button type="button" className="btn btn-outline-success" onClick={() => setKabari(p)} data-kabari-pengumuman={p.judul}
+                              title="Kabari orang tua lewat WhatsApp"><i className="bi bi-whatsapp" aria-hidden="true"></i><span className="visually-hidden">Kabari WA</span></button>
+                          )}
                           <button type="button" className="btn btn-outline-primary" onClick={() => setForm(p)} data-ubah-pengumuman={p.judul}><i className="bi bi-pencil" aria-hidden="true"></i><span className="visually-hidden">Ubah</span></button>
                           <button type="button" className="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Aksi lain"></button>
                           <ul className="dropdown-menu dropdown-menu-end">
@@ -124,6 +142,8 @@ export default function PengumumanPage() {
       )}
       {lihat && <DetailPengumuman id={lihat} onTutup={() => { setLihat(null); muatKelola(); }} onRekap={setRekap} />}
       {rekap && <RekapDibaca pengumuman={rekap} onTutup={() => setRekap(null)} />}
+      {rekapKonf && <RekapKonfirmasi pengumuman={rekapKonf} onTutup={() => setRekapKonf(null)} />}
+      {kabari && <KabariWa pengumuman={kabari} onTutup={(terkirim) => { setKabari(null); if (terkirim) { muatKelola(); setSegar((x) => x + 1); } }} />}
     </div>
   );
 }
