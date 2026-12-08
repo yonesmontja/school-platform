@@ -3,9 +3,10 @@
 import Link from "next/link";
 import AlihkanBilaMasuk from "./_beranda/AlihkanBilaMasuk";
 import "./_beranda/beranda.css";
-import { muatPengumumanPublik, muatSekolah, muatSpmb } from "./_beranda/sekolah";
+import PengumumanPublik from "./_beranda/PengumumanPublik";
+import { muatSekolah, muatSpmb } from "./_beranda/sekolah";
 
-// Identitas sekolah dibaca di server dan disegarkan tiap 5 menit
+// Data sekolah & SPMB dibangun ulang tiap 5 menit; pengumuman publik diambil di peramban (PengumumanPublik).
 export const revalidate = 300;
 
 export async function generateMetadata() {
@@ -61,7 +62,7 @@ function Lanskap() {
 }
 
 export default async function Beranda() {
-  const [s, spmb, pengumuman] = await Promise.all([muatSekolah(), muatSpmb(), muatPengumumanPublik()]);
+  const [s, spmb] = await Promise.all([muatSekolah(), muatSpmb()]);
   const spmbBuka = spmb.find((g) => g.buka);
   const spmbNanti = !spmbBuka && spmb[0];
   const npsn = s.npsn && !/^0+$/.test(s.npsn) ? s.npsn : null;
@@ -135,25 +136,7 @@ export default async function Beranda() {
           </section>
         )}
 
-        {pengumuman.length > 0 && (
-          <section className="b-bagian" aria-labelledby="judul-pengumuman" data-pengumuman-publik>
-            <div className="b-wadah">
-              <p className="b-alis">Pengumuman</p>
-              <h2 id="judul-pengumuman">Kabar terbaru dari sekolah</h2>
-              <div className="row g-3 mt-1">
-                {pengumuman.map((p) => (
-                  <div className="col-md-6" key={p.id}>
-                    <article className="border rounded p-3 h-100 bg-white">
-                      <div className="small text-muted">{p.kategori}{p.tayang ? ` · ${tanggalPanjang(p.tayang.slice(0, 10))}` : ""}</div>
-                      <h3 className="h6 mt-1">{p.judul}</h3>
-                      {p.ringkas && <p className="small mb-0">{p.ringkas}</p>}
-                    </article>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+        <PengumumanPublik />
 
         <section className="b-bagian" id="peran" aria-labelledby="judul-peran">
           <div className="b-wadah">
