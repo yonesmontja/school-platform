@@ -727,7 +727,8 @@ export const BAGIAN = [
       "Pilih Tayang sekarang atau Jadwalkan dengan tanggal dan jam tayang. Isi Tayang sampai bila pengumuman perlu berhenti tampil pada waktu tertentu; setelah itu pengumuman pindah ke Arsip. Centang Sematkan agar pengumuman tetap di paling atas.",
       "Tekan Tayangkan (atau Jadwalkan). Formulir tetap terbuka, jadi Anda bisa menekan Lampirkan foto/PDF untuk menambah edaran atau denah (maksimal 5), lalu tekan Selesai.",
       "Di tab Buatan saya (kepala sekolah dan admin: Kelola semua), tekan angka di kolom Dibaca untuk melihat siapa yang sudah dan belum membaca: orang tua & siswa per siswa, serta guru & staf per akun.",
-      "Perlu jawaban orang tua? Centang Minta konfirmasi orang tua/siswa, tulis Pertanyaan (mis. \"Apakah Bapak/Ibu bisa hadir?\"), dan isi Tenggat jawaban bila perlu. Orang tua & siswa menjawab Setuju atau Tidak setuju dari portal; tidak setuju wajib beralasan.",      "Tekan angka di kolom Konfirmasi untuk melihat rekap jawaban per siswa (beserta alasan, penjawab, dan tanda terlambat), lalu ekspor ke PDF atau Excel.",
+      "Perlu jawaban orang tua? Centang Minta konfirmasi orang tua/siswa, tulis Pertanyaan (mis. \"Apakah Bapak/Ibu bisa hadir?\"), dan isi Tenggat jawaban bila perlu. Orang tua & siswa menjawab Setuju atau Tidak setuju dari portal; tidak setuju wajib beralasan.",
+      "Tekan angka di kolom Konfirmasi untuk melihat rekap jawaban per siswa (beserta alasan, penjawab, dan tanda terlambat), lalu ekspor ke PDF atau Excel.",
       "Tekan tombol WhatsApp pada baris pengumuman untuk menyiapkan pesan ke orang tua/wali tiap siswa; salin pesannya, buka tautan WA satu per satu, atau kirim otomatis bila WhatsApp API aktif di Pengaturan Sekolah.",
     ],
     tips: [
@@ -741,7 +742,7 @@ export const BAGIAN = [
       "Jawaban konfirmasi terakhir yang berlaku; orang tua masih bisa mengubah jawabannya. Jawaban setelah tenggat tetap diterima tetapi ditandai terlambat di rekap.",
       "Kabari WhatsApp tidak dikirim pada jam tenang 21.00–06.00 waktu sekolah agar tidak mengganggu orang tua. Pengumuman kategori Darurat dikecualikan, dan Anda bisa melewati jam tenang dengan tombol Kirim sekarang.",
       "Tekan Rapikan dengan AI di bawah isi untuk mendapat usulan judul dan isi yang lebih jelas dan santun. Hanya judul dan isi yang dikirim ke AI, tanpa nama siswa atau orang tua. Usulan baru masuk ke isi setelah Anda tekan Pakai usulan, lalu Simpan.",
-      "Kepala sekolah dapat mencentang Tampilkan di beranda publik untuk pengumuman sasaran Semua warga sekolah. Judul, tanggal, dan ringkasan isi tampil di halaman depan situs sekolah; lampiran dan konfirmasi tidak ditampilkan. Halaman depan diperbarui tiap 5 menit.",
+      "Kepala sekolah dapat mencentang Tampilkan di beranda publik untuk pengumuman sasaran Semua warga sekolah. Judul, tanggal, dan ringkasan isi tampil di halaman depan situs sekolah; lampiran dan konfirmasi tidak ditampilkan. Pengumuman langsung tampil setelah disimpan.",
       "Di menu Kalender Akademik, tekan Aksi pada sebuah agenda lalu Buat pengumuman. Judul dan tanggal agenda terisi sebagai draf; tinjau dan simpan dahulu di halaman Pengumuman.",
     ],
   },
