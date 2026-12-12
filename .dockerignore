@@ -5,6 +5,7 @@
 !services/video-render/src
 !services/video-render/revideo
 !services/video-render/worker.mjs
+!services/video-render/pdf.mjs
 !apps/web/components/video/templat
 !apps/web/public/fonts/video
 !apps/web/public/pustaka

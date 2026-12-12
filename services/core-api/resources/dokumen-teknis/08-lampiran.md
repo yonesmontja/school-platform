@@ -102,6 +102,7 @@ Dokumen ini adalah **dokumen hidup**. Isinya berasal dari berkas Markdown di `se
 | Sampul | `meta.json` | Ubah judul, subjudul, penyusun, kota, tahun, versi |
 | Diagram | Blok kode berlabel `diagram` berisi JSON (jenis `usecase`, `urutan`, atau `alir`) | Ubah teks atau posisi simpul; diagram digambar ulang otomatis |
 | Statistik, endpoint, tabel, tes | Penanda `\{{statistik}}`, `\{{ringkasan_endpoint}}`, `\{{daftar_endpoint}}`, `\{{daftar_tabel}}`, `\{{daftar_tes}}`, `\{{diperbarui}}` | Tidak perlu disunting; dihitung dari sistem yang berjalan (disegarkan tiap 10 menit) |
+| Berkas PDF | Tombol **Unduh PDF**: Chrome headless di layanan `video-render` mencetak dokumen A4 (sampul, lembar informasi, abstrak, daftar isi dan daftar gambar bernomor halaman romawi, bab bernomor arab dengan kepala halaman) | Tidak perlu disunting; nomor halaman daftar isi dibaca dari hasil cetak, jadi selalu sesuai isi terbaru |
 
 Contoh blok diagram alir sederhana:
 

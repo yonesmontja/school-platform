@@ -24,6 +24,32 @@ class DokumenTeknisController extends Controller
     {
         // Khusus Admin: peninjau (yang biasanya boleh membaca rute admin) juga ditolak
         abort_unless($request->user()?->role === 'admin', 403, 'Dokumen Teknis hanya dapat dibuka Admin.');
+        return response()->json($this->susun());
+    }
+
+    /** Berkas PDF resmi (sampul, daftar isi bernomor halaman, daftar gambar, bab bernomor halaman) yang dicetak di server. */
+    public function pdf(Request $request, \App\Services\DokumenTeknisPdf $pdf)
+    {
+        abort_unless($request->user()?->role === 'admin', 403, 'Dokumen Teknis hanya dapat dibuka Admin.');
+        @set_time_limit(300);
+        $dok = $this->susun();
+        try {
+            $jalur = $pdf->buat($dok);
+        } catch (\RuntimeException $e) {
+            report($e);
+            return response()->json(['message' => 'PDF belum dapat dibuat: ' . $e->getMessage()], 503);
+        }
+        $nama = 'Dokumen-Teknis-SAPrapor' . (!empty($dok['meta']['versi']) ? '-v' . $dok['meta']['versi'] : '') . '.pdf';
+        return response()->file($jalur, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $nama . '"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** Isi dokumen: bab (HTML), statistik, meta sampul, dan waktu pembaruan. Dipakai halaman web dan PDF. */
+    public function susun(): array
+    {
         $folder = resource_path('dokumen-teknis');
         $berkas = glob($folder . '/*.md') ?: [];
         sort($berkas);
@@ -45,11 +71,11 @@ class DokumenTeknisController extends Controller
         $meta = is_file($metaFile) ? (json_decode(file_get_contents($metaFile), true) ?: []) : [];
         $meta['institusi'] = $meta['institusi'] ?? (SchoolSetting::query()->value('nama_sekolah') ?: config('app.name'));
 
-        return response()->json([
+        return [
             ...$hasil,
             'meta' => $meta,
             'diperbarui' => date(DATE_ATOM, $diperbarui),
-        ]);
+        ];
     }
 
     /** Satu bab: judul dari baris "# …", isi HTML dengan id per subbab untuk daftar isi. */

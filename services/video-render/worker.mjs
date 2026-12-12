@@ -10,6 +10,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { narasiPembuka, narasiPenutup } from "./templat/narasi.js";
+import { mulaiLayananPdf } from "./pdf.mjs";
 
 const API = process.env.API_INTERNAL || "http://core-api:8000";
 const KUNCI = process.env.RENDER_SECRET || "";
@@ -155,6 +156,8 @@ async function kerjakan(job, serveUrl) {
 async function utama() {
   if (!KUNCI) { log("RENDER_SECRET belum diisi; layanan render berhenti."); process.exit(1); }
   await ensureBrowser();
+  // Cetak PDF Dokumen Teknis memakai Chrome headless yang sama (berjalan berdampingan dengan antrean video)
+  mulaiLayananPdf({ kunci: KUNCI, executablePath: BROWSER_REVIDEO, log });
   log("Menyiapkan bundel templat…");
   const serveUrl = await bundle({ entryPoint: path.resolve("src/index.jsx") });
   log(`Layanan render siap (mesin: ${MESIN.join(", ")}); menunggu antrean.`);

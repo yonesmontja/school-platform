@@ -40,6 +40,8 @@ return [
     // Layanan render video (services/video-render): kunci bersama untuk endpoint /api/internal/render
     'video_render' => [
         'secret' => env('RENDER_SECRET'),
+        // Layanan cetak PDF di wadah yang sama (Chrome headless), dipakai Dokumen Teknis
+        'pdf_url' => env('VIDEO_RENDER_PDF_URL', 'http://video-render:9124'),
     ],
 
     'slack' => [

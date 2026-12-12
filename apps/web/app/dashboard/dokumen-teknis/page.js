@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
+import { API_URL, authHeaders } from "@/app/lib/akses";
 import "./dokumen-teknis.css";
 
 const tanggal = (iso) => (iso ? new Date(iso).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }) : "-");
@@ -23,6 +25,29 @@ export default function DokumenTeknis() {
     minta("GET", "/dokumen-teknis").then(setData).catch((e) => setGalat(e.message || "Gagal memuat dokumen."));
   };
   useEffect(muat, []);
+
+  // PDF resmi dicetak di server (sampul, daftar isi bernomor halaman, daftar gambar, nomor halaman, kepala halaman)
+  const [mengunduh, setMengunduh] = useState(false);
+  const unduhPdf = async () => {
+    setMengunduh(true);
+    try {
+      const res = await fetch(`${API_URL}/dokumen-teknis/pdf`, { headers: authHeaders(false) });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.message || `Gagal (status ${res.status}).`);
+      }
+      const nama = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "Dokumen-Teknis-SAPrapor.pdf";
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = nama;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      Swal.fire("PDF gagal dibuat", err.message, "error");
+    } finally {
+      setMengunduh(false);
+    }
+  };
 
   // Sorot entri daftar isi sesuai bagian yang sedang dibaca
   useEffect(() => {
@@ -77,7 +102,9 @@ export default function DokumenTeknis() {
           </div>
         </div>
         <button type="button" className="btn btn-sm btn-outline-secondary" onClick={muat}><i className="bi bi-arrow-clockwise me-1"></i>Muat ulang</button>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}><i className="bi bi-printer me-1"></i>Cetak / PDF</button>
+        <button type="button" className="btn btn-sm btn-primary" onClick={unduhPdf} disabled={mengunduh} data-unduh-pdf>
+          {mengunduh ? <><span className="spinner-border spinner-border-sm me-1"></span>Menyusun PDF…</> : <><i className="bi bi-file-earmark-pdf me-1"></i>Unduh PDF</>}
+        </button>
       </div>
 
       <div className="dt-kartu-angka" data-statistik>

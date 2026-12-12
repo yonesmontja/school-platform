@@ -60,6 +60,55 @@ class DokumenTeknisTest extends TestCase
         $this->getJson('/api/dokumen-teknis')->assertForbidden();
     }
 
+    /** PDF minimal satu halaman berisi teks penanda (cukup untuk pdftotext & pdfunite). */
+    private function pdfMini(string $teks = 'QQ0QQ'): string
+    {
+        $isi = "BT /F1 12 Tf 72 720 Td ({$teks}) Tj ET";
+        return "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+            . "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+            . '4 0 obj<</Length ' . strlen($isi) . ">>stream\n{$isi}\nendstream endobj\n"
+            . "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Size 6/Root 1 0 R>>\n%%EOF\n";
+    }
+
+    public function test_admin_mengunduh_pdf_resmi_yang_dicetak_layanan_render(): void
+    {
+        config(['services.video_render.secret' => 'kunci-uji', 'services.video_render.pdf_url' => 'http://render-uji:9124']);
+        foreach (glob(storage_path('app/dokumen-teknis/*.pdf')) ?: [] as $f) @unlink($f);
+        \Illuminate\Support\Facades\Http::fake(['render-uji:9124/pdf' => \Illuminate\Support\Facades\Http::response($this->pdfMini(), 200, ['Content-Type' => 'application/pdf'])]);
+        Sanctum::actingAs($this->sekolah->admin);
+
+        $res = $this->get('/api/dokumen-teknis/pdf')->assertOk();
+        $this->assertSame('application/pdf', $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('Dokumen-Teknis-SAPrapor', $res->headers->get('Content-Disposition'));
+
+        // Empat cetakan: isi berpenanda, bagian depan berpenanda, lalu bagian depan dan isi akhir (tanpa penanda)
+        $kiriman = collect(\Illuminate\Support\Facades\Http::recorded())->map(fn($r) => $r[0]);
+        $this->assertCount(4, $kiriman);
+        $this->assertTrue($kiriman->every(fn($r) => $r->hasHeader('X-Render-Secret', 'kunci-uji')));
+        [$isiUji, $depanUji, $depan, $isi] = $kiriman->map(fn($r) => $r['html'])->all();
+        $this->assertStringContainsString('BAB I', $isiUji);
+        $this->assertStringContainsString('class="pn"', $isiUji);
+        $this->assertStringNotContainsString('class="pn"', $isi);
+        $this->assertStringNotContainsString('class="pn"', $depan);
+        $this->assertStringContainsString('DAFTAR ISI', $depan);
+        $this->assertStringContainsString('DAFTAR GAMBAR', $depan);
+        $this->assertStringContainsString('lower-roman', $depanUji);
+        // Penanda 0 (judul Bab I) terbaca di halaman 1 PDF uji, jadi daftar isi menulis halaman 1 untuk Bab I
+        $this->assertMatchesRegularExpression('/BAB I PENDAHULUAN<\/span><span class="ti-titik"><\/span><span class="ti-hal">1</', $depan);
+    }
+
+    public function test_pdf_hanya_admin_dan_galat_layanan_render_dijelaskan(): void
+    {
+        Sanctum::actingAs($this->sekolah->kepsek);
+        $this->getJson('/api/dokumen-teknis/pdf')->assertForbidden();
+
+        config(['services.video_render.secret' => 'kunci-uji', 'services.video_render.pdf_url' => 'http://render-uji:9124']);
+        foreach (glob(storage_path('app/dokumen-teknis/*.pdf')) ?: [] as $f) @unlink($f);
+        \Illuminate\Support\Facades\Http::fake(['render-uji:9124/pdf' => \Illuminate\Support\Facades\Http::response(['message' => 'Chrome berhenti'], 500)]);
+        Sanctum::actingAs($this->sekolah->admin);
+        $this->getJson('/api/dokumen-teknis/pdf')->assertStatus(503)->assertJsonFragment(['message' => 'PDF belum dapat dibuat: layanan cetak menolak (HTTP 500): Chrome berhenti']);
+    }
+
     public function test_diagram_tidak_valid_ditampilkan_sebagai_galat_bukan_error(): void
     {
         $this->assertStringContainsString('dt-galat', DiagramTeknis::render('{bukan json'));

@@ -33,6 +33,6 @@ ENV REVIDEO_BROWSER=/app/node_modules/.remotion/chrome-headless-shell/linux64/ch
 COPY apps/web/components/video/templat ./templat
 COPY services/video-render/src ./src
 COPY services/video-render/revideo ./revideo
-COPY services/video-render/worker.mjs ./
+COPY services/video-render/worker.mjs services/video-render/pdf.mjs ./
 
 CMD ["node", "worker.mjs"]

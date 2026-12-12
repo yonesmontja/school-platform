@@ -520,6 +520,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/dokumentasi/openapi.json', [DokumentasiApiController::class, 'openapi']);
         // Dokumen Teknis (konsep, analisis, perancangan, implementasi, pengujian) dari resources/dokumen-teknis
         Route::get('/dokumen-teknis', [DokumenTeknisController::class, 'index']);
+        Route::get('/dokumen-teknis/pdf', [DokumenTeknisController::class, 'pdf'])->middleware('throttle:6,1');
 
         Route::apiResource('/students', StudentController::class)->only(['store', 'update', 'destroy']);
         Route::post('/keluarga/{jenis}', [KeluargaController::class, 'store'])->whereIn('jenis', ['ortu', 'wali']);
