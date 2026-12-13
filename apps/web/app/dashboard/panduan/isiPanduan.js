@@ -783,6 +783,24 @@ export const BAGIAN = [
       "Tidak ada sanksi otomatis dan tidak ada peringkat. Bila seorang siswa mendapat 3 catatan pembinaan dalam 30 hari (bisa diubah kepala sekolah), wali kelas mendapat pengingat Perlu bimbingan di Perlu Tindakan sampai catatannya ditindaklanjuti.",
       "Orang tua dan siswa melihat apresiasi dan catatan pembinaan yang tidak sensitif beserta tindak lanjutnya di portal tab Karakter.",
       "Kepala sekolah dan admin mengatur daftar butir, poin, kategori, dan ambang di tab Katalog & aturan. Mengubah butir tidak mengubah catatan yang sudah dibuat.",
+      "Bila perlu pendampingan lebih lanjut, tekan Buka kasus di baris siswa pada Rekap kelas: kasus bimbingan dibuka dengan catatan pembinaan terlampir, dan catatan itu dianggap sudah ditindaklanjuti.",
+    ],
+  },
+  {
+    id: "bimbingan", kelompok: "wali", judul: "Bimbingan & Konseling: kasus, sesi, dan panggilan orang tua", icon: "bi-life-preserver",
+    href: "/dashboard/bimbingan", peran: ["admin", "kepsek", "guru", "operator"],
+    langkah: [
+      "Buka menu Bimbingan & Konseling. Wali kelas melihat kasus siswa di kelas binaannya; petugas BK (diberi submodul Bimbingan di Administrasi Sekolah), kepala sekolah, dan admin melihat semua kelas.",
+      "Tekan Kasus baru, pilih kelas dan siswa, tulis judul singkat (mis. Sering terlambat), kategori, konselor, dan latar belakang. Dari Poin Karakter, tombol Buka kasus langsung mengisi siswanya.",
+      "Pilih kasus di daftar untuk melihat rinciannya. Tekan Catat sesi setelah setiap pertemuan: tanggal, jenis (konseling individu, bimbingan kelompok, pertemuan orang tua, kunjungan rumah, observasi), catatan, dan rencana tindak lanjut.",
+      "Tekan Panggil orang tua untuk menjadwalkan pertemuan: tanggal, pukul, tempat, dan keperluan umum. Surat panggilan bertanda tangan bisa langsung dicetak atau disimpan sebagai PDF. Setelah bertemu, tekan Hasil untuk mencatat kehadiran dan kesepakatan.",
+      "Ubah status ke Pantau bila perkembangan sedang diamati, atau Tutup kasus dengan ringkasan akhir (wajib) bila sudah selesai. Kasus selesai bisa dibuka kembali.",
+      "Tab Rekap menunjukkan jumlah kasus per status, kategori, jenis sesi, panggilan orang tua, dan per kelas untuk satu semester; unduh sebagai PDF bertanda tangan atau Excel.",
+    ],
+    tips: [
+      "Isi kasus, catatan sesi, dan hasil pertemuan bersifat rahasia: hanya petugas BK (termasuk kepala sekolah dan admin), wali kelas siswa, dan konselornya. Akun peninjau seperti yayasan hanya melihat ringkasan tanpa isi. Tidak ada yang tampil di portal orang tua.",
+      "Perlu Tindakan mengingatkan pertemuan orang tua hari ini atau besok dan kasus yang dibuka tanpa sesi lebih dari 7 hari.",
+      "Tulis keperluan di surat panggilan secara umum (mis. membicarakan perkembangan ananda), karena surat dibawa siswa atau dikirim ke orang tua.",
     ],
   },
   {

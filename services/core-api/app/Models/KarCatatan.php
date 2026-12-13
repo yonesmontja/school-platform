@@ -12,7 +12,7 @@ class KarCatatan extends Model
 
     protected $fillable = [
         'id_siswa', 'id_kelas', 'id_periode', 'tanggal', 'id_butir', 'nama_butir', 'jenis', 'kategori', 'poin', 'keterangan', 'sensitif',
-        'id_jurnal', 'id_guru', 'dicatat_oleh', 'nama_pencatat', 'tindak_lanjut', 'ditindak_oleh', 'ditindak_pada',
+        'id_jurnal', 'id_guru', 'dicatat_oleh', 'nama_pencatat', 'tindak_lanjut', 'ditindak_oleh', 'ditindak_pada', 'id_kasus',
     ];
 
     protected $casts = ['tanggal' => 'date:Y-m-d', 'poin' => 'integer', 'sensitif' => 'boolean', 'ditindak_pada' => 'datetime'];

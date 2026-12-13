@@ -36,6 +36,8 @@ const INVENTARIS_ITEM = { href: "/dashboard/administrasi/inventaris", label: "In
 // Kehadiran guru & staf: presensi Hadir/Pulang milik sendiri; pantauan & rekap untuk kepala sekolah/petugas Kepegawaian
 const KEHADIRAN_ITEM = { href: "/dashboard/kehadiran-staf", label: "Kehadiran Staf", icon: "bi-person-badge" };
 // Perpustakaan: petugas (submodul PERPUSTAKAAN) mengelola; wali kelas & guru melihat pinjaman kelas/miliknya
+// Bimbingan & konseling: petugas BK (submodul BIMBINGAN) dan wali kelas (kasus siswa kelasnya); dicek di server
+const BIMBINGAN_ITEM = { href: "/dashboard/bimbingan", label: "Bimbingan & Konseling", icon: "bi-life-preserver", syarat: (u) => (u?.administrasi || []).includes("BIMBINGAN") || ["admin", "kepsek"].includes(u?.role) || (u?.kelas_binaan || []).length > 0 };
 const PERPUSTAKAAN_ITEM = { href: "/dashboard/perpustakaan", label: "Perpustakaan", icon: "bi-book", syarat: (u) => (u?.administrasi || []).includes("PERPUSTAKAAN") || u?.role === "guru" };
 const DISPOSISI_ITEM = { href: "/dashboard/disposisi", label: "Disposisi Surat", icon: "bi-envelope-check" };
 
@@ -130,7 +132,7 @@ const MENU_GROUPS = [
   {
     // Terpisah dari menu pembelajaran: tata usaha sekolah
     id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear",
-    items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM],
+    items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM],
   },
   {
     id: "pengaturan", label: "Akun & Sistem", icon: "bi-gear",
@@ -157,7 +159,7 @@ const PORTAL_GROUPS = [
 
 // Operator Sekolah (staf TU) hanya melihat Administrasi dan akunnya sendiri
 const OPERATOR_GROUPS = [
-  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM] },
+  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM] },
   { id: "akun", label: "Akun", icon: "bi-person-circle", items: [KEHADIRAN_ITEM, AKUN_ITEM, DISPOSISI_ITEM, PANDUAN_ITEM] },
 ];
 

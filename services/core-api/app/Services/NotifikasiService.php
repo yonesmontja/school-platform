@@ -696,8 +696,8 @@ class NotifikasiService
 
     private function karakter(): array
     {
-        return collect(\App\Services\KarakterService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
-            'tingkat' => $x['tingkat'], 'kategori' => 'Karakter', 'ikon' => 'bi-life-preserver',
+        return collect([...\App\Services\KarakterService::perhatian($this->user), ...\App\Services\BimbinganService::perhatian($this->user)])->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => str_starts_with($x['jenis'], 'bk-') ? 'Bimbingan' : 'Karakter', 'ikon' => $x['jenis'] === 'bk-pertemuan' ? 'bi-calendar-event' : 'bi-life-preserver',
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
             'waktu' => $this->hariIni . 'T00:00:25',
         ]))->values()->all();

@@ -275,7 +275,7 @@ function Rekap({ pil }) {
                   <thead><tr><th>Nama</th><th className="text-end" title="Poin apresiasi">Apresiasi</th><th className="text-end">Pembinaan</th><th></th></tr></thead>
                   <tbody>{rekap.siswa.map((s) => (
                     <tr key={s.id_siswa} role="button" className={siswa === s.id_siswa ? "table-primary" : ""} onClick={() => setSiswa(siswa === s.id_siswa ? "" : s.id_siswa)}>
-                      <td>{s.nama_siswa}{s.perlu_bimbingan && <span className="badge text-bg-danger ms-1" data-perlu-bimbingan>Perlu bimbingan</span>}</td>
+                      <td>{s.nama_siswa}{s.perlu_bimbingan && <span className="badge text-bg-danger ms-1" data-perlu-bimbingan>Perlu bimbingan</span>}{s.perlu_bimbingan && <a className="small ms-1" href={`/dashboard/bimbingan?buka=${encodeURIComponent(s.id_siswa)}&kelas=${encodeURIComponent(kelas)}&sumber=KARAKTER`} onClick={(e) => e.stopPropagation()} data-buka-kasus>Buka kasus</a>}</td>
                       <td className="text-end">{s.poin_apresiasi}</td><td className="text-end">{s.pembinaan}{s.belum_ditindak ? <span className="text-warning-emphasis"> ({s.belum_ditindak})</span> : null}</td>
                       <td>{s.kalimat && <button type="button" className="btn btn-link btn-sm p-0" title="Salin kalimat untuk Catatan Wali" onClick={(e) => { e.stopPropagation(); salin(s.kalimat); }}><i className="bi bi-clipboard"></i></button>}</td>
                     </tr>

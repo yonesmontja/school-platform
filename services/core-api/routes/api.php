@@ -386,6 +386,22 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::put('/butir/{id}', 'ubahButir')->whereNumber('id');
         Route::put('/aturan', 'aturan');
     });
+    // Bimbingan & konseling (fitur C Tahap B): petugas BK (submodul BIMBINGAN), wali kelas, pengelola; dicek di BimbinganService
+    Route::middleware('role:admin,kepsek,guru,operator')->prefix('bimbingan')->controller(\App\Http\Controllers\Api\BimbinganController::class)->group(function () {
+        Route::get('/pilihan', 'pilihan');
+        Route::get('/siswa', 'siswa');
+        Route::get('/kasus', 'index');
+        Route::post('/kasus', 'store');
+        Route::get('/kasus/{id}', 'show')->whereNumber('id');
+        Route::put('/kasus/{id}', 'update')->whereNumber('id');
+        Route::delete('/kasus/{id}', 'destroy')->whereNumber('id');
+        Route::post('/kasus/{id}/sesi', 'simpanSesi')->whereNumber('id');
+        Route::put('/sesi/{id}', 'ubahSesi')->whereNumber('id');
+        Route::delete('/sesi/{id}', 'hapusSesi')->whereNumber('id');
+        Route::post('/kasus/{id}/panggilan', 'simpanPanggilan')->whereNumber('id');
+        Route::put('/panggilan/{id}', 'ubahPanggilan')->whereNumber('id');
+        Route::get('/rekap', 'rekap');
+    });
     // Disposisi surat untuk penerimanya (semua staf, tanpa perlu submodul Surat)
     Route::middleware('role:admin,kepsek,guru,operator')->prefix('disposisi')->group(function () {
         Route::get('/', [SuratController::class, 'disposisiSaya']);

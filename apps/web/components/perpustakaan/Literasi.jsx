@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { eksporLiterasiPdf, eksporLiterasiXlsx } from "@/components/perpustakaan/cetakLiterasi";
@@ -39,6 +39,9 @@ export default function Literasi() {
     } else setJurnal([]);
   }, [pil, periode, kelas, status, siswa, terbaruRekap, terbaruJurnal]);
   useEffect(() => { setRekap(null); muat(); }, [muat]);
+  // Setelah simpan/periksa selalu muat ulang dengan saringan terkini (bukan closure saat tombol ditekan)
+  const muatTerkini = useRef(muat);
+  muatTerkini.current = muat;
 
   if (!pil) return <div className="text-muted">Memuat…</div>;
   if (!pil.kelas.length) return <div className="alert alert-info">Rekap literasi tersedia untuk wali kelas, petugas perpustakaan, dan pengelola sekolah.</div>;
@@ -52,7 +55,7 @@ export default function Literasi() {
     });
     if (!isConfirmed) return;
     minta("PUT", "/perpustakaan/literasi/target", { id_kelas: kelas, id_periode: periode, target_buku: value === "" ? null : Number(value) })
-      .then((r) => { toast(r.message); muat(); }).catch(gagal);
+      .then((r) => { toast(r.message); muatTerkini.current(); }).catch(gagal);
   };
   const periksa = async (id, batal = false) => {
     let tanggapan = null;
@@ -62,7 +65,7 @@ export default function Literasi() {
       if (!r.isConfirmed) return;
       tanggapan = r.value || null;
     }
-    minta("POST", "/perpustakaan/literasi/periksa", { id, tanggapan, batal }).then((r) => { toast(r.message); muat(); }).catch(gagal);
+    minta("POST", "/perpustakaan/literasi/periksa", { id, tanggapan, batal }).then((r) => { toast(r.message); muatTerkini.current(); }).catch(gagal);
   };
   const unduh = async (jenis) => {
     try {
