@@ -38,6 +38,8 @@ const KEHADIRAN_ITEM = { href: "/dashboard/kehadiran-staf", label: "Kehadiran St
 // Perpustakaan: petugas (submodul PERPUSTAKAAN) mengelola; wali kelas & guru melihat pinjaman kelas/miliknya
 // Bimbingan & konseling: petugas BK (submodul BIMBINGAN) dan wali kelas (kasus siswa kelasnya); dicek di server
 const BIMBINGAN_ITEM = { href: "/dashboard/bimbingan", label: "Bimbingan & Konseling", icon: "bi-life-preserver", syarat: (u) => (u?.administrasi || []).includes("BIMBINGAN") || ["admin", "kepsek"].includes(u?.role) || (u?.kelas_binaan || []).length > 0 };
+// UKS: semua guru mencatat kunjungan; petugas UKS (submodul UKS) mengelola; dicek di server
+const UKS_ITEM = { href: "/dashboard/uks", label: "UKS", icon: "bi-heart-pulse", syarat: (u) => ["admin", "kepsek", "guru"].includes(u?.role) || (u?.administrasi || []).includes("UKS") };
 const PERPUSTAKAAN_ITEM = { href: "/dashboard/perpustakaan", label: "Perpustakaan", icon: "bi-book", syarat: (u) => (u?.administrasi || []).includes("PERPUSTAKAAN") || u?.role === "guru" };
 const DISPOSISI_ITEM = { href: "/dashboard/disposisi", label: "Disposisi Surat", icon: "bi-envelope-check" };
 
@@ -56,6 +58,7 @@ const MENU_GROUPS = [
       KEHADIRAN_ITEM,
       { href: "/dashboard/jurnal", label: "Jurnal", icon: "bi-journal-text" },
       { href: "/dashboard/karakter", label: "Poin Karakter", icon: "bi-award", peran: ["admin", "kepsek", "guru"] },
+      UKS_ITEM,
       { href: "/dashboard/nilai", label: "Input Nilai", icon: "bi-pencil-square" },
       { href: "/dashboard/import-excel", label: "Import Excel", icon: "bi-file-earmark-arrow-up" },
       { href: "/dashboard/pesan", label: "Pesan Orang Tua", icon: "bi-chat-dots", syarat: (u) => ["admin", "kepsek"].includes(u?.role) || (u?.role === "guru" && (u?.kelas_binaan || []).length > 0) },
@@ -159,7 +162,7 @@ const PORTAL_GROUPS = [
 
 // Operator Sekolah (staf TU) hanya melihat Administrasi dan akunnya sendiri
 const OPERATOR_GROUPS = [
-  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM] },
+  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM, UKS_ITEM] },
   { id: "akun", label: "Akun", icon: "bi-person-circle", items: [KEHADIRAN_ITEM, AKUN_ITEM, DISPOSISI_ITEM, PANDUAN_ITEM] },
 ];
 

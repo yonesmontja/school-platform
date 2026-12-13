@@ -804,6 +804,25 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "uks", kelompok: "guru", judul: "UKS: mencatat siswa yang sakit di sekolah", icon: "bi-heart-pulse",
+    href: "/dashboard/uks", peran: ["admin", "kepsek", "guru", "operator"],
+    langkah: [
+      "Buka menu UKS (Kegiatan Harian). Semua guru boleh mencatat; petugas UKS (diberi submodul UKS di Administrasi Sekolah), kepala sekolah, dan admin melengkapi dan melihat semua kunjungan.",
+      "Tekan Catat kunjungan, pilih kelas atau ketik nama siswa. Bila orang tua mencatat alergi atau kondisi yang perlu diperhatikan, label peringatan merah/kuning langsung tampil.",
+      "Isi jam, jenis dan uraian keluhan, suhu bila diukur, pemeriksaan, dan tindakan P3K. Isi obat hanya bila diberikan: tanpa izin obat umum dari orang tua, hubungi orang tua dulu lalu centang konfirmasinya.",
+      "Pilih hasil: kembali ke kelas, istirahat di UKS, dipulangkan, atau dirujuk (tulis tempat rujukan). Untuk dipulangkan/dirujuk isi siapa yang menjemput; presensi harian hari itu bisa langsung dicatat Sakit.",
+      "Setelah disimpan, siswa yang dipulangkan atau dirujuk dikabarkan ke orang tua lewat WhatsApp: terkirim otomatis bila WA API sekolah aktif, atau tekan Buka WhatsApp lalu Sudah dikabari.",
+      "Tab Profil kesehatan (petugas dan wali kelas) menampilkan golongan darah, alergi, kondisi, izin obat, dan status pemeriksaan per kelas. Petugas menekan Diperiksa atau Ubah; tekan nama siswa untuk melihat riwayat kunjungan dan kontak orang tua.",
+      "Tab Rekap menunjukkan jumlah kunjungan per keluhan, hasil, kelas, dan tanggal dalam satu bulan; unduh sebagai PDF bertanda tangan atau Excel.",
+    ],
+    tips: [
+      "Guru yang mencatat kunjungan hanya melihat label alergi, kondisi, dan izin obat; rincian profil dan kontak darurat hanya untuk petugas UKS dan wali kelas.",
+      "Kabar WhatsApp mengikuti jam tenang 21.00–06.00 WIT. Kunjungan ringan (kembali ke kelas, istirahat) cukup tampil di portal tanpa pesan WA.",
+      "Perlu Tindakan mengingatkan profil yang menunggu diperiksa, kunjungan yang dicatat guru dan perlu dilengkapi, serta siswa yang 3 kali atau lebih ke UKS dalam 14 hari.",
+      "Pencatat bisa mengubah atau menghapus kunjungannya pada hari yang sama; setelah itu hanya petugas UKS. Data UKS tidak masuk nilai rapor.",
+    ],
+  },
+  {
     id: "literasi", kelompok: "wali", judul: "Literasi: target membaca dan memeriksa jurnal membaca siswa", icon: "bi-book-half",
     href: "/dashboard/perpustakaan?tab=literasi", peran: ["admin", "kepsek", "guru", "operator"],
     langkah: [
@@ -818,6 +837,21 @@ export const BAGIAN = [
       "Rekap diurutkan menurut nama tanpa peringkat, dan jurnal membaca tidak masuk nilai rapor. Tujuannya membiasakan membaca, bukan membandingkan anak.",
       "Jurnal yang belum diperiksa muncul di Perlu Tindakan wali kelas.",
       "Catatan yang sudah diperiksa terkunci bagi siswa/orang tua. Bila perlu diubah, tekan Batalkan pada tanda diperiksa.",
+    ],
+  },
+  {
+    id: "kesehatan-ortu", kelompok: "ortu", judul: "Profil kesehatan dan kunjungan UKS ananda", icon: "bi-heart-pulse",
+    href: "/dashboard/portal?tab=kesehatan", peran: ["admin", "kepsek", "siswa", "ortu"],
+    langkah: [
+      "Buka Portal → tab Kesehatan, lalu tekan Isi profil (atau Perbarui).",
+      "Isi golongan darah, alergi (makanan, obat, lainnya), kondisi yang perlu diperhatikan sekolah, obat rutin, dan kontak darurat dengan nomor WhatsApp.",
+      "Centang izin obat umum bila Bapak/Ibu mengizinkan petugas UKS memberi obat ringan (mis. parasetamol, obat luka). Tanpa izin ini sekolah menghubungi Bapak/Ibu dulu.",
+      "Tekan Simpan. Profil berstatus Menunggu diperiksa sampai petugas UKS memeriksanya.",
+      "Di bagian bawah tampil kunjungan ananda ke UKS: keluhan, penanganan, obat, dan hasilnya.",
+    ],
+    tips: [
+      "Bila ananda dipulangkan atau dirujuk, sekolah mengabari lewat WhatsApp (tidak pada jam 21.00–06.00 WIT).",
+      "Rincian profil hanya dibaca petugas UKS dan wali kelas; guru yang menolong ananda melihat catatan alergi dan kondisi.",
     ],
   },
   {

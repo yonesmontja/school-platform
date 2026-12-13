@@ -386,6 +386,23 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::put('/butir/{id}', 'ubahButir')->whereNumber('id');
         Route::put('/aturan', 'aturan');
     });
+    // UKS (fitur D Tahap A): semua guru mencatat kunjungan; petugas UKS (submodul UKS), wali kelas, pengelola; dicek di UksService
+    Route::middleware('role:admin,kepsek,guru,operator')->prefix('uks')->controller(\App\Http\Controllers\Api\UksController::class)->group(function () {
+        Route::get('/pilihan', 'pilihan');
+        Route::get('/siswa', 'cariSiswa');
+        Route::get('/kunjungan', 'index');
+        Route::post('/kunjungan', 'store')->middleware('throttle:60,1');
+        Route::put('/kunjungan/{id}', 'update')->whereNumber('id');
+        Route::delete('/kunjungan/{id}', 'destroy')->whereNumber('id');
+        Route::post('/kunjungan/{id}/kabari', 'kabari')->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/kunjungan/{id}/presensi', 'presensi')->whereNumber('id');
+        Route::get('/profil', 'profilKelas');
+        Route::put('/profil/{idSiswa}', 'simpanProfil');
+        Route::put('/profil/{idSiswa}/periksa', 'periksaProfil');
+        Route::delete('/profil/{idSiswa}', 'hapusProfil');
+        Route::get('/rincian/{idSiswa}', 'rincianSiswa');
+        Route::get('/rekap', 'rekap');
+    });
     // Bimbingan & konseling (fitur C Tahap B): petugas BK (submodul BIMBINGAN), wali kelas, pengelola; dicek di BimbinganService
     Route::middleware('role:admin,kepsek,guru,operator')->prefix('bimbingan')->controller(\App\Http\Controllers\Api\BimbinganController::class)->group(function () {
         Route::get('/pilihan', 'pilihan');
@@ -445,6 +462,8 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/tugas/{id}/kirim', [\App\Http\Controllers\Api\TugasController::class, 'portalKirim'])->whereNumber('id')->middleware('throttle:40,1');
         Route::get('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'portal']);
         Route::get('/karakter', [\App\Http\Controllers\Api\KarakterController::class, 'portal']);
+        Route::get('/uks', [\App\Http\Controllers\Api\UksController::class, 'portal']);
+        Route::post('/uks/profil', [\App\Http\Controllers\Api\UksController::class, 'portalProfil'])->middleware('throttle:20,1');
         Route::get('/literasi/buku', [\App\Http\Controllers\Api\LiterasiController::class, 'cariBuku'])->middleware('throttle:120,1');
         Route::post('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'simpan'])->middleware('throttle:40,1');
         Route::put('/literasi/{id}', [\App\Http\Controllers\Api\LiterasiController::class, 'ubah'])->whereNumber('id');

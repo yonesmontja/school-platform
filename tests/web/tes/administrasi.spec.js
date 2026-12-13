@@ -14,10 +14,19 @@ test("akun operator tanpa penunjukan tidak bisa membuka menu pembelajaran", asyn
   await expect(page.locator(".app-sidebar")).not.toContainText("Jadwal");
 });
 
+// Menu aksi tertutup bila halaman tergulir (mis. tata letak bergeser setelah simpan); buka ulang sampai itemnya tampil
+async function bukaAksi(page, tombol, item) {
+  await expect(async () => {
+    await page.getByRole("button", { name: tombol }).click();
+    await expect(page.getByRole("menuitem", { name: item })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
 test("kepsek menunjuk operator; operator melihat submodul yang dicentang saja", async ({ page, masuk }) => {
   await masuk("kepsek");
   await page.goto("/dashboard/administrasi");
-  await expect(page.locator("[data-submodul]")).toHaveCount(8);
+  await expect(page.locator("[data-submodul]")).toHaveCount(9);
   await page.getByRole("button", { name: "Tunjuk operator" }).click();
   await page.locator("#opAkun").selectOption({ label: "Maria Yeimo · Operator Sekolah · operator.e2e" });
   await page.getByLabel(/^Surat & Arsip/).check();
@@ -30,8 +39,7 @@ test("kepsek menunjuk operator; operator melihat submodul yang dicentang saja", 
   await expect(baris).toContainText("Inventaris");
 
   // Ubah submodul lewat menu ⋮: tambah SPMB
-  await page.getByRole("button", { name: "Aksi untuk Maria Yeimo" }).click();
-  await page.getByRole("menuitem", { name: "Ubah submodul" }).click();
+  await bukaAksi(page, "Aksi untuk Maria Yeimo", "Ubah submodul");
   await page.getByLabel(/^SPMB/).check();
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(baris).toContainText("SPMB");
@@ -59,8 +67,7 @@ test("admin melihat daftar operator tanpa bisa menunjuk; kepsek mencabut", async
 
   await masuk("kepsek");
   await page.goto("/dashboard/administrasi");
-  await page.getByRole("button", { name: "Aksi untuk Maria Yeimo" }).click();
-  await page.getByRole("menuitem", { name: "Cabut penunjukan" }).click();
+  await bukaAksi(page, "Aksi untuk Maria Yeimo", "Cabut penunjukan");
   await page.getByRole("button", { name: "Cabut", exact: true }).click();
   await expect(page.getByText("Belum ada operator.")).toBeVisible();
 });

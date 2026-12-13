@@ -51,6 +51,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/perpustakaan", peran: [...STAF, OPERATOR] },
   // Bimbingan & konseling: petugas BK (submodul BIMBINGAN, bisa operator) dan wali kelas; dicek di server
   { awalan: "/dashboard/bimbingan", peran: [...STAF, OPERATOR] },
+  // UKS: semua guru mencatat kunjungan; petugas UKS (submodul UKS, bisa operator); dicek di server
+  { awalan: "/dashboard/uks", peran: [...STAF, OPERATOR] },
   // Pengumuman: semua staf & operator membaca; membuat dicek di server (pengelola, operator ditunjuk, wali kelas, pembina)
   { awalan: "/dashboard/pengumuman", peran: [...STAF, OPERATOR] },
   // Staf membuka portal sebagai "dashboard pribadi siswa" (?siswa=...); server membatasi ke admin, kepsek, wali kelasnya

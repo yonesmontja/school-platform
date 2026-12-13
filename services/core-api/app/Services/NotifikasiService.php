@@ -82,6 +82,7 @@ class NotifikasiService
             if (!$u->isPeninjau()) $item = $item->merge($this->kehadiranStaf());
             if (!$u->isPeninjau()) $item = $item->merge($this->perpustakaan());
             if (!$u->isPeninjau()) $item = $item->merge($this->karakter());
+            if (!$u->isPeninjau()) $item = $item->merge($this->uks());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
         }
@@ -700,6 +701,16 @@ class NotifikasiService
             'tingkat' => $x['tingkat'], 'kategori' => str_starts_with($x['jenis'], 'bk-') ? 'Bimbingan' : 'Karakter', 'ikon' => $x['jenis'] === 'bk-pertemuan' ? 'bi-calendar-event' : 'bi-life-preserver',
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
             'waktu' => $this->hariIni . 'T00:00:25',
+        ]))->values()->all();
+    }
+
+    private function uks(): array
+    {
+        $ikon = ['uks-profil' => 'bi-clipboard2-heart', 'uks-lengkapi' => 'bi-heart-pulse', 'uks-sering' => 'bi-heart-pulse'];
+        return collect(\App\Services\UksService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'UKS', 'ikon' => $ikon[$x['jenis']],
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
+            'waktu' => $this->hariIni . 'T00:00:26',
         ]))->values()->all();
     }
 
