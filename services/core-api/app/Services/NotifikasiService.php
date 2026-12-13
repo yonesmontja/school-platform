@@ -80,6 +80,7 @@ class NotifikasiService
             if (!$u->isPeninjau() && $u->bolehAdministrasi('INVENTARIS')) $item = $item->merge($this->inventaris($u));
             if (!$u->isPeninjau()) $item = $item->merge($this->disposisiSaya($u));
             if (!$u->isPeninjau()) $item = $item->merge($this->kehadiranStaf());
+            if (!$u->isPeninjau()) $item = $item->merge($this->perpustakaan());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
         }
@@ -689,6 +690,16 @@ class NotifikasiService
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'],
             'tautan' => $x['tautan'] ?? ($x['jenis'] === 'kehadiran-saya' ? '/dashboard/kehadiran-staf' : '/dashboard/kehadiran-staf?tab=harian'),
             'waktu' => $this->hariIni . 'T00:00:10',
+        ]))->values()->all();
+    }
+
+    private function perpustakaan(): array
+    {
+        $ikon = ['pustaka-terlambat' => 'bi-book', 'pustaka-hilang' => 'bi-journal-x', 'pustaka-kelas' => 'bi-book', 'pustaka-saya' => 'bi-book'];
+        return collect(\App\Services\PerpustakaanService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'Perpustakaan', 'ikon' => $ikon[$x['jenis']],
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
+            'waktu' => $this->hariIni . 'T00:00:20',
         ]))->values()->all();
     }
 

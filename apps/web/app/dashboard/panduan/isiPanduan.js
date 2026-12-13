@@ -745,6 +745,29 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "perpustakaan", kelompok: "guru", judul: "Perpustakaan: katalog, label QR, pinjam & kembali lewat pindai, laporan", icon: "bi-book",
+    href: "/dashboard/perpustakaan", peran: ["admin", "kepsek", "guru", "operator"],
+    langkah: [
+      "Kepala sekolah memberi guru atau operator tugas Perpustakaan di menu Administrasi agar menjadi petugas perpustakaan. Admin dan kepala sekolah juga bisa mengelola.",
+      "Buka Perpustakaan → tab Katalog & Label → Buku baru: isi judul, penulis, penerbit, tahun, ISBN (boleh kosong), kategori, jenjang baca, lokasi rak, dan jumlah salinan. Tiap salinan fisik otomatis mendapat kode sendiri (BK-000123).",
+      "Koleksi lama bisa dimasukkan sekaligus: tekan Templat untuk mengunduh Excel, isi satu baris per judul (kolom Jumlah salinan = banyaknya buku fisik), lalu Impor Excel. Bila ada baris yang salah, tidak ada yang disimpan dan nomor barisnya ditunjukkan.",
+      "Centang judul (atau buka satu buku) lalu tekan Cetak label. Label QR dicetak 24 per lembar A4; tempel di sampul belakang atau halaman dalam buku sesuai kodenya.",
+      "Meminjamkan: buka tab Sirkulasi, tekan Pindai dengan kamera, pindai QR kartu pelajar siswa, lalu pindai label buku yang dipinjam (bisa beberapa). Periksa daftar Akan dipinjam, lalu tekan Pinjamkan. Tanggal kembali otomatis (bawaan 7 hari) atau bisa diubah.",
+      "Tanpa kartu: ketik nama siswa atau guru di Cari peminjam. Kode buku juga bisa diketik (BK-000123), dan pemindai barcode USB di laptop bisa dipakai di kolom yang sama.",
+      "Mengembalikan: cukup pindai label buku. Aplikasi menunjukkan siapa peminjamnya; tekan Catat dikembalikan. Di daftar peminjaman tersedia juga tombol Kembali (pilih kondisi baik atau rusak) dan Perpanjang.",
+      "Pinjam kelas untuk buku paket atau bacaan kelas: pilih kelas di Pinjam kelas, pindai semua label bukunya, lalu Pinjamkan. Wali kelas menjadi penanggung jawab; lama pinjamnya mengikuti aturan pinjam kelas.",
+      "Buku hilang: tekan Hilang pada peminjamannya dan pilih tindak lanjut (menunggu penggantian, diganti, atau dimaafkan). Bila sudah diganti, label yang sama dipakai untuk buku pengganti dan tersedia lagi.",
+      "Tab Laporan menampilkan sirkulasi sebulan: jumlah pinjam per kelas, siswa yang meminjam, buku paling sering dipinjam, yang lewat tanggal kembali, dan buku hilang. Unduh PDF bertanda tangan atau Excel.",
+    ],
+    tips: [
+      "Tidak ada denda uang. Peminjam yang lewat tanggal kembali muncul di Perlu Tindakan petugas dan wali kelasnya; guru yang meminjam diingatkan sendiri.",
+      "Wali kelas melihat buku yang sedang dipinjam siswa kelasnya di tab Kelas saya; guru melihat pinjamannya sendiri di tab Pinjaman saya.",
+      "Aturan (lama pinjam, batas buku per siswa dan per guru, batas perpanjangan, lama pinjam kelas) diatur admin atau kepala sekolah di tab Aturan. Bawaannya 7 hari, 2 buku per siswa, 5 per guru, 1 kali perpanjangan.",
+      "Kamera memakai pembaca QR bawaan Chrome di HP; di laptop tanpa pembaca bawaan dipakai pembaca cadangan. Bila kamera ditolak, ikuti petunjuk izin kamera yang muncul atau ketik kodenya.",
+      "Salinan rusak tetap bisa dipinjam; ubah kondisinya ke Ditarik dari koleksi bila tidak layak lagi. Buku yang dikeluarkan dari katalog tetap menyimpan riwayat peminjamannya.",
+    ],
+  },
+  {
     id: "pengumuman", kelompok: "guru", judul: "Pengumuman sekolah, kelas, dan ekskul", icon: "bi-megaphone",
     href: "/dashboard/pengumuman", peran: ["admin", "kepsek", "guru", "operator"],
     langkah: [

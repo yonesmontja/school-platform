@@ -336,6 +336,34 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::post('/pengadaan/{id}/selesaikan', [InventarisController::class, 'selesaikan'])->whereNumber('id');
         });
     });
+    // Perpustakaan (roadmap baris 40 fitur B, Tahap A): hak petugas/wali/guru dicek di controller
+    Route::middleware('role:admin,kepsek,guru,operator')->prefix('perpustakaan')->controller(\App\Http\Controllers\Api\PerpustakaanController::class)->group(function () {
+        Route::get('/pilihan', 'pilihan');
+        Route::get('/ringkasan', 'ringkasan');
+        Route::get('/buku', 'buku');
+        Route::post('/buku', 'simpanBuku');
+        Route::post('/buku/impor', 'impor');
+        Route::get('/buku/{id}', 'detailBuku')->whereNumber('id');
+        Route::put('/buku/{id}', 'ubahBuku')->whereNumber('id');
+        Route::post('/buku/{id}/aktif', 'aktifBuku')->whereNumber('id');
+        Route::match(['post', 'delete'], '/buku/{id}/sampul', 'sampul')->whereNumber('id');
+        Route::post('/buku/{id}/eksemplar', 'tambahEksemplar')->whereNumber('id');
+        Route::put('/eksemplar/{id}', 'ubahEksemplar')->whereNumber('id');
+        Route::get('/label', 'label');
+        Route::post('/pindai', 'pindai');
+        Route::get('/peminjam', 'cariPeminjam');
+        Route::get('/peminjam/{jenis}/{id}', 'peminjam');
+        Route::get('/pinjam', 'daftarPinjam');
+        Route::post('/pinjam', 'pinjam');
+        Route::post('/pinjam/{id}/kembali', 'kembali')->whereNumber('id');
+        Route::post('/pinjam/{id}/perpanjang', 'perpanjang')->whereNumber('id');
+        Route::post('/pinjam/{id}/hilang', 'hilang')->whereNumber('id');
+        Route::post('/kembali', 'kembaliKode');
+        Route::get('/laporan', 'laporan');
+        Route::put('/aturan', 'aturan');
+        Route::get('/kelas', 'kelas');
+        Route::get('/saya', 'saya');
+    });
     // Disposisi surat untuk penerimanya (semua staf, tanpa perlu submodul Surat)
     Route::middleware('role:admin,kepsek,guru,operator')->prefix('disposisi')->group(function () {
         Route::get('/', [SuratController::class, 'disposisiSaya']);

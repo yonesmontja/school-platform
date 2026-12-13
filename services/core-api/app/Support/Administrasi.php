@@ -14,11 +14,12 @@ class Administrasi
         'SURAT' => ['nama' => 'Surat & Arsip', 'uraian' => 'Penomoran otomatis, templat surat, surat masuk/keluar, arsip dan dokumen legal', 'tahap' => 'D', 'ikon' => 'bi-envelope-paper'],
         'INVENTARIS' => ['nama' => 'Inventaris', 'uraian' => 'Aset per ruang, kondisi, peminjaman, stok habis pakai, pengadaan', 'tahap' => 'E', 'ikon' => 'bi-box-seam'],
         'PENGUMUMAN' => ['nama' => 'Pengumuman Sekolah', 'uraian' => 'Membuat pengumuman untuk seluruh sekolah, guru & staf, atau orang tua/siswa per tingkat, kelas, dan ekskul', 'tahap' => '39', 'ikon' => 'bi-megaphone'],
+        'PERPUSTAKAAN' => ['nama' => 'Perpustakaan', 'uraian' => 'Katalog buku berlabel QR, pinjam/kembali lewat pindai kartu pelajar, pinjam kelas, keterlambatan tanpa denda, laporan', 'tahap' => '40', 'ikon' => 'bi-book'],
         'KEPEGAWAIAN' => ['nama' => 'Kepegawaian', 'uraian' => 'Pantauan kehadiran guru & staf harian, koreksi/catatan manual (izin, sakit, cuti, dinas luar), rekap bulanan', 'tahap' => '40', 'ikon' => 'bi-person-badge'],
     ];
 
     /** Submodul yang sudah dibangun; yang lain tampil sebagai "belum tersedia". */
-    public const TERSEDIA = ['SPMB', 'KEUANGAN', 'SURAT', 'INVENTARIS', 'PENGUMUMAN', 'KEPEGAWAIAN'];
+    public const TERSEDIA = ['SPMB', 'KEUANGAN', 'SURAT', 'INVENTARIS', 'PENGUMUMAN', 'KEPEGAWAIAN', 'PERPUSTAKAAN'];
 
     public static function kode(): array
     {

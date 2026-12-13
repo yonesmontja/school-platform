@@ -35,6 +35,8 @@ const INVENTARIS_ITEM = { href: "/dashboard/administrasi/inventaris", label: "In
 // Disposisi surat yang diteruskan ke akun ini (semua staf, tanpa perlu submodul Surat)
 // Kehadiran guru & staf: presensi Hadir/Pulang milik sendiri; pantauan & rekap untuk kepala sekolah/petugas Kepegawaian
 const KEHADIRAN_ITEM = { href: "/dashboard/kehadiran-staf", label: "Kehadiran Staf", icon: "bi-person-badge" };
+// Perpustakaan: petugas (submodul PERPUSTAKAAN) mengelola; wali kelas & guru melihat pinjaman kelas/miliknya
+const PERPUSTAKAAN_ITEM = { href: "/dashboard/perpustakaan", label: "Perpustakaan", icon: "bi-book", syarat: (u) => (u?.administrasi || []).includes("PERPUSTAKAAN") || u?.role === "guru" };
 const DISPOSISI_ITEM = { href: "/dashboard/disposisi", label: "Disposisi Surat", icon: "bi-envelope-check" };
 
 // Grup menu sidebar staf, disusun menurut alur kerja guru; setiap grup bisa dilipat/dibuka.
@@ -127,7 +129,7 @@ const MENU_GROUPS = [
   {
     // Terpisah dari menu pembelajaran: tata usaha sekolah
     id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear",
-    items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM],
+    items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM],
   },
   {
     id: "pengaturan", label: "Akun & Sistem", icon: "bi-gear",
@@ -154,7 +156,7 @@ const PORTAL_GROUPS = [
 
 // Operator Sekolah (staf TU) hanya melihat Administrasi dan akunnya sendiri
 const OPERATOR_GROUPS = [
-  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM] },
+  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM] },
   { id: "akun", label: "Akun", icon: "bi-person-circle", items: [KEHADIRAN_ITEM, AKUN_ITEM, DISPOSISI_ITEM, PANDUAN_ITEM] },
 ];
 

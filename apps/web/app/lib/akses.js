@@ -47,6 +47,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/disposisi", peran: [...STAF, OPERATOR] },
   // Kehadiran guru & staf: presensi sendiri untuk guru, kepala sekolah, operator; pantauan/rekap dicek di server
   { awalan: "/dashboard/kehadiran-staf", peran: [...STAF, OPERATOR] },
+  // Perpustakaan: petugas (submodul PERPUSTAKAAN), wali kelas, dan guru (pinjaman sendiri); dicek di server
+  { awalan: "/dashboard/perpustakaan", peran: [...STAF, OPERATOR] },
   // Pengumuman: semua staf & operator membaca; membuat dicek di server (pengelola, operator ditunjuk, wali kelas, pembina)
   { awalan: "/dashboard/pengumuman", peran: [...STAF, OPERATOR] },
   // Staf membuka portal sebagai "dashboard pribadi siswa" (?siswa=...); server membatasi ke admin, kepsek, wali kelasnya
