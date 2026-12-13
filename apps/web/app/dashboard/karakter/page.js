@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { eksporKarakterPdf, eksporKarakterXlsx } from "@/components/karakter/cetakKarakter";
-import { esc, gagal, gantiTabUrl, tgl, toast, yakin } from "../administrasi/bantu";
+import { esc, gagal, gantiTabUrl, tgl, toast, useTerbaru, yakin } from "../administrasi/bantu";
 
 const WARNA = { APRESIASI: "success", PEMBINAAN: "warning" };
 const LABEL = { APRESIASI: "Apresiasi", PEMBINAAN: "Perlu pembinaan" };
@@ -177,7 +177,8 @@ async function aksiCatatan(c, jenis) {
 
 function DaftarCatatan({ url, tampilSiswa, kosong, versi = 0, onBerubah }) {
   const [data, setData] = useState(null);
-  const muat = useCallback(() => minta("GET", url).then((r) => setData(r.data)).catch(gagal), [url]);
+  const terbaru = useTerbaru();
+  const muat = useCallback(() => terbaru(minta("GET", url)).then((r) => setData(r.data)).catch(gagal), [url, terbaru]);
   useEffect(() => { setData(null); muat(); }, [muat, versi]);
   const aksi = async (c, j) => { if (await aksiCatatan(c, j)) { muat(); onBerubah?.(); } };
   if (!data) return <div className="text-muted small">Memuat catatan…</div>;
@@ -217,10 +218,11 @@ function Rekap({ pil }) {
   const [siswa, setSiswa] = useState("");
   const [jenis, setJenis] = useState("");
   const [versi, setVersi] = useState(0);
+  const terbaru = useTerbaru();
   const muat = useCallback(() => {
     if (!kelas || !periode) return;
-    minta("GET", `/karakter/rekap?id_kelas=${encodeURIComponent(kelas)}&id_periode=${encodeURIComponent(periode)}`).then((r) => setRekap(r.data)).catch(gagal);
-  }, [kelas, periode]);
+    terbaru(minta("GET", `/karakter/rekap?id_kelas=${encodeURIComponent(kelas)}&id_periode=${encodeURIComponent(periode)}`)).then((r) => setRekap(r.data)).catch(gagal);
+  }, [kelas, periode, terbaru]);
   useEffect(() => { setRekap(null); setSiswa(""); muat(); }, [muat]);
   if (!pil.kelas_rekap.length) return <div className="alert alert-info">Rekap tersedia untuk wali kelas dan pengelola sekolah.</div>;
   const p = pil.periode.find((x) => x.id_periode === periode);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { eksporLiterasiPdf, eksporLiterasiXlsx } from "@/components/perpustakaan/cetakLiterasi";
-import { gagal, tgl, toast } from "@/app/dashboard/administrasi/bantu";
+import { gagal, tgl, toast, useTerbaru } from "@/app/dashboard/administrasi/bantu";
 
 const namaPeriode = (p) => (p ? `${p.tahun_ajaran} ${p.semester}` : "");
 
@@ -17,6 +17,8 @@ export default function Literasi() {
   const [status, setStatus] = useState("BELUM");
   const [siswa, setSiswa] = useState("");
   const [pilih, setPilih] = useState([]);
+  const terbaruRekap = useTerbaru();
+  const terbaruJurnal = useTerbaru();
 
   useEffect(() => {
     minta("GET", "/perpustakaan/literasi/pilihan").then((r) => {
@@ -29,13 +31,13 @@ export default function Literasi() {
   const muat = useCallback(() => {
     if (!pil || !periode) return;
     const q = new URLSearchParams({ id_periode: periode, ...(kelas ? { id_kelas: kelas } : {}) });
-    minta("GET", `/perpustakaan/literasi/rekap?${q}`).then((r) => setRekap(r.data)).catch(gagal);
+    terbaruRekap(minta("GET", `/perpustakaan/literasi/rekap?${q}`)).then((r) => setRekap(r.data)).catch(gagal);
     if (kelas) {
       q.set("status", status);
       if (siswa) q.set("id_siswa", siswa);
-      minta("GET", `/perpustakaan/literasi/jurnal?${q}`).then((r) => { setJurnal(r.data); setPilih([]); }).catch(gagal);
+      terbaruJurnal(minta("GET", `/perpustakaan/literasi/jurnal?${q}`)).then((r) => { setJurnal(r.data); setPilih([]); }).catch(gagal);
     } else setJurnal([]);
-  }, [pil, periode, kelas, status, siswa]);
+  }, [pil, periode, kelas, status, siswa, terbaruRekap, terbaruJurnal]);
   useEffect(() => { setRekap(null); muat(); }, [muat]);
 
   if (!pil) return <div className="text-muted">Memuat…</div>;
