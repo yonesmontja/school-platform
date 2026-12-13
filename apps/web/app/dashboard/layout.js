@@ -53,6 +53,7 @@ const MENU_GROUPS = [
       { href: "/dashboard/presensi", label: "Presensi", icon: "bi-calendar-check" },
       KEHADIRAN_ITEM,
       { href: "/dashboard/jurnal", label: "Jurnal", icon: "bi-journal-text" },
+      { href: "/dashboard/karakter", label: "Poin Karakter", icon: "bi-award", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/nilai", label: "Input Nilai", icon: "bi-pencil-square" },
       { href: "/dashboard/import-excel", label: "Import Excel", icon: "bi-file-earmark-arrow-up" },
       { href: "/dashboard/pesan", label: "Pesan Orang Tua", icon: "bi-chat-dots", syarat: (u) => ["admin", "kepsek"].includes(u?.role) || (u?.role === "guru" && (u?.kelas_binaan || []).length > 0) },

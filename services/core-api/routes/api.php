@@ -372,6 +372,20 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/periksa', 'periksa');
         Route::put('/target', 'simpanTarget');
     });
+    // Poin karakter (fitur C Tahap A): semua guru mencatat; rekap untuk wali kelas & pengelola; katalog/aturan admin & kepsek
+    Route::middleware('role:admin,kepsek,guru')->prefix('karakter')->controller(\App\Http\Controllers\Api\KarakterController::class)->group(function () {
+        Route::get('/pilihan', 'pilihan');
+        Route::get('/siswa', 'siswa');
+        Route::post('/catat', 'catat')->middleware('throttle:60,1');
+        Route::get('/catatan', 'catatan');
+        Route::put('/catatan/{id}', 'ubah')->whereNumber('id');
+        Route::delete('/catatan/{id}', 'hapus')->whereNumber('id');
+        Route::get('/rekap', 'rekap');
+        Route::get('/butir', 'butir');
+        Route::post('/butir', 'simpanButir');
+        Route::put('/butir/{id}', 'ubahButir')->whereNumber('id');
+        Route::put('/aturan', 'aturan');
+    });
     // Disposisi surat untuk penerimanya (semua staf, tanpa perlu submodul Surat)
     Route::middleware('role:admin,kepsek,guru,operator')->prefix('disposisi')->group(function () {
         Route::get('/', [SuratController::class, 'disposisiSaya']);
@@ -414,6 +428,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/tugas', [\App\Http\Controllers\Api\TugasController::class, 'portal']);
         Route::post('/tugas/{id}/kirim', [\App\Http\Controllers\Api\TugasController::class, 'portalKirim'])->whereNumber('id')->middleware('throttle:40,1');
         Route::get('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'portal']);
+        Route::get('/karakter', [\App\Http\Controllers\Api\KarakterController::class, 'portal']);
         Route::get('/literasi/buku', [\App\Http\Controllers\Api\LiterasiController::class, 'cariBuku'])->middleware('throttle:120,1');
         Route::post('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'simpan'])->middleware('throttle:40,1');
         Route::put('/literasi/{id}', [\App\Http\Controllers\Api\LiterasiController::class, 'ubah'])->whereNumber('id');

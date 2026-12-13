@@ -768,6 +768,24 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "karakter", kelompok: "guru", judul: "Poin Karakter: apresiasi dan perlu pembinaan", icon: "bi-award",
+    href: "/dashboard/karakter", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Buka menu Poin Karakter (Kegiatan Harian). Di tab Catat pilih kelas (kelas binaan Anda terpilih otomatis), lalu ketuk nama siswa; bisa beberapa sekaligus atau Pilih semua.",
+      "Pilih Apresiasi atau Perlu pembinaan, lalu ketuk butir perilaku, misalnya Membantu teman yang kesulitan atau Terlambat masuk kelas. Angka di samping butir adalah poinnya.",
+      "Isi keterangan singkat bila perlu. Centang Jadikan juga catatan anekdotal agar catatan masuk Jurnal dan profil STNKM tanpa mengetik dua kali (tidak mengubah nilai rapor).",
+      "Untuk catatan pembinaan yang menyangkut hal pribadi, centang Sensitif: catatan tidak tampil di portal orang tua dan keterangannya hanya terbaca wali kelas, kepala sekolah, dan Anda.",
+      "Tekan Simpan. Catatan yang Anda buat ada di tab Catatan saya; Anda bisa mengubah atau menghapusnya selama batas hari yang ditetapkan (bawaan 7 hari).",
+      "Wali kelas membuka tab Rekap kelas: jumlah apresiasi dan pembinaan per siswa (urut nama), tanda Perlu bimbingan, dan daftar catatan. Tekan Tindak lanjut pada catatan pembinaan untuk mencatat langkah yang diambil, misalnya dinasihati atau orang tua diberi tahu.",
+      "Tombol salin di samping nama siswa memberi kalimat ringkas kebiasaan baiknya sebagai bahan Catatan Wali. Rekap kelas bisa diunduh sebagai PDF bertanda tangan atau Excel.",
+    ],
+    tips: [
+      "Tidak ada sanksi otomatis dan tidak ada peringkat. Bila seorang siswa mendapat 3 catatan pembinaan dalam 30 hari (bisa diubah kepala sekolah), wali kelas mendapat pengingat Perlu bimbingan di Perlu Tindakan sampai catatannya ditindaklanjuti.",
+      "Orang tua dan siswa melihat apresiasi dan catatan pembinaan yang tidak sensitif beserta tindak lanjutnya di portal tab Karakter.",
+      "Kepala sekolah dan admin mengatur daftar butir, poin, kategori, dan ambang di tab Katalog & aturan. Mengubah butir tidak mengubah catatan yang sudah dibuat.",
+    ],
+  },
+  {
     id: "literasi", kelompok: "wali", judul: "Literasi: target membaca dan memeriksa jurnal membaca siswa", icon: "bi-book-half",
     href: "/dashboard/perpustakaan?tab=literasi", peran: ["admin", "kepsek", "guru", "operator"],
     langkah: [

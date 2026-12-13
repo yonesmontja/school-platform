@@ -81,6 +81,7 @@ class NotifikasiService
             if (!$u->isPeninjau()) $item = $item->merge($this->disposisiSaya($u));
             if (!$u->isPeninjau()) $item = $item->merge($this->kehadiranStaf());
             if (!$u->isPeninjau()) $item = $item->merge($this->perpustakaan());
+            if (!$u->isPeninjau()) $item = $item->merge($this->karakter());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
         }
@@ -690,6 +691,15 @@ class NotifikasiService
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'],
             'tautan' => $x['tautan'] ?? ($x['jenis'] === 'kehadiran-saya' ? '/dashboard/kehadiran-staf' : '/dashboard/kehadiran-staf?tab=harian'),
             'waktu' => $this->hariIni . 'T00:00:10',
+        ]))->values()->all();
+    }
+
+    private function karakter(): array
+    {
+        return collect(\App\Services\KarakterService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'Karakter', 'ikon' => 'bi-life-preserver',
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
+            'waktu' => $this->hariIni . 'T00:00:25',
         ]))->values()->all();
     }
 
