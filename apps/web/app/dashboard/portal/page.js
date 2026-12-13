@@ -23,6 +23,7 @@ import PortofolioSiswa from "@/components/siswa/Portofolio";
 import KaldikPortal from "@/components/kaldik/KaldikPortal";
 import EkskulPortal from "@/components/ekskul/EkskulPortal";
 import TugasPortal from "@/components/tugas/TugasPortal";
+import LiterasiPortal from "@/components/perpustakaan/LiterasiPortal";
 import DaftarPengumuman from "@/components/pengumuman/DaftarPengumuman";
 import { unduhFoto } from "@/components/siswa/fotoSiswa";
 import { OPSI_TINDAK_LANJUT } from "@/components/nilai/ModalTindakLanjut";
@@ -38,6 +39,7 @@ const TAB = [
   { id: "capaian", label: "Capaian TP", icon: "bi-bullseye" },
   { id: "nilai", label: "Nilai", icon: "bi-journal-check" },
   { id: "tugas", label: "Tugas", icon: "bi-journal-arrow-up" },
+  { id: "literasi", label: "Membaca", icon: "bi-book-half" },
   { id: "tindak", label: "Tindak Lanjut", icon: "bi-life-preserver" },
   { id: "jadwal", label: "Jadwal", icon: "bi-calendar-week" },
   { id: "kalender", label: "Kalender", icon: "bi-calendar2-range" },
@@ -806,6 +808,8 @@ function PortalPage() {
           {tab === "pengumuman" && <DaftarPengumuman portal idBuka={params.get("id")} />}
 
           {tab === "tugas" && <TugasPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
+
+          {tab === "literasi" && <LiterasiPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
 
           {tab === "portofolio" && <PortofolioSiswa idSiswa={idSiswa} portal={!staf} idPengguna={user?.id ?? null} />}
 

@@ -46,7 +46,8 @@ class PerpustakaanController extends Controller
             'kelas' => Pus::bolehLihat($u) ? Classes::orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas'])->reject(fn($k) => in_array($k->id_kelas, $nonaktif, true))->values() : [],
             'hari_ini' => Pus::hariIni(),
             'boleh' => ['lihat' => Pus::bolehLihat($u), 'kelola' => Pus::bolehKelola($u), 'aturan' => $u->isAdmin() || $u->isKepsek(),
-                'wali' => $u->kelasBinaan() !== [], 'saya' => (bool) $u->id_guru],
+                'wali' => $u->kelasBinaan() !== [], 'saya' => (bool) $u->id_guru,
+                'literasi' => Pus::bolehLihat($u) || $u->isPengelola() || $u->kelasBinaan() !== []],
         ]]);
     }
 

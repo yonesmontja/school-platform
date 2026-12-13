@@ -364,6 +364,14 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/kelas', 'kelas');
         Route::get('/saya', 'saya');
     });
+    // Literasi (Perpustakaan Tahap B): rekap & pemeriksaan jurnal membaca oleh wali kelas, petugas, pengelola
+    Route::middleware('role:admin,kepsek,guru,operator')->prefix('perpustakaan/literasi')->controller(\App\Http\Controllers\Api\LiterasiController::class)->group(function () {
+        Route::get('/pilihan', 'pilihan');
+        Route::get('/rekap', 'rekap');
+        Route::get('/jurnal', 'jurnal');
+        Route::post('/periksa', 'periksa');
+        Route::put('/target', 'simpanTarget');
+    });
     // Disposisi surat untuk penerimanya (semua staf, tanpa perlu submodul Surat)
     Route::middleware('role:admin,kepsek,guru,operator')->prefix('disposisi')->group(function () {
         Route::get('/', [SuratController::class, 'disposisiSaya']);
@@ -405,6 +413,11 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/ekskul', [\App\Http\Controllers\Api\EkskulController::class, 'portal']);
         Route::get('/tugas', [\App\Http\Controllers\Api\TugasController::class, 'portal']);
         Route::post('/tugas/{id}/kirim', [\App\Http\Controllers\Api\TugasController::class, 'portalKirim'])->whereNumber('id')->middleware('throttle:40,1');
+        Route::get('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'portal']);
+        Route::get('/literasi/buku', [\App\Http\Controllers\Api\LiterasiController::class, 'cariBuku'])->middleware('throttle:120,1');
+        Route::post('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'simpan'])->middleware('throttle:40,1');
+        Route::put('/literasi/{id}', [\App\Http\Controllers\Api\LiterasiController::class, 'ubah'])->whereNumber('id');
+        Route::delete('/literasi/{id}', [\App\Http\Controllers\Api\LiterasiController::class, 'hapus'])->whereNumber('id');
     });
     // Tugas/PR online: guru pengampu mapel, wali kelas, kepala sekolah, admin (dicek di TugasService::bolehKelola)
     Route::middleware('role:admin,kepsek,guru')->prefix('tugas')->group(function () {

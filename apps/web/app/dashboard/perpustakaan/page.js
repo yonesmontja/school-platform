@@ -4,6 +4,7 @@ import Link from "next/link";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import PemindaiQr from "@/components/perpustakaan/PemindaiQr";
+import Literasi from "@/components/perpustakaan/Literasi";
 import { bacaImpor, cetakLabel, eksporLaporanPdf, eksporLaporanXlsx, unduhTemplatImpor } from "@/components/perpustakaan/cetakPerpustakaan";
 import { esc, gagal, gantiTabUrl, kirimForm, nilai, tgl, toast, useTerbaru, yakin } from "../administrasi/bantu";
 
@@ -33,6 +34,7 @@ export default function PerpustakaanPage() {
       b.lihat && { id: "laporan", label: "Laporan", ikon: "bi-bar-chart" },
       b.aturan && { id: "aturan", label: "Aturan", ikon: "bi-sliders" },
       b.wali && { id: "kelas", label: "Kelas saya", ikon: "bi-people" },
+      b.literasi && { id: "literasi", label: "Literasi", ikon: "bi-book-half" },
       b.saya && { id: "saya", label: "Pinjaman saya", ikon: "bi-person" },
     ].filter(Boolean);
   }, [pilihan]);
@@ -52,7 +54,7 @@ export default function PerpustakaanPage() {
   const pindah = (t) => { setTab(t); gantiTabUrl(t); if (pilihan?.boleh.lihat) muatRingkas(); };
 
   if (galat) return <div className="container-fluid py-3"><div className="alert alert-warning">{galat}</div></div>;
-  if (!pilihan || !tab) return <div className="container-fluid py-3 text-muted">{pilihan && !tabs.length ? "Menu ini untuk petugas perpustakaan, wali kelas, dan guru." : "Memuat…"}</div>;
+  if (!pilihan || !tab) return <div className="container-fluid py-3 text-muted">{pilihan && !tabs.length ? "Menu ini untuk petugas perpustakaan, wali kelas, guru, dan pengelola sekolah." : "Memuat…"}</div>;
   const props = { pilihan, kelola: pilihan.boleh.kelola, segarkan: muatRingkas };
   return (
     <div className="container-fluid py-3" style={{ maxWidth: 1250 }}>
@@ -91,6 +93,7 @@ export default function PerpustakaanPage() {
       {tab === "laporan" && <Laporan {...props} />}
       {tab === "aturan" && <Aturan {...props} />}
       {tab === "kelas" && <DaftarSederhana url="/perpustakaan/kelas" kosong="Tidak ada buku yang sedang dipinjam siswa kelas Anda." keterangan="Pinjaman siswa kelas binaan Anda dan buku yang dipinjam atas nama kelas. Ingatkan siswa yang terlambat; pengembalian dicatat petugas perpustakaan." />}
+      {tab === "literasi" && <Literasi />}
       {tab === "saya" && <DaftarSederhana url="/perpustakaan/saya" kosong="Anda tidak sedang meminjam buku." keterangan="Buku perpustakaan yang tercatat atas nama Anda." />}
     </div>
   );

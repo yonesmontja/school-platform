@@ -695,8 +695,8 @@ class NotifikasiService
 
     private function perpustakaan(): array
     {
-        $ikon = ['pustaka-terlambat' => 'bi-book', 'pustaka-hilang' => 'bi-journal-x', 'pustaka-kelas' => 'bi-book', 'pustaka-saya' => 'bi-book'];
-        return collect(\App\Services\PerpustakaanService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+        $ikon = ['pustaka-terlambat' => 'bi-book', 'pustaka-hilang' => 'bi-journal-x', 'pustaka-kelas' => 'bi-book', 'pustaka-saya' => 'bi-book', 'pustaka-jurnal' => 'bi-book-half'];
+        return collect([...\App\Services\PerpustakaanService::perhatian($this->user), ...\App\Services\LiterasiService::perhatian($this->user)])->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
             'tingkat' => $x['tingkat'], 'kategori' => 'Perpustakaan', 'ikon' => $ikon[$x['jenis']],
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
             'waktu' => $this->hariIni . 'T00:00:20',

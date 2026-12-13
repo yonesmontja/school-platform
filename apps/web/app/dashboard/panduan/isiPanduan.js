@@ -768,6 +768,37 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "literasi", kelompok: "wali", judul: "Literasi: target membaca dan memeriksa jurnal membaca siswa", icon: "bi-book-half",
+    href: "/dashboard/perpustakaan?tab=literasi", peran: ["admin", "kepsek", "guru", "operator"],
+    langkah: [
+      "Buka Perpustakaan → tab Literasi. Wali kelas langsung melihat kelas binaannya; petugas perpustakaan dan kepala sekolah bisa memilih Semua kelas untuk ringkasan per kelas.",
+      "Tekan Target untuk menetapkan jumlah buku yang diharapkan selesai dibaca tiap siswa pada semester ini (mis. 4 buku). Kosongkan untuk menghapus target.",
+      "Catatan jurnal yang diisi siswa atau orang tua dari portal muncul di daftar Belum diperiksa: judul, tanggal, lama membaca atau halaman, tanda selesai dibaca, dan kesan singkat.",
+      "Tekan Diperiksa pada satu catatan, atau centang beberapa lalu Tandai diperiksa. Tanggapan singkat boleh diisi dan akan tampil di portal siswa/orang tua.",
+      "Tabel Per siswa menunjukkan jumlah catatan, buku selesai, dan menit membaca; tekan nama siswa untuk melihat semua catatannya.",
+      "Unduh rekap kelas sebagai PDF bertanda tangan wali kelas atau Excel (lembar Rekap dan Jurnal).",
+    ],
+    tips: [
+      "Rekap diurutkan menurut nama tanpa peringkat, dan jurnal membaca tidak masuk nilai rapor. Tujuannya membiasakan membaca, bukan membandingkan anak.",
+      "Jurnal yang belum diperiksa muncul di Perlu Tindakan wali kelas.",
+      "Catatan yang sudah diperiksa terkunci bagi siswa/orang tua. Bila perlu diubah, tekan Batalkan pada tanda diperiksa.",
+    ],
+  },
+  {
+    id: "membaca-portal", kelompok: "ortu", judul: "Jurnal membaca ananda", icon: "bi-book-half",
+    href: "/dashboard/portal?tab=literasi", peran: ["admin", "kepsek", "siswa", "ortu"],
+    langkah: [
+      "Buka portal → tab Membaca. Bagian atas menunjukkan berapa buku yang sudah selesai dibaca semester ini dibanding target dari wali kelas.",
+      "Tekan Catat bacaan setiap selesai membaca: tulis judul buku (atau pilih buku yang dipinjam dari perpustakaan sekolah), tanggal, lama membaca dalam menit atau jumlah halaman, lalu centang Buku selesai dibaca bila sudah tamat.",
+      "Tulis cerita singkat atau kesan ananda tentang bacaannya, lalu Simpan.",
+      "Wali kelas memeriksa catatan dan bisa memberi tanggapan; tanda Diperiksa wali kelas dan tanggapannya muncul di bawah catatan.",
+    ],
+    tips: [
+      "Catatan bisa diubah atau dihapus selama belum diperiksa wali kelas.",
+      "Jurnal membaca tidak masuk nilai rapor dan tidak dibandingkan dengan teman sekelas.",
+    ],
+  },
+  {
     id: "pengumuman", kelompok: "guru", judul: "Pengumuman sekolah, kelas, dan ekskul", icon: "bi-megaphone",
     href: "/dashboard/pengumuman", peran: ["admin", "kepsek", "guru", "operator"],
     langkah: [
