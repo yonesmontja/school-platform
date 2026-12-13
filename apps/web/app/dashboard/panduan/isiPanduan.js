@@ -717,6 +717,26 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "kehadiran-staf", kelompok: "guru", judul: "Kehadiran guru & staf: Hadir, Pulang, rekap bulanan", icon: "bi-person-badge",
+    href: "/dashboard/kehadiran-staf", peran: ["admin", "kepsek", "guru", "operator"],
+    langkah: [
+      "Kepala sekolah atau admin membuka Kegiatan Harian → Kehadiran Staf → tab Aturan. Saat berada di sekolah, tekan Pakai lokasi saya sekarang, atur radius (mis. 150 m), jam masuk dan pulang tiap hari, serta toleransi terlambat, lalu Simpan aturan.",
+      "Setiap pagi guru, kepala sekolah, dan operator menekan Hadir di halaman Hari Ini atau Kehadiran Staf. HP membaca lokasi, lalu jam masuk tercatat. Sepulang kerja, tekan Pulang.",
+      "Presensi di luar radius atau tanpa lokasi (GPS mati) tetap tercatat, tetapi ditandai untuk ditinjau. Kepala sekolah menekan Terima (boleh dengan catatan, mis. rapat di dinas) atau Tolak dengan alasan; presensi yang ditolak dihitung tanpa keterangan.",
+      "Kepala sekolah memantau di tab Pantauan harian: siapa yang hadir, terlambat, belum presensi, atau perlu ditinjau. Tombol Catat dipakai untuk mencatat izin, sakit, cuti, dinas luar, mengisi jam bagi yang lupa presensi, atau menghapus catatan.",
+      "Tab Rekap bulanan menampilkan hari kerja, hadir, terlambat (beserta menitnya), pulang cepat, izin, sakit, cuti, dinas luar, tanpa keterangan, dan persentase kehadiran tiap staf. Sakelar Lembar harian menampilkan kode per tanggal. Unduh PDF bertanda tangan atau Excel untuk laporan.",
+    ],
+    tips: [
+      "Status dihitung otomatis: Terlambat bila jam masuk lewat dari jam masuk + toleransi; Tanpa keterangan bila sampai jam pulang tidak ada presensi maupun keterangan. Hari Minggu, hari libur, dan hari yang bukan hari sekolah di Kalender Akademik tidak dihitung.",
+      "Lokasi hanya dipakai untuk mengukur jarak ke sekolah. Yang disimpan hanya jarak dan tanda dalam/luar radius, bukan koordinat Anda.",
+      "Tanpa sinyal, tekan Hadir seperti biasa: jam saat tombol ditekan disimpan di HP dan dikirim otomatis begitu tersambung lagi (paling lama 18 jam). Di pantauan, presensi seperti ini bertanda ikon wifi coret.",
+      "Kehadiran = (hadir + dinas luar) ÷ hari kerja. Hari ini belum dihitung sebelum lewat jam pulang.",
+      "Kepala sekolah bisa memberi operator atau guru tugas Kepegawaian di menu Administrasi agar ikut memantau, mencatat izin, dan membuat rekap. Meninjau presensi di luar radius tetap oleh kepala sekolah.",
+      "Perlu Tindakan mengingatkan staf yang belum presensi setelah jam masuk + toleransi, dan mengingatkan kepala sekolah berapa staf yang belum hadir serta presensi yang menunggu tinjauan.",
+      "Admin, wakasek, dan yayasan hanya melihat; akun admin tidak ikut diabsen.",
+    ],
+  },
+  {
     id: "pengumuman", kelompok: "guru", judul: "Pengumuman sekolah, kelas, dan ekskul", icon: "bi-megaphone",
     href: "/dashboard/pengumuman", peran: ["admin", "kepsek", "guru", "operator"],
     langkah: [

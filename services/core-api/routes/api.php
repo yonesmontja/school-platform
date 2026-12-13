@@ -453,6 +453,17 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/{id}/foto/{n}', 'foto')->whereNumber(['id', 'n']);
         Route::delete('/{id}/foto/{n}', 'hapusFoto')->whereNumber(['id', 'n']);
     });
+    // Kehadiran guru & staf: presensi milik sendiri (guru, kepala sekolah, operator); pantauan, koreksi, tinjauan, rekap, aturan dicek di KehadiranStafService
+    Route::middleware('role:admin,kepsek,guru,operator')->prefix('kehadiran-staf')->controller(\App\Http\Controllers\Api\KehadiranStafController::class)->group(function () {
+        Route::get('/saya', 'saya');
+        Route::post('/saya', 'catatSaya')->middleware('throttle:30,1');
+        Route::get('/harian', 'harian');
+        Route::get('/rekap', 'rekap');
+        Route::put('/catat', 'koreksi');
+        Route::post('/{id}/tinjau', 'tinjau')->whereNumber('id');
+        Route::get('/aturan', 'aturan');
+        Route::put('/aturan', 'simpanAturan');
+    });
     // Pesan wali kelas - orang tua/siswa (akses per utas dicek di PesanService)
     Route::middleware('role:siswa,ortu,admin,kepsek,guru')->prefix('pesan')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\PesanController::class, 'utas']);

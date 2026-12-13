@@ -33,6 +33,8 @@ const KEUANGAN_ITEM = { href: "/dashboard/administrasi/keuangan", label: "Keuang
 const SURAT_ITEM = { href: "/dashboard/administrasi/surat", label: "Surat & Arsip", icon: "bi-envelope-paper", syarat: (u) => (u?.administrasi || []).includes("SURAT") };
 const INVENTARIS_ITEM = { href: "/dashboard/administrasi/inventaris", label: "Inventaris", icon: "bi-box-seam", syarat: (u) => (u?.administrasi || []).includes("INVENTARIS") };
 // Disposisi surat yang diteruskan ke akun ini (semua staf, tanpa perlu submodul Surat)
+// Kehadiran guru & staf: presensi Hadir/Pulang milik sendiri; pantauan & rekap untuk kepala sekolah/petugas Kepegawaian
+const KEHADIRAN_ITEM = { href: "/dashboard/kehadiran-staf", label: "Kehadiran Staf", icon: "bi-person-badge" };
 const DISPOSISI_ITEM = { href: "/dashboard/disposisi", label: "Disposisi Surat", icon: "bi-envelope-check" };
 
 // Grup menu sidebar staf, disusun menurut alur kerja guru; setiap grup bisa dilipat/dibuka.
@@ -47,6 +49,7 @@ const MENU_GROUPS = [
     items: [
       { href: "/dashboard/jadwal", label: "Jadwal", icon: "bi-calendar3-week" },
       { href: "/dashboard/presensi", label: "Presensi", icon: "bi-calendar-check" },
+      KEHADIRAN_ITEM,
       { href: "/dashboard/jurnal", label: "Jurnal", icon: "bi-journal-text" },
       { href: "/dashboard/nilai", label: "Input Nilai", icon: "bi-pencil-square" },
       { href: "/dashboard/import-excel", label: "Import Excel", icon: "bi-file-earmark-arrow-up" },
@@ -152,7 +155,7 @@ const PORTAL_GROUPS = [
 // Operator Sekolah (staf TU) hanya melihat Administrasi dan akunnya sendiri
 const OPERATOR_GROUPS = [
   { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM] },
-  { id: "akun", label: "Akun", icon: "bi-person-circle", items: [AKUN_ITEM, DISPOSISI_ITEM, PANDUAN_ITEM] },
+  { id: "akun", label: "Akun", icon: "bi-person-circle", items: [KEHADIRAN_ITEM, AKUN_ITEM, DISPOSISI_ITEM, PANDUAN_ITEM] },
 ];
 
 const bolehItem = (it, role, user) => (!it.peran || peranBoleh(it.peran, role)) && (!it.syarat || it.syarat(user));

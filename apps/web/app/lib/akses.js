@@ -45,6 +45,8 @@ const ATURAN_HALAMAN = [
   // Administrasi Sekolah: halaman memeriksa sendiri submodul yang diberikan (user.administrasi)
   { awalan: "/dashboard/administrasi", peran: [...STAF, OPERATOR] },
   { awalan: "/dashboard/disposisi", peran: [...STAF, OPERATOR] },
+  // Kehadiran guru & staf: presensi sendiri untuk guru, kepala sekolah, operator; pantauan/rekap dicek di server
+  { awalan: "/dashboard/kehadiran-staf", peran: [...STAF, OPERATOR] },
   // Pengumuman: semua staf & operator membaca; membuat dicek di server (pengelola, operator ditunjuk, wali kelas, pembina)
   { awalan: "/dashboard/pengumuman", peran: [...STAF, OPERATOR] },
   // Staf membuka portal sebagai "dashboard pribadi siswa" (?siswa=...); server membatasi ke admin, kepsek, wali kelasnya

@@ -111,7 +111,7 @@ export default function AntreanOffline() {
           <div className="antrean-daftar">
             {daftar.map((item) => (
               <div key={item.id} className="d-flex align-items-start gap-2 px-3 py-2 border-bottom">
-                <i className={`bi ${{ nilai: "bi-pencil-square", jurnal: "bi-journal-text", presensi: "bi-calendar-check", portofolio: "bi-images" }[item.jenis] || "bi-cloud-upload"} mt-1 text-primary`}></i>
+                <i className={`bi ${{ nilai: "bi-pencil-square", jurnal: "bi-journal-text", presensi: "bi-calendar-check", portofolio: "bi-images", kehadiran: "bi-person-check" }[item.jenis] || "bi-cloud-upload"} mt-1 text-primary`}></i>
                 <div className="flex-grow-1 min-w-0">
                   <div className="small fw-semibold text-truncate">{item.label}</div>
                   <small className="text-muted">Disimpan {waktu(item.dibuat)}</small>

@@ -10,7 +10,7 @@ const HEADER_KEAMANAN = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" }, // kamera: pindai LJK & Kartu Kelas, foto karya; mikrofon: soal membaca nyaring
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self)" }, // kamera: pindai LJK & Kartu Kelas, foto karya; mikrofon: soal membaca nyaring; lokasi: presensi kehadiran staf (hanya jarak ke sekolah)
 ];
 
 /** @type {import('next').NextConfig} */

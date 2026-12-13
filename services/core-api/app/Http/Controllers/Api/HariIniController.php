@@ -104,6 +104,8 @@ class HariIniController extends Controller
             'supervisi' => \App\Services\SupervisiService::perhatian($u, $sekarang),
             // Pengumuman tayang untuk akun ini: yang belum dibaca dulu, lalu yang disematkan (maks. 5)
             'pengumuman' => $this->pengumuman($u),
+            // Kehadiran guru & staf: tombol Hadir/Pulang akun ini, dan ringkasan sekolah untuk kepala sekolah/petugas
+            'kehadiran_staf' => \App\Services\KehadiranStafService::untukHariIni($u),
             'pengingat' => $notif->take(4)->values(),
             'jumlah_pengingat' => $notif->count(),
             'peringatan_dini' => $peringatan,

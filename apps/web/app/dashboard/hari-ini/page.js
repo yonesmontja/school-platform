@@ -8,6 +8,7 @@ import { FotoKecil } from "@/components/siswa/EditorFoto";
 import { galatJaringan, sedangOffline, tambahAntrean, useOnline } from "@/app/lib/antrean";
 import { TINGKAT } from "@/app/lib/notifikasi";
 import SiapOffline from "@/components/SiapOffline";
+import KartuKehadiranSaya from "@/components/kehadiran/KartuKehadiranSaya";
 
 // Status presensi dengan tombol besar untuk jempol
 const STATUS = [
@@ -152,6 +153,9 @@ export default function HariIniPage() {
       </div>
 
       <SiapOffline ringkas />
+
+      {/* KEHADIRAN GURU & STAF: Hadir/Pulang milik sendiri; ringkasan sekolah untuk kepala sekolah/petugas */}
+      <KartuKehadiranSaya d={data.kehadiran_staf} onBerubah={muat} />
 
       {/* PRESENSI KELAS BINAAN */}
       {data.kelas_binaan.map((k) => {

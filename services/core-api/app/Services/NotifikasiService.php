@@ -79,6 +79,7 @@ class NotifikasiService
             if (!$u->isPeninjau() && $u->bolehAdministrasi('SURAT')) $item = $item->merge($this->surat($u));
             if (!$u->isPeninjau() && $u->bolehAdministrasi('INVENTARIS')) $item = $item->merge($this->inventaris($u));
             if (!$u->isPeninjau()) $item = $item->merge($this->disposisiSaya($u));
+            if (!$u->isPeninjau()) $item = $item->merge($this->kehadiranStaf());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
         }
@@ -675,6 +676,18 @@ class NotifikasiService
             'judul' => "{$d->n} disposisi surat untuk Anda", 'pesan' => 'Baca suratnya dan catat tindak lanjut setelah dikerjakan.',
             'jumlah' => (int) $d->n, 'tautan' => '/dashboard/disposisi',
         ])];
+    }
+
+    /** Kehadiran guru & staf: belum presensi (sendiri), staf belum hadir & presensi menunggu tinjauan (kepala sekolah/petugas). */
+    private function kehadiranStaf(): array
+    {
+        $ikon = ['kehadiran-saya' => 'bi-person-check', 'kehadiran-sekolah' => 'bi-people', 'kehadiran-tinjau' => 'bi-geo-alt'];
+        return collect(\App\Services\KehadiranStafService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'Kehadiran Staf', 'ikon' => $ikon[$x['jenis']],
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'],
+            'tautan' => $x['jenis'] === 'kehadiran-saya' ? '/dashboard/kehadiran-staf' : '/dashboard/kehadiran-staf?tab=harian',
+            'waktu' => $this->hariIni . 'T00:00:10',
+        ]))->values()->all();
     }
 
     private function presensiSekolah(): array

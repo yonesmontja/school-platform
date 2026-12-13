@@ -53,7 +53,7 @@ async function segarkan() {
 }
 
 /**
- * Simpan kiriman ke antrean. jenis: "nilai" | "jurnal" | "presensi" | "portofolio"; label: teks singkat untuk daftar.
+ * Simpan kiriman ke antrean. jenis: "nilai" | "jurnal" | "presensi" | "portofolio" | "kehadiran"; label: teks singkat untuk daftar.
  * body dikirim sebagai JSON; formulir ({ isian: [[nama, nilai], …], berkas: Blob, namaBerkas }) dikirim sebagai
  * multipart (berkas disimpan utuh di IndexedDB).
  */
