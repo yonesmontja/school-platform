@@ -681,11 +681,13 @@ class NotifikasiService
     /** Kehadiran guru & staf: belum presensi (sendiri), staf belum hadir & presensi menunggu tinjauan (kepala sekolah/petugas). */
     private function kehadiranStaf(): array
     {
-        $ikon = ['kehadiran-saya' => 'bi-person-check', 'kehadiran-sekolah' => 'bi-people', 'kehadiran-tinjau' => 'bi-geo-alt'];
-        return collect(\App\Services\KehadiranStafService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+        $ikon = ['kehadiran-saya' => 'bi-person-check', 'kehadiran-sekolah' => 'bi-people', 'kehadiran-tinjau' => 'bi-geo-alt',
+            'izin-menunggu' => 'bi-envelope-paper', 'izin-pengganti' => 'bi-arrow-left-right', 'izin-diputuskan' => 'bi-envelope-check', 'pengganti-saya' => 'bi-arrow-left-right'];
+        $daftar = [...\App\Services\KehadiranStafService::perhatian($this->user), ...\App\Services\IzinStafService::perhatian($this->user)];
+        return collect($daftar)->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
             'tingkat' => $x['tingkat'], 'kategori' => 'Kehadiran Staf', 'ikon' => $ikon[$x['jenis']],
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'],
-            'tautan' => $x['jenis'] === 'kehadiran-saya' ? '/dashboard/kehadiran-staf' : '/dashboard/kehadiran-staf?tab=harian',
+            'tautan' => $x['tautan'] ?? ($x['jenis'] === 'kehadiran-saya' ? '/dashboard/kehadiran-staf' : '/dashboard/kehadiran-staf?tab=harian'),
             'waktu' => $this->hariIni . 'T00:00:10',
         ]))->values()->all();
     }

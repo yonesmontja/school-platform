@@ -218,8 +218,10 @@ class PresensiController extends Controller
     private function cekMapel(Request $request): void
     {
         $user = $request->user();
-        abort_unless($user->isAdmin() || $user->isKepsek() || $user->isPeninjau() || ($user->isGuru() && in_array($request->id_mapel, $user->mapelDiampu(), true)), 403,
-            'Presensi per mapel hanya untuk guru pengampu mapel ini, admin, atau kepala sekolah.');
+        abort_unless($user->isAdmin() || $user->isKepsek() || $user->isPeninjau() || ($user->isGuru() && in_array($request->id_mapel, $user->mapelDiampu(), true))
+            // Guru pengganti: hanya kelas & mapel sesi yang ia gantikan, pada tanggal sesi itu
+            || ($user->isGuru() && \App\Services\IzinStafService::penggantiMapel($user, $request->id_kelas, $request->id_mapel, $request->tanggal)), 403,
+            'Presensi per mapel hanya untuk guru pengampu mapel ini, guru pengganti sesi ini, admin, atau kepala sekolah.');
     }
 
     /**

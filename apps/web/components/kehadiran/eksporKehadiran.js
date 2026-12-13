@@ -100,3 +100,60 @@ export async function eksporRekapXlsx(r) {
   document.body.appendChild(el); el.click(); el.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+// ============================== REKAP IZIN (Tahap B) ==============================
+const JENIS_IZIN = { IZIN: "Izin", SAKIT: "Sakit", CUTI: "Cuti", DINAS_LUAR: "Dinas luar" };
+const tglId = (t) => new Date(`${t}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+export function susunRekapIzin(r) {
+  const kepala = ["No", "Nama", "Jabatan", ...Object.values(JENIS_IZIN), "Jumlah hari", "Pengajuan disetujui", "Ditolak", "Rincian"];
+  const isi = r.staf.map((s, i) => [i + 1, s.nama, s.jabatan, ...Object.keys(JENIS_IZIN).map((k) => s.hari[k] || 0), s.jumlah_hari, s.disetujui, s.ditolak,
+    s.daftar.map((d) => `${JENIS_IZIN[d.jenis]} ${d.mulai === d.selesai ? tglId(d.mulai) : `${tglId(d.mulai)}–${tglId(d.selesai)}`}${d.status === "DIAJUKAN" ? " (menunggu)" : ""}`).join("; ")]);
+  return { kepala, isi };
+}
+
+export async function eksporIzinPdf(r) {
+  const [{ default: jsPDF }, { default: autoTable }, pdf, { tandatanganiEkspor }] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/utils/pdfResmi"), import("@/components/tte/ekspor")]);
+  const { kopPdf, selesaikanPdf, ttdPdf, teksPdf, gayaTabelResmi, ATAS_ISI, BAWAH_ISI } = pdf;
+  const { kepala, isi } = susunRekapIzin(r);
+  const judul = "Rekap Izin Guru dan Staf";
+  const sub = `${tglId(r.mulai)} – ${tglId(r.selesai)}`;
+  const sek = await tandatanganiEkspor(await muatSekolah(null), { jenis: "IZIN_STAF", idDokumen: `${r.mulai}_${r.selesai}`, judul: `${judul} ${sub}`, isi: [isi] });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const t = (v) => teksPdf(String(v ?? ""));
+  kopPdf(doc, sek, { judul, sub });
+  autoTable(doc, { ...gayaTabelResmi, styles: { ...gayaTabelResmi.styles, fontSize: 8, cellPadding: 1.1, valign: "top", halign: "center" }, margin: { ...gayaTabelResmi.margin, top: ATAS_ISI, bottom: BAWAH_ISI + 4 }, startY: ATAS_ISI,
+    columnStyles: { 0: { cellWidth: 8 }, 1: { halign: "left", cellWidth: 46 }, 2: { halign: "left", cellWidth: 28 }, 10: { halign: "left" } },
+    head: [kepala.map(t)], body: isi.length ? isi.map((x) => x.map(t)) : [[{ content: "Belum ada staf.", colSpan: kepala.length }]] });
+  let y = doc.lastAutoTable.finalY + 4;
+  doc.setFont("helvetica", "normal").setFontSize(7.5).setTextColor(70, 80, 95).text(t("Jumlah hari = hari kerja berketerangan pada catatan kehadiran (izin disetujui maupun dicatat petugas)."), 14, y);
+  y += 4;
+  if (y + 40 > doc.internal.pageSize.getHeight() - BAWAH_ISI) { doc.addPage(); y = ATAS_ISI; }
+  ttdPdf(doc, sek, y + 4, { tanggal: new Date() });
+  selesaikanPdf(doc, sek, { judul, sub });
+  doc.save(`Rekap_Izin_Staf_${aman(r.mulai)}_${aman(r.selesai)}.pdf`);
+}
+
+export async function eksporIzinXlsx(r) {
+  const [{ default: ExcelJS }, sek] = await Promise.all([import("exceljs"), muatSekolah(null)]);
+  const { kepala, isi } = susunRekapIzin(r);
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Rekap Izin", { views: [{ state: "frozen", ySplit: 5 }], pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const garis = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+  ws.getCell("A1").value = String(sek?.nama_sekolah || "").toUpperCase();
+  ws.getCell("A1").font = { bold: true, size: 14 };
+  ws.getCell("A2").value = "REKAP IZIN GURU DAN STAF";
+  ws.getCell("A2").font = { bold: true, size: 12 };
+  ws.getCell("A3").value = `${tglId(r.mulai)} – ${tglId(r.selesai)}`;
+  const h = ws.getRow(5);
+  h.values = kepala;
+  h.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } }; c.alignment = { horizontal: "center", vertical: "middle", wrapText: true }; c.border = garis; });
+  isi.forEach((b, i) => { const row = ws.getRow(6 + i); row.values = b; row.eachCell((c, k) => { c.border = garis; c.alignment = { vertical: "top", wrapText: true, horizontal: [2, 3, 11].includes(k) ? "left" : "center" }; }); });
+  [5, 30, 18, 7, 7, 7, 10, 10, 12, 9, 60].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  const buf = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const el = document.createElement("a");
+  el.href = url; el.download = `Rekap_Izin_Staf_${aman(r.mulai)}_${aman(r.selesai)}.xlsx`;
+  document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}

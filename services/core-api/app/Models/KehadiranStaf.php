@@ -12,7 +12,7 @@ class KehadiranStaf extends Model
     protected $fillable = [
         'id_user', 'tanggal', 'jam_masuk', 'jam_pulang', 'jadwal_masuk', 'jadwal_pulang', 'toleransi_menit',
         'lokasi_masuk', 'lokasi_pulang', 'jarak_masuk', 'jarak_pulang', 'akurasi_masuk', 'akurasi_pulang', 'offline_masuk', 'offline_pulang',
-        'keterangan_status', 'keterangan', 'sumber', 'perlu_tinjau', 'tinjauan', 'catatan_tinjauan', 'ditinjau_oleh', 'ditinjau_pada', 'diubah_oleh',
+        'keterangan_status', 'keterangan', 'id_izin', 'sumber', 'perlu_tinjau', 'tinjauan', 'catatan_tinjauan', 'ditinjau_oleh', 'ditinjau_pada', 'diubah_oleh',
     ];
     protected $casts = [
         'tanggal' => 'date:Y-m-d', 'offline_masuk' => 'boolean', 'offline_pulang' => 'boolean', 'perlu_tinjau' => 'boolean',

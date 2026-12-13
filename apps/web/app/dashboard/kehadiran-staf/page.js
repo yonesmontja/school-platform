@@ -6,6 +6,7 @@ import KartuKehadiranSaya from "@/components/kehadiran/KartuKehadiranSaya";
 import HarianStaf from "@/components/kehadiran/HarianStaf";
 import RekapStaf from "@/components/kehadiran/RekapStaf";
 import AturanKehadiran from "@/components/kehadiran/AturanKehadiran";
+import IzinStaf from "@/components/kehadiran/IzinStaf";
 import { LABEL, LOKASI, WARNA, namaBulan, rincianStatus, tanggalPendek } from "@/app/lib/kehadiranStaf";
 
 /** Kehadiran guru & staf: presensi saya + riwayat; pantauan harian, rekap bulanan, aturan (sesuai hak akun). */
@@ -27,7 +28,7 @@ export default function KehadiranStafPage() {
     muat().then((d) => {
       if (!d) return;
       const diminta = new URLSearchParams(window.location.search).get("tab");
-      const boleh = { saya: d.hari_ini?.wajib, harian: d.boleh.lihat, rekap: d.boleh.lihat, aturan: d.boleh.aturan || d.boleh.lihat };
+      const boleh = { saya: d.hari_ini?.wajib, izin: d.hari_ini?.wajib || d.boleh.lihat, harian: d.boleh.lihat, rekap: d.boleh.lihat, aturan: d.boleh.aturan || d.boleh.lihat };
       setTab(diminta && boleh[diminta] ? diminta : d.hari_ini?.wajib ? "saya" : "harian");
     });
   }, [muat]);
@@ -40,6 +41,7 @@ export default function KehadiranStafPage() {
   if (!data || !tab) return <div className="p-4 text-muted"><span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Memuat kehadiran…</div>;
   const tabs = [
     ...(data.hari_ini?.wajib ? [["saya", "Kehadiran saya"]] : []),
+    ...(data.hari_ini?.wajib || data.boleh.lihat ? [["izin", "Izin & pengganti"]] : []),
     ...(data.boleh.lihat ? [["harian", "Pantauan harian"], ["rekap", "Rekap bulanan"]] : []),
     ...(data.boleh.aturan || data.boleh.lihat ? [["aturan", "Aturan"]] : []),
   ];
@@ -83,6 +85,7 @@ export default function KehadiranStafPage() {
           </div>
         </div>
       )}
+      {tab === "izin" && <IzinStaf />}
       {tab === "harian" && <HarianStaf />}
       {tab === "rekap" && <RekapStaf />}
       {tab === "aturan" && <AturanKehadiran bolehUbah={data.boleh.aturan} onSimpan={() => muat(bulan)} />}

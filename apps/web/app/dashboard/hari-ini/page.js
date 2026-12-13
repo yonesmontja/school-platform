@@ -188,6 +188,30 @@ export default function HariIniPage() {
         );
       })}
 
+      {/* MENGGANTIKAN GURU YANG IZIN HARI INI */}
+      {(data.sesi_pengganti || []).length > 0 && (
+        <>
+          <h6 className="fw-bold mb-2"><i className="bi bi-arrow-left-right me-1 text-warning"></i>Menggantikan hari ini</h6>
+          {data.sesi_pengganti.map((j) => (
+            <div key={j.id_jadwal} className="card mb-2 border-warning" data-sesi-pengganti-hari-ini={j.judul}>
+              <div className="card-body py-2">
+                <div className="d-flex align-items-start gap-2">
+                  <div className="text-center hi-jam"><div className="fw-bold">{j.mulai}</div><div className="small text-body-secondary">{j.selesai}</div></div>
+                  <div className="me-auto min-w-0">
+                    <div className="fw-semibold">{j.judul} · {j.nama_kelas}</div>
+                    <div className="small text-body-secondary">Menggantikan {j.guru_asal}{j.catatan ? ` · ${j.catatan}` : ""}</div>
+                  </div>
+                </div>
+                <div className="row g-1 mt-2">
+                  <div className="col-6"><Link href={`/dashboard/presensi?${new URLSearchParams({ kelas: j.id_kelas, mapel: j.id_mapel })}`} className="btn btn-light w-100 hi-aksi"><i className="bi bi-person-check"></i><span>Presensi</span></Link></div>
+                  <div className="col-6"><Link href="/dashboard/jurnal" className="btn btn-light w-100 hi-aksi"><i className="bi bi-journal-text"></i><span>Jurnal</span></Link></div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+
       {/* JADWAL MENGAJAR HARI INI */}
       <div className="d-flex align-items-center mb-2">
         <h6 className="fw-bold mb-0 me-auto"><i className="bi bi-calendar3-week me-1 text-primary"></i>Mengajar hari ini</h6>

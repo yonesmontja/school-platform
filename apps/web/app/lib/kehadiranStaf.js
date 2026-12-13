@@ -64,3 +64,34 @@ export async function catatKehadiran(aksi, { pakaiLokasi = true } = {}) {
     throw e;
   }
 }
+
+// ============================== IZIN & GURU PENGGANTI (Tahap B) ==============================
+export const STATUS_IZIN = {
+  DIAJUKAN: { label: "Menunggu keputusan", warna: "warning" }, DISETUJUI: { label: "Disetujui", warna: "success" },
+  DITOLAK: { label: "Ditolak", warna: "danger" }, DIBATALKAN: { label: "Dibatalkan", warna: "secondary" },
+};
+export const rentangTeks = (a, b) => {
+  const f = (t, o) => new Date(`${t}T00:00:00`).toLocaleDateString("id-ID", o);
+  return a === b ? f(a, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : `${f(a, { day: "numeric", month: "short" })} – ${f(b, { day: "numeric", month: "short", year: "numeric" })}`;
+};
+
+/** Kirim pengajuan izin (multipart bila ada lampiran). */
+export async function kirimIzin(isian, berkas = []) {
+  const fd = new FormData();
+  Object.entries(isian).forEach(([k, v]) => { if (v !== null && v !== undefined && v !== "") fd.append(k, v); });
+  berkas.forEach((f) => fd.append("lampiran[]", f));
+  const res = await fetch(`${API_URL}/kehadiran-staf/izin`, { method: "POST", headers: { Accept: "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` }, body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data.errors && Object.values(data.errors)[0]?.[0]) || data.message || `Gagal (status ${res.status}).`);
+  return data;
+}
+
+/** Buka lampiran izin (berkas privat) di tab baru. */
+export async function bukaLampiranIzin(id, n) {
+  const jendela = window.open("", "_blank");
+  const res = await fetch(`${API_URL}/kehadiran-staf/izin/${id}/lampiran/${n}`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
+  if (!res.ok) { jendela?.close(); throw new Error("Lampiran tidak dapat dibuka."); }
+  const url = URL.createObjectURL(await res.blob());
+  if (jendela) jendela.location.href = url; else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

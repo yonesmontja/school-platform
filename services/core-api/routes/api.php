@@ -464,6 +464,19 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/aturan', 'aturan');
         Route::put('/aturan', 'simpanAturan');
     });
+    // Tahap B: pengajuan izin (keputusan kepala sekolah), lampiran privat, guru pengganti, rekap izin (hak dicek di IzinStafService)
+    Route::middleware('role:admin,kepsek,guru,operator')->prefix('kehadiran-staf')->controller(\App\Http\Controllers\Api\IzinStafController::class)->group(function () {
+        Route::get('/izin', 'index');
+        Route::post('/izin', 'store')->middleware('throttle:30,1');
+        Route::get('/izin-rekap', 'rekap');
+        Route::get('/izin/{id}', 'show')->whereNumber('id');
+        Route::post('/izin/{id}/putuskan', 'putuskan')->whereNumber('id');
+        Route::post('/izin/{id}/batal', 'batal')->whereNumber('id');
+        Route::get('/izin/{id}/lampiran/{n}', 'lampiran')->whereNumber(['id', 'n']);
+        Route::get('/calon-pengganti/{idJadwal}', 'calon');
+        Route::put('/pengganti', 'tunjuk');
+        Route::delete('/pengganti/{idJadwal}', 'hapusPengganti');
+    });
     // Pesan wali kelas - orang tua/siswa (akses per utas dicek di PesanService)
     Route::middleware('role:siswa,ortu,admin,kepsek,guru')->prefix('pesan')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\PesanController::class, 'utas']);

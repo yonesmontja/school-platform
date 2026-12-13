@@ -90,6 +90,7 @@ export default function PresensiPage() {
   const [libur, setLibur] = useState(new Map());
   // Mode lembar: HARIAN (acuan rapor) atau MAPEL (guru mapel; mengisi harian bila belum ada)
   const [modeInput, setModeInput] = useState("HARIAN");
+  const [mapelTambahan, setMapelTambahan] = useState(null);
   const [idMapel, setIdMapel] = useState("");
   const [dataMapel, setDataMapel] = useState(null);
   const [idJadwal, setIdJadwal] = useState("");
@@ -156,6 +157,8 @@ export default function PresensiPage() {
         // Dari Perlu Tindakan: ?kelas=...&pembinaan=1 membuka kelas itu dan menggulir ke kartu pembinaan
         const q = new URLSearchParams(window.location.search);
         if (q.get("kelas")) setFilters((f) => ({ ...f, id_kelas: q.get("kelas") }));
+        // Dari Hari Ini (guru pengganti/pengampu): ?kelas=…&mapel=… membuka presensi per mapel hari itu
+        if (q.get("mapel")) { setMapelTambahan(q.get("mapel")); setModeInput("MAPEL"); setIdMapel(q.get("mapel")); }
         if (q.get("pembinaan")) setTimeout(() => document.getElementById("pembinaan-presensi")?.scrollIntoView({ behavior: "smooth", block: "start" }), 1500);
       } catch (err) { swalGagalMuat(err); }
     })();
@@ -205,7 +208,8 @@ export default function PresensiPage() {
   }, [filters.tanggal, libur]);
 
   // Mapel yang boleh dipresensi per mapel: guru = mapel diampu; admin/kepsek = semua
-  const mapelPilihan = useMemo(() => (isGuru ? subjects.filter((s) => (mapelDiampu || []).includes(s.id_mapel)) : subjects), [subjects, isGuru, mapelDiampu]);
+  // Guru pengganti: mapel sesi yang ia gantikan ikut dipilih (server memeriksa penunjukannya pada tanggal itu)
+  const mapelPilihan = useMemo(() => (isGuru ? subjects.filter((s) => (mapelDiampu || []).includes(s.id_mapel) || s.id_mapel === mapelTambahan) : subjects), [subjects, isGuru, mapelDiampu, mapelTambahan]);
   useEffect(() => { if (modeInput === "MAPEL" && !idMapel && mapelPilihan.length === 1) setIdMapel(mapelPilihan[0].id_mapel); }, [modeInput, mapelPilihan, idMapel]);
 
   // Lembar presensi per mapel pada tanggal terpilih

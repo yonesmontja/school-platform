@@ -106,6 +106,8 @@ class HariIniController extends Controller
             'pengumuman' => $this->pengumuman($u),
             // Kehadiran guru & staf: tombol Hadir/Pulang akun ini, dan ringkasan sekolah untuk kepala sekolah/petugas
             'kehadiran_staf' => \App\Services\KehadiranStafService::untukHariIni($u),
+            // Sesi guru yang izin dan digantikan akun ini hari ini (tanpa alasan izinnya)
+            'sesi_pengganti' => \App\Services\IzinStafService::sesiPengganti($u, $hariIni),
             'pengingat' => $notif->take(4)->values(),
             'jumlah_pengingat' => $notif->count(),
             'peringatan_dini' => $peringatan,
