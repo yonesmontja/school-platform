@@ -43,6 +43,7 @@ class AuditTrail
         'InvBarang' => 'Inventaris', 'InvPemeriksaan' => 'Inventaris', 'InvPeminjaman' => 'Inventaris', 'InvStok' => 'Inventaris', 'InvStokMutasi' => 'Inventaris', 'InvPengadaan' => 'Inventaris',
         'Supervisi' => 'Supervisi Akademik', 'SupervisiInstrumen' => 'Supervisi Akademik', 'SupervisiTindakLanjut' => 'Supervisi Akademik',
         'Pengumuman' => 'Pengumuman',
+        'MutasiSiswa' => 'Mutasi Siswa', 'MutasiBerkas' => 'Mutasi Siswa',
     ];
 
     // Kolom yang tidak dicatat karena berubah sendiri atau tidak bermakna bagi audit

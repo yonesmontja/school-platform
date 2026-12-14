@@ -31,6 +31,7 @@ const ADMINISTRASI_ITEM = { href: "/dashboard/administrasi", label: "Administras
 const SPMB_ITEM = { href: "/dashboard/administrasi/spmb", label: "SPMB", icon: "bi-person-plus", syarat: (u) => (u?.administrasi || []).includes("SPMB") };
 const KEUANGAN_ITEM = { href: "/dashboard/administrasi/keuangan", label: "Keuangan", icon: "bi-cash-coin", syarat: (u) => (u?.administrasi || []).includes("KEUANGAN") };
 const SURAT_ITEM = { href: "/dashboard/administrasi/surat", label: "Surat & Arsip", icon: "bi-envelope-paper", syarat: (u) => (u?.administrasi || []).includes("SURAT") };
+const MUTASI_ITEM = { href: "/dashboard/administrasi/mutasi", label: "Mutasi Siswa", icon: "bi-arrow-left-right", syarat: (u) => (u?.administrasi || []).includes("MUTASI") };
 const INVENTARIS_ITEM = { href: "/dashboard/administrasi/inventaris", label: "Inventaris", icon: "bi-box-seam", syarat: (u) => (u?.administrasi || []).includes("INVENTARIS") };
 // Disposisi surat yang diteruskan ke akun ini (semua staf, tanpa perlu submodul Surat)
 // Kehadiran guru & staf: presensi Hadir/Pulang milik sendiri; pantauan & rekap untuk kepala sekolah/petugas Kepegawaian
@@ -135,7 +136,7 @@ const MENU_GROUPS = [
   {
     // Terpisah dari menu pembelajaran: tata usaha sekolah
     id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear",
-    items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM],
+    items: [ADMINISTRASI_ITEM, SPMB_ITEM, MUTASI_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM],
   },
   {
     id: "pengaturan", label: "Akun & Sistem", icon: "bi-gear",
@@ -162,7 +163,7 @@ const PORTAL_GROUPS = [
 
 // Operator Sekolah (staf TU) hanya melihat Administrasi dan akunnya sendiri
 const OPERATOR_GROUPS = [
-  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM, UKS_ITEM] },
+  { id: "administrasi", label: "Administrasi Sekolah", icon: "bi-building-gear", items: [ADMINISTRASI_ITEM, SPMB_ITEM, MUTASI_ITEM, KEUANGAN_ITEM, SURAT_ITEM, INVENTARIS_ITEM, PERPUSTAKAAN_ITEM, BIMBINGAN_ITEM, UKS_ITEM] },
   { id: "akun", label: "Akun", icon: "bi-person-circle", items: [KEHADIRAN_ITEM, AKUN_ITEM, DISPOSISI_ITEM, PANDUAN_ITEM] },
 ];
 

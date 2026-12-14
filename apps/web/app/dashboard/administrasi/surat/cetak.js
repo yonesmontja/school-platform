@@ -13,6 +13,10 @@ const GAYA = `
   .surat .kepala { display: flex; justify-content: space-between; gap: 16px; margin: 6px 0 12px; }
   .surat .kepala table td { padding: 0 6px 0 0; vertical-align: top; }
   .surat .tujuan { margin-bottom: 12px; white-space: pre-line; }
+  .surat .judul-surat { text-align: center; margin: 14px 0 16px; }
+  .surat .judul-surat .nama-surat { font-weight: bold; text-decoration: underline; }
+  .surat .isi ol { margin: 0 0 8px; padding-left: 22px; }
+  .surat .isi ol li { text-align: justify; }
   .surat .isi table { border-collapse: collapse; margin: 4px 0; }
   .surat .isi td { padding: 1px 10px 1px 0; vertical-align: top; }
   .surat .isi p { margin: 0 0 8px; text-align: justify; }
@@ -32,10 +36,14 @@ export const isiCetak = (s) => String(s.isi || "")
   .replace(/\{\{\s*nomor\s*\}\}/g, esc(s.nomor || "(nomor terisi setelah terbit)"))
   .replace(/\{\{\s*tanggal\s*\}\}/g, esc(tanggalPanjang(s.tanggal)));
 
-export async function cetakSurat(id) {
+/**
+ * Cetak surat keluar. `path` = sumber data selain Surat & Arsip (mis. menu Mutasi Siswa atau portal orang tua untuk
+ * Surat Persetujuan Mutasi). Bentuk KETERANGAN: judul bergaris bawah di tengah + nomor, tanpa blok "Kepada Yth.".
+ */
+export async function cetakSurat(id, { path } = {}) {
   const w = siapkanJendela();
   try {
-    const [r, sek] = await Promise.all([minta("GET", `/administrasi/surat/keluar/${id}`), muatSekolah({ muatTtd: true })]);
+    const [r, sek] = await Promise.all([minta("GET", path || `/administrasi/surat/keluar/${id}`), muatSekolah({ muatTtd: true })]);
     const s = r.data;
     const digital = Boolean(s.ditandatangani_at);
     const tautan = s.kode_verifikasi ? `${window.location.origin}/verifikasi/${s.kode_verifikasi}` : null;
@@ -44,19 +52,24 @@ export async function cetakSurat(id) {
     // Tanda tangan elektronik ber-PIN: goresan/blok TTE kepala sekolah + stempel sekolah (dibekukan saat menandatangani)
     const tte = s.tte && !s.tte.dicabut ? await lengkapiTte(s.tte, sek) : null;
     const cap = s.status === "BATAL" ? "DIBATALKAN" : s.status !== "TERBIT" ? "DRAF" : null;
-    const badan = `<div class="surat">${cap ? `<div class="cap">${cap}</div>` : ""}${kopHtml(sek)}
-      <div class="kepala">
+    const keterangan = s.bentuk === "KETERANGAN";
+    const tempatTanggal = `${esc(sek?.kota || "")}${sek?.kota ? ", " : ""}${esc(tanggalPanjang(s.tanggal))}`;
+    const kepala = keterangan
+      ? `<div class="judul-surat"><div class="nama-surat">${esc(String(s.perihal || "").toUpperCase())}</div><div>Nomor : ${esc(s.nomor || "(terisi setelah terbit)")}</div></div>`
+      : `<div class="kepala">
         <table><tbody>
           <tr><td>Nomor</td><td>: ${esc(s.nomor || "-")}</td></tr>
           <tr><td>Sifat</td><td>: ${esc(s.sifat)}</td></tr>
           <tr><td>Lampiran</td><td>: ${esc(s.lampiran || "-")}</td></tr>
           <tr><td>Perihal</td><td>: <b>${esc(s.perihal)}</b></td></tr>
         </tbody></table>
-        <div>${esc(sek?.kota || "")}${sek?.kota ? ", " : ""}${esc(tanggalPanjang(s.tanggal))}</div>
+        <div>${tempatTanggal}</div>
       </div>
-      <div class="tujuan">Kepada Yth.<br>${esc(s.tujuan)}</div>
+      <div class="tujuan">Kepada Yth.<br>${esc(s.tujuan)}</div>`;
+    const badan = `<div class="surat">${cap ? `<div class="cap">${cap}</div>` : ""}${kopHtml(sek)}
+      ${kepala}
       <div class="isi">${isiCetak(s)}</div>
-      <div class="ttd">Kepala Sekolah,
+      <div class="ttd">${keterangan ? `${tempatTanggal}<br>` : ""}Kepala Sekolah,
         ${tte ? htmlRuangTte(tte) : `<div class="ruang">${digital && sek?.ttdDataUrl ? `<img src="${sek.ttdDataUrl}" alt="Tanda tangan">` : ""}</div>`}
         <div class="nama">${esc(tte?.nama || sek?.nama_kepsek || "..............................")}</div>${(tte ? tte.nip : sek?.nip_kepsek && nipAktif(sek) && sek.nip_kepsek) ? `<div>NIP. ${esc(tte ? tte.nip : sek.nip_kepsek)}</div>` : ""}
         ${digital ? `<div class="digital">Ditandatangani secara elektronik ${esc(tanggalPanjang(s.ditandatangani_at))}${tte ? ` · Kode TTE <b>${esc(tte.kode)}</b>` : ""}</div>` : ""}

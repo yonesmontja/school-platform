@@ -859,6 +859,23 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "pindah-sekolah-ortu", kelompok: "ortu", judul: "Mengajukan pindah sekolah", icon: "bi-arrow-left-right",
+    href: "/dashboard/portal?tab=mutasi", peran: ["ortu"],
+    langkah: [
+      "Buka Portal → tab Pindah Sekolah, lalu tekan Ajukan pindah sekolah.",
+      "Isi nama sekolah tujuan, kecamatan, kabupaten/kota, provinsi, alasan pindah, dan data Bapak/Ibu sebagai pemohon, lalu tekan Ajukan.",
+      "Tekan Cetak surat permohonan dan Cetak surat pernyataan. Kedua surat sudah terisi; tanda tangani, dan tempel materai Rp10.000 pada surat pernyataan.",
+      "Foto atau pindai kedua surat, pilih jenis berkasnya, lalu tekan Unggah. Bila sekolah tujuan memberi surat keterangan bersedia menerima, unggah juga.",
+      "Pantau statusnya. Bila tata usaha meminta perbaikan, catatannya tampil di kartu pengajuan dan di Perlu Tindakan; perbaiki berkas lalu tekan Kirim ulang ke sekolah.",
+      "Setelah kepala sekolah menyetujui, tekan Cetak Surat Persetujuan Mutasi. Bawa surat itu beserta rapor ke sekolah tujuan.",
+    ],
+    tips: [
+      "Sekolah mengurus pengeluaran ananda di Dapodik dan Surat Keterangan Mutasi, sehingga sekolah tujuan dapat menarik data ananda.",
+      "Pengajuan masih bisa diubah atau dibatalkan selama belum diverifikasi sekolah.",
+      "Setelah ananda pindah, portal masih dapat dibuka 30 hari untuk membaca dan mengunduh rapor, lalu tertutup.",
+    ],
+  },
+  {
     id: "membaca-portal", kelompok: "ortu", judul: "Jurnal membaca ananda", icon: "bi-book-half",
     href: "/dashboard/portal?tab=literasi", peran: ["admin", "kepsek", "siswa", "ortu"],
     langkah: [
@@ -1337,6 +1354,26 @@ export const BAGIAN = [
     tips: [
       "Berkas pendaftar disimpan tertutup dan hanya bisa dibuka oleh akun yang diberi submodul SPMB, kepala sekolah, dan admin.",
       "Semua tindakan operator dan pendaftar tercatat di Log Aktivitas.",
+    ],
+  },
+  {
+    id: "mutasi-keluar", kelompok: "administrasi", submodul: "MUTASI", judul: "Mutasi Siswa: memproses siswa pindah sekolah", icon: "bi-arrow-left-right",
+    href: "/dashboard/administrasi/mutasi",
+    langkah: [
+      "Buka Administrasi Sekolah → Mutasi Siswa. Pengajuan dari portal orang tua masuk ke saringan Perlu diperiksa dan muncul di Perlu Tindakan.",
+      "Bila orang tua datang ke sekolah, tekan Ajukan atas nama orang tua: cari siswa, isi sekolah tujuan, alasan, dan data pemohon. Cetak surat permohonan dan surat pernyataan yang sudah terisi untuk ditandatangani orang tua (pernyataan di atas materai Rp10.000).",
+      "Buka pengajuan, lalu periksa setiap berkas: tekan Sah atau Tolak dengan alasan. Berkas yang diterima di sekolah bisa diunggah langsung dan otomatis sah.",
+      "Berkas wajib: surat permohonan orang tua, ditambah surat kesediaan menerima dari sekolah tujuan atau surat pernyataan orang tua. Bila belum lengkap, tekan Minta perbaikan dan tulis apa yang kurang.",
+      "Tekan Verifikasi & ajukan ke kepala sekolah. Draf Surat Persetujuan Mutasi Siswa disusun otomatis dari data pengajuan; pratinjaunya bisa dicetak.",
+      "Kepala sekolah membuka pengajuan yang Menunggu persetujuan, lalu tekan Setujui & terbitkan surat dan masukkan PIN. Surat terbit dengan nomor dari Surat & Arsip, tanda tangan elektronik, stempel, dan kode QR verifikasi.",
+      "Setelah disetujui, keluarkan siswa di aplikasi Dapodik dengan jenis keluar Mutasi dan sinkronkan, lalu terbitkan Surat Keterangan Mutasi di sp.datadik.",
+      "Unggah Surat Keterangan Mutasi dari Dapodik, isi tanggal keluar, centang bahwa siswa sudah dikeluarkan di Dapodik, lalu tekan Selesaikan mutasi. Status siswa berubah menjadi Mutasi dan ia lepas dari rombel; riwayat rapornya tetap tersimpan.",
+    ],
+    tips: [
+      "Tunggakan keuangan hanya ditampilkan sebagai informasi; tidak menahan surat pindah.",
+      "Surat persetujuan mutasi tidak bisa diterbitkan atau diubah dari menu Surat & Arsip, hanya lewat menu Mutasi Siswa. Membatalkan pengajuan yang sudah disetujui ikut membatalkan suratnya (nomornya tetap tercatat).",
+      "Kode klasifikasi nomor surat dan kewajiban rekomendasi Dinas Pendidikan untuk pindah antar kabupaten/kota diatur kepala sekolah atau admin di tab Pengaturan.",
+      "Setelah siswa pindah, portal orang tuanya masih dapat dibuka 30 hari (baca dan unduh saja), lalu tertutup.",
     ],
   },
 

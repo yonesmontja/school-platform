@@ -12,6 +12,7 @@ class SuratKeluar extends Model
     protected $fillable = [
         'id_templat', 'nomor', 'urut', 'tahun', 'tanggal', 'kode_klasifikasi', 'perihal', 'tujuan', 'sifat', 'lampiran', 'isi',
         'status', 'kode_verifikasi', 'dibuat_oleh', 'diterbitkan_oleh', 'diterbitkan_at', 'ditandatangani_oleh', 'ditandatangani_at', 'alasan_batal', 'id_tte',
+        'bentuk',
     ];
 
     protected $casts = ['tanggal' => 'date:Y-m-d', 'diterbitkan_at' => 'datetime', 'ditandatangani_at' => 'datetime'];

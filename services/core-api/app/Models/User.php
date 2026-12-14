@@ -101,18 +101,26 @@ class User extends Authenticatable
         return $this->cacheMapelDiampu ??= \App\Services\Pengampu::mapelGuru($this->id_guru);
     }
 
-    /** Siswa yang datanya boleh dilihat akun portal: dirinya sendiri (siswa) atau anaknya (ortu/wali) */
+    /**
+     * Siswa yang datanya boleh dilihat akun portal: dirinya sendiri (siswa) atau anaknya (ortu/wali). Siswa yang pindah
+     * sekolah (mutasi) masih terjangkau selama Mutasi::HARI_PORTAL hari sejak tanggal keluar (baca saja), lalu tertutup.
+     */
     public function siswaTerjangkau(): array
     {
-        return $this->cacheSiswaTerjangkau ??= match ($this->role) {
-            'siswa' => array_filter([$this->id_siswa]),
+        if ($this->cacheSiswaTerjangkau !== null) return $this->cacheSiswaTerjangkau;
+        $q = match ($this->role) {
+            'siswa' => $this->id_siswa ? Student::where('id_siswa', $this->id_siswa) : null,
             'ortu' => Student::where(function ($q) {
                 if ($this->id_ortu) $q->orWhere('id_ortu', $this->id_ortu);
                 if ($this->id_wali) $q->orWhere('id_wali', $this->id_wali);
                 if (!$this->id_ortu && !$this->id_wali) $q->whereRaw('1 = 0');
-            })->pluck('id_siswa')->all(),
-            default => [],
+            }),
+            default => null,
         };
+        if (!$q) return $this->cacheSiswaTerjangkau = [];
+        $batas = now(config('app.zona_sekolah'))->subDays(\App\Support\Mutasi::HARI_PORTAL)->toDateString();
+        return $this->cacheSiswaTerjangkau = $q->where(fn($w) => $w->whereNull('status_siswa')->orWhere('status_siswa', '!=', 'mutasi')
+            ->orWhereNull('tanggal_status')->orWhere('tanggal_status', '>=', $batas))->pluck('id_siswa')->all();
     }
 
     /**

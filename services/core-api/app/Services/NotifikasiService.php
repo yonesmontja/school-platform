@@ -51,7 +51,7 @@ class NotifikasiService
 
         if ($u->isPortal()) {
             $item = $item->merge($this->untukPortal());
-            if ($siswa = $u->siswaTerjangkau()) $item = $item->merge($this->tugasPortal($siswa));
+            if ($siswa = $u->siswaTerjangkau()) $item = $item->merge($this->tugasPortal($siswa))->merge($this->mutasiPortal($siswa));
             $item = $item->merge($this->pesanBaru());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
@@ -83,6 +83,7 @@ class NotifikasiService
             if (!$u->isPeninjau()) $item = $item->merge($this->perpustakaan());
             if (!$u->isPeninjau()) $item = $item->merge($this->karakter());
             if (!$u->isPeninjau()) $item = $item->merge($this->uks());
+            if (!$u->isPeninjau() && $u->bolehAdministrasi('MUTASI')) $item = $item->merge($this->mutasi());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
         }
@@ -711,6 +712,25 @@ class NotifikasiService
             'tingkat' => $x['tingkat'], 'kategori' => 'UKS', 'ikon' => $ikon[$x['jenis']],
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
             'waktu' => $this->hariIni . 'T00:00:26',
+        ]))->values()->all();
+    }
+
+    private function mutasi(): array
+    {
+        $ikon = ['mutasi-periksa' => 'bi-folder-check', 'mutasi-setujui' => 'bi-pen', 'mutasi-dapodik' => 'bi-database-check'];
+        return collect(\App\Services\MutasiService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'Mutasi Siswa', 'ikon' => $ikon[$x['jenis']],
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
+            'waktu' => $this->hariIni . 'T00:00:27',
+        ]))->values()->all();
+    }
+
+    private function mutasiPortal(array $siswa): array
+    {
+        return collect(\App\Services\MutasiService::perhatianPortal($siswa))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'Pindah Sekolah', 'ikon' => 'bi-arrow-left-right',
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'tautan' => $x['tautan'],
+            'waktu' => $this->hariIni . 'T00:00:27',
         ]))->values()->all();
     }
 

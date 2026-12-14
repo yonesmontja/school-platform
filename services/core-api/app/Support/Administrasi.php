@@ -17,11 +17,12 @@ class Administrasi
         'PERPUSTAKAAN' => ['nama' => 'Perpustakaan', 'uraian' => 'Katalog buku berlabel QR, pinjam/kembali lewat pindai kartu pelajar, pinjam kelas, keterlambatan tanpa denda, laporan', 'tahap' => '40', 'ikon' => 'bi-book'],
         'BIMBINGAN' => ['nama' => 'Bimbingan & Konseling', 'uraian' => 'Kasus bimbingan per siswa, sesi konseling rahasia, panggilan orang tua bersurat, rekap BK', 'tahap' => '40', 'ikon' => 'bi-life-preserver'],
         'UKS' => ['nama' => 'UKS', 'uraian' => 'Kunjungan UKS harian, profil kesehatan dan izin obat dari orang tua, kabar WhatsApp saat dipulangkan, rekap bulanan', 'tahap' => '40', 'ikon' => 'bi-heart-pulse'],
+        'MUTASI' => ['nama' => 'Mutasi Siswa', 'uraian' => 'Pindah sekolah: pengajuan orang tua dari portal, pemeriksaan berkas, Surat Persetujuan Mutasi bertanda tangan, langkah Dapodik', 'tahap' => '41', 'ikon' => 'bi-arrow-left-right'],
         'KEPEGAWAIAN' => ['nama' => 'Kepegawaian', 'uraian' => 'Pantauan kehadiran guru & staf harian, koreksi/catatan manual (izin, sakit, cuti, dinas luar), rekap bulanan', 'tahap' => '40', 'ikon' => 'bi-person-badge'],
     ];
 
     /** Submodul yang sudah dibangun; yang lain tampil sebagai "belum tersedia". */
-    public const TERSEDIA = ['SPMB', 'KEUANGAN', 'SURAT', 'INVENTARIS', 'PENGUMUMAN', 'KEPEGAWAIAN', 'PERPUSTAKAAN', 'BIMBINGAN', 'UKS'];
+    public const TERSEDIA = ['SPMB', 'KEUANGAN', 'SURAT', 'INVENTARIS', 'PENGUMUMAN', 'KEPEGAWAIAN', 'PERPUSTAKAAN', 'BIMBINGAN', 'UKS', 'MUTASI'];
 
     public static function kode(): array
     {

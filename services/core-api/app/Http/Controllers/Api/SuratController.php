@@ -16,7 +16,7 @@ use App\Support\BerkasPrivat;
 use App\Support\HtmlAman;
 use App\Support\Surat;
 use Illuminate\Database\QueryException;
-use App\Services\TteService;
+use App\Services\SuratTerbitService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -165,6 +165,7 @@ class SuratController extends Controller
     {
         $s = SuratKeluar::findOrFail($id);
         if (!in_array($s->status, ['DRAF', 'DIAJUKAN'], true)) self::tolak('status', 'Surat yang sudah terbit tidak bisa diubah. Batalkan lalu buat surat baru.');
+        $this->tolakSuratMutasi($s);
         $data = $request->validate($this->aturanKeluar());
         $data['isi'] = HtmlAman::bersihkan($data['isi']) ?? self::tolak('isi', 'Isi surat masih kosong.');
         $s->update($data + ['status' => 'DRAF']); // diubah → kembali ke draf, perlu diajukan lagi
@@ -175,6 +176,7 @@ class SuratController extends Controller
     {
         $s = SuratKeluar::findOrFail($id);
         if (!in_array($s->status, ['DRAF', 'DIAJUKAN'], true)) self::tolak('status', 'Surat yang sudah terbit tidak bisa dihapus; gunakan Batalkan agar nomornya tetap tercatat.');
+        $this->tolakSuratMutasi($s);
         $s->delete();
         return response()->json(['message' => 'Draf surat dihapus.']);
     }
@@ -195,33 +197,9 @@ class SuratController extends Controller
     public function terbitkan(Request $request, int $id)
     {
         $s = SuratKeluar::findOrFail($id);
-        if (!in_array($s->status, ['DRAF', 'DIAJUKAN'], true)) self::tolak('status', 'Surat ini sudah terbit atau dibatalkan.');
-        $user = $request->user();
-        $tandatangan = $user->isKepsek();
-        // Kepala sekolah yang sudah membuat PIN menandatangani dengan PIN (tanda tangan elektronik + stempel)
-        $profilTtd = $tandatangan && TteService::siap($user) ? TteService::verifikasiPin($user, $request->input('pin')) : null;
-        $atur = Surat::pengaturan();
-        $tahun = (int) substr($s->tanggal->toDateString(), 0, 4);
-
-        for ($coba = 0; ; $coba++) {
-            try {
-                DB::transaction(function () use ($s, $user, $tandatangan, $atur, $tahun, $profilTtd) {
-                    $urut = (int) SuratKeluar::where('tahun', $tahun)->max('urut') + 1;
-                    $s->update([
-                        'urut' => $urut, 'tahun' => $tahun, 'nomor' => Surat::susunNomor($urut, $s->kode_klasifikasi, $s->tanggal->toDateString(), $atur),
-                        'kode_verifikasi' => strtoupper(Str::random(10)), 'status' => 'TERBIT',
-                        'diterbitkan_oleh' => $user->id, 'diterbitkan_at' => now(),
-                        'ditandatangani_oleh' => $tandatangan ? $user->id : null, 'ditandatangani_at' => $tandatangan ? now() : null,
-                    ]);
-                    if ($profilTtd) $s->update(['id_tte' => self::catatTte($user, $profilTtd, $s)->id]);
-                });
-                break;
-            } catch (QueryException $e) {
-                if ($coba >= 4) throw $e;
-                $s->refresh();
-            }
-        }
-        return response()->json(['message' => "Surat terbit dengan nomor {$s->nomor}." . ($tandatangan ? ' Ditandatangani secara digital.' : ''), 'data' => $s->fresh()]);
+        $this->tolakSuratMutasi($s);
+        $s = SuratTerbitService::terbitkan($s, $request->user(), $request->input('pin'));
+        return response()->json(['message' => "Surat terbit dengan nomor {$s->nomor}." . ($s->ditandatangani_at ? ' Ditandatangani secara digital.' : ''), 'data' => $s]);
     }
 
     /** Kepala sekolah menandatangani surat yang sudah terbit tanpa tanda tangan digital. */
@@ -231,21 +209,13 @@ class SuratController extends Controller
         $s = SuratKeluar::findOrFail($id);
         if (in_array($s->status, ['DRAF', 'DIAJUKAN'], true)) return $this->terbitkan($request, $id);
         if ($s->status !== 'TERBIT' || $s->ditandatangani_at) self::tolak('status', 'Surat ini sudah ditandatangani atau dibatalkan.');
-        $user = $request->user();
-        $profilTtd = TteService::siap($user) ? TteService::verifikasiPin($user, $request->input('pin')) : null;
-        DB::transaction(function () use ($s, $user, $profilTtd) {
-            $s->update(['ditandatangani_oleh' => $user->id, 'ditandatangani_at' => now()]);
-            if ($profilTtd) $s->update(['id_tte' => self::catatTte($user, $profilTtd, $s)->id]);
-        });
-        return response()->json(['message' => 'Surat ditandatangani secara digital.', 'data' => $s->fresh()]);
+        return response()->json(['message' => 'Surat ditandatangani secara digital.', 'data' => SuratTerbitService::tandatangani($s, $request->user(), $request->input('pin'))]);
     }
 
-    /** Tanda tangan elektronik surat: sidik dari nomor, tanggal, perihal, tujuan, dan isi surat. */
-    private static function catatTte($user, $profil, SuratKeluar $s)
+    /** Surat persetujuan mutasi terbit lewat persetujuan di menu Mutasi Siswa, bukan dari daftar surat. */
+    private function tolakSuratMutasi(SuratKeluar $s): void
     {
-        return TteService::catat($user, $profil, 'SURAT', (string) $s->id, "Surat {$s->nomor}: " . Str::limit($s->perihal, 150),
-            hash('sha256', implode('|', [$s->nomor, $s->tanggal->toDateString(), $s->perihal, $s->tujuan, $s->isi])),
-            ['meta' => ['nomor' => $s->nomor, 'kode_surat' => $s->kode_verifikasi]]);
+        if (\App\Models\MutasiSiswa::where('id_surat', $s->id)->exists()) self::tolak('status', 'Surat ini milik pengajuan mutasi siswa; setujui atau tolak dari menu Mutasi Siswa.');
     }
 
     public function batalKeluar(Request $request, int $id)
@@ -253,8 +223,8 @@ class SuratController extends Controller
         $request->validate(['alasan' => 'required|string|max:255'], ['alasan.required' => 'Tulis alasan pembatalan.']);
         $s = SuratKeluar::findOrFail($id);
         if ($s->status !== 'TERBIT') self::tolak('status', 'Hanya surat terbit yang bisa dibatalkan; draf cukup dihapus.');
-        $s->update(['status' => 'BATAL', 'alasan_batal' => $request->alasan]);
-        TteService::cabutBanyak([$s->id_tte], 'Surat dibatalkan: ' . $request->alasan);
+        $this->tolakSuratMutasi($s);
+        SuratTerbitService::batalkan($s, $request->alasan);
         return response()->json(['message' => "Surat {$s->nomor} dibatalkan. Nomornya tetap tercatat dan tidak dipakai ulang."]);
     }
 

@@ -26,6 +26,7 @@ import TugasPortal from "@/components/tugas/TugasPortal";
 import LiterasiPortal from "@/components/perpustakaan/LiterasiPortal";
 import KarakterPortal from "@/components/karakter/KarakterPortal";
 import UksPortal from "@/components/uks/UksPortal";
+import MutasiPortal from "@/components/mutasi/MutasiPortal";
 import DaftarPengumuman from "@/components/pengumuman/DaftarPengumuman";
 import { unduhFoto } from "@/components/siswa/fotoSiswa";
 import { OPSI_TINDAK_LANJUT } from "@/components/nilai/ModalTindakLanjut";
@@ -53,6 +54,7 @@ const TAB = [
   { id: "rapor", label: "Rapor", icon: "bi-file-earmark-richtext" },
   { id: "portofolio", label: "Portofolio", icon: "bi-images" },
   { id: "pesan", label: "Pesan", icon: "bi-chat-dots" },
+  { id: "mutasi", label: "Pindah Sekolah", icon: "bi-arrow-left-right", ortu: true },
 ];
 const STATUS_WARNA = { HADIR: "success", SAKIT: "warning", IZIN: "info", ALPA: "danger" };
 const PALET = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16", "#64748b"];
@@ -517,7 +519,7 @@ function PortalPage() {
       {staf && idSiswa && <KartuPeringatanSiswa idSiswa={idSiswa} />}
 
       <ul ref={tabRef} className="nav nav-pills mb-3 gap-1 flex-nowrap overflow-auto">
-        {TAB.filter((t) => !(staf && t.id === "pengumuman")).map((t) => (
+        {TAB.filter((t) => !(staf && t.id === "pengumuman") && !(t.ortu && role !== "ortu")).map((t) => (
           <li className="nav-item" key={t.id}>
             <button type="button" className={`nav-link text-nowrap ${tab === t.id ? "active" : ""}`} onClick={() => gantiTab(t.id)}>
               <i className={`bi ${t.icon} me-1`}></i>{t.label}
@@ -818,6 +820,7 @@ function PortalPage() {
           {tab === "karakter" && <KarakterPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
 
           {tab === "kesehatan" && <UksPortal idSiswa={idSiswa} />}
+          {tab === "mutasi" && role === "ortu" && <MutasiPortal idSiswa={idSiswa} />}
 
           {tab === "portofolio" && <PortofolioSiswa idSiswa={idSiswa} portal={!staf} idPengguna={user?.id ?? null} />}
 

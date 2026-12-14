@@ -310,6 +310,29 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::delete('/arsip/{id}', [SuratController::class, 'hapusArsip'])->whereNumber('id');
             Route::get('/arsip/{id}/berkas', [SuratController::class, 'berkasArsip'])->whereNumber('id');
         });
+        // Mutasi siswa (roadmap baris 41, Tahap A: mutasi keluar): operator bertugas MUTASI + admin/kepsek; persetujuan kepala sekolah
+        Route::prefix('mutasi')->middleware('administrasi:MUTASI')->controller(\App\Http\Controllers\Api\MutasiController::class)->group(function () {
+            Route::get('/pilihan', 'pilihan');
+            Route::get('/', 'index');
+            Route::get('/siswa', 'siswa');
+            Route::post('/', 'store')->middleware('throttle:30,1');
+            Route::put('/pengaturan', 'simpanPengaturan');
+            Route::get('/{id}', 'show')->whereNumber('id');
+            Route::put('/{id}', 'update')->whereNumber('id');
+            Route::delete('/{id}', 'destroy')->whereNumber('id');
+            Route::post('/{id}/berkas', 'unggah')->whereNumber('id')->middleware('throttle:40,1');
+            Route::post('/berkas/{id}/periksa', 'periksaBerkas')->whereNumber('id');
+            Route::delete('/berkas/{id}', 'hapusBerkas')->whereNumber('id');
+            Route::get('/berkas/{id}', 'lihatBerkas')->whereNumber('id');
+            Route::post('/{id}/perbaikan', 'perbaikan')->whereNumber('id');
+            Route::post('/{id}/verifikasi', 'verifikasi')->whereNumber('id');
+            Route::post('/{id}/setujui', 'setujui')->whereNumber('id');
+            Route::post('/{id}/tolak', 'tolak')->whereNumber('id');
+            Route::post('/{id}/batal', 'batal')->whereNumber('id');
+            Route::post('/{id}/selesaikan', 'selesaikan')->whereNumber('id');
+            Route::get('/{id}/cetak', 'cetak')->whereNumber('id');
+            Route::get('/{id}/surat', 'surat')->whereNumber('id');
+        });
         // Submodul Inventaris (Tahap E)
         Route::prefix('inventaris')->middleware('administrasi:INVENTARIS')->group(function () {
             Route::get('/pilihan', [InventarisController::class, 'pilihan']);
@@ -441,7 +464,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
     Route::get('/pemakaian', [PemakaianController::class, 'index'])->middleware('role:admin,kepsek');
 
     // ===== PORTAL SISWA & ORANG TUA =====
-    Route::middleware('role:siswa,ortu')->prefix('portal')->group(function () {
+    Route::middleware(['role:siswa,ortu', 'portal.aktif'])->prefix('portal')->group(function () {
         Route::get('/video', [VideoBelajarController::class, 'portal']);
         Route::get('/tagihan', [KeuanganController::class, 'portal']);
     });
@@ -453,7 +476,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/jurnal', [\App\Http\Controllers\Api\RekamJejakController::class, 'jurnal']);
     });
     // E-portofolio siswa: staf (wali kelas/pengelola) langsung disetujui; siswa/orang tua menunggu tinjauan wali kelas
-    Route::middleware('role:siswa,ortu,admin,kepsek,guru')->group(function () {
+    Route::middleware(['role:siswa,ortu,admin,kepsek,guru', 'portal.aktif'])->group(function () {
         Route::get('/siswa/{id}/portofolio', [\App\Http\Controllers\Api\PortofolioController::class, 'siswa']);
         Route::get('/portofolio/kelas', [\App\Http\Controllers\Api\PortofolioController::class, 'kelas']);
         Route::post('/portofolio', [\App\Http\Controllers\Api\PortofolioController::class, 'store'])->middleware('throttle:40,1');
@@ -461,7 +484,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/portofolio/{id}/tinjau', [\App\Http\Controllers\Api\PortofolioController::class, 'tinjau'])->whereNumber('id');
         Route::delete('/portofolio/{id}', [\App\Http\Controllers\Api\PortofolioController::class, 'destroy'])->whereNumber('id');
     });
-    Route::middleware('role:siswa,ortu,admin,kepsek,guru')->prefix('portal')->group(function () {
+    Route::middleware(['role:siswa,ortu,admin,kepsek,guru', 'portal.aktif'])->prefix('portal')->group(function () {
         Route::get('/anak', [PortalController::class, 'anak']);
         Route::get('/rapor', [PortalController::class, 'rapor']);
         Route::post('/rapor/terima', [\App\Http\Controllers\Api\RaporTerbitController::class, 'terima']);
@@ -475,6 +498,17 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/karakter', [\App\Http\Controllers\Api\KarakterController::class, 'portal']);
         Route::get('/uks', [\App\Http\Controllers\Api\UksController::class, 'portal']);
         Route::post('/uks/profil', [\App\Http\Controllers\Api\UksController::class, 'portalProfil'])->middleware('throttle:20,1');
+        // Pindah sekolah (mutasi keluar): orang tua mengajukan & mengunggah berkas; cetak permohonan/pernyataan & surat persetujuan
+        Route::get('/mutasi', [\App\Http\Controllers\Api\MutasiController::class, 'portal']);
+        Route::post('/mutasi', [\App\Http\Controllers\Api\MutasiController::class, 'portalAjukan'])->middleware('throttle:10,1');
+        Route::put('/mutasi/{id}', [\App\Http\Controllers\Api\MutasiController::class, 'portalUbah'])->whereNumber('id');
+        Route::post('/mutasi/{id}/berkas', [\App\Http\Controllers\Api\MutasiController::class, 'portalUnggah'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::delete('/mutasi/berkas/{id}', [\App\Http\Controllers\Api\MutasiController::class, 'portalHapusBerkas'])->whereNumber('id');
+        Route::get('/mutasi/berkas/{id}', [\App\Http\Controllers\Api\MutasiController::class, 'lihatBerkas'])->whereNumber('id');
+        Route::post('/mutasi/{id}/kirim-ulang', [\App\Http\Controllers\Api\MutasiController::class, 'portalKirimUlang'])->whereNumber('id');
+        Route::post('/mutasi/{id}/batal', [\App\Http\Controllers\Api\MutasiController::class, 'portalBatal'])->whereNumber('id');
+        Route::get('/mutasi/{id}/cetak', [\App\Http\Controllers\Api\MutasiController::class, 'cetak'])->whereNumber('id');
+        Route::get('/mutasi/{id}/surat', [\App\Http\Controllers\Api\MutasiController::class, 'surat'])->whereNumber('id');
         Route::get('/literasi/buku', [\App\Http\Controllers\Api\LiterasiController::class, 'cariBuku'])->middleware('throttle:120,1');
         Route::post('/literasi', [\App\Http\Controllers\Api\LiterasiController::class, 'simpan'])->middleware('throttle:40,1');
         Route::put('/literasi/{id}', [\App\Http\Controllers\Api\LiterasiController::class, 'ubah'])->whereNumber('id');
@@ -580,7 +614,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::delete('/pengganti/{idJadwal}', 'hapusPengganti');
     });
     // Pesan wali kelas - orang tua/siswa (akses per utas dicek di PesanService)
-    Route::middleware('role:siswa,ortu,admin,kepsek,guru')->prefix('pesan')->group(function () {
+    Route::middleware(['role:siswa,ortu,admin,kepsek,guru', 'portal.aktif'])->prefix('pesan')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\PesanController::class, 'utas']);
         Route::get('/{id}', [\App\Http\Controllers\Api\PesanController::class, 'show']);
         Route::post('/{id}', [\App\Http\Controllers\Api\PesanController::class, 'kirim'])->middleware('throttle:30,1');
