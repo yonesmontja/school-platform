@@ -1,5 +1,5 @@
 // SPMB (Administrasi Tahap B): gelombang → formulir publik → verifikasi → pengumuman → daftar ulang → menjadi siswa.
-const { test, expect, api, API } = require("../bantu");
+const { test, expect, api, pilih, API } = require("../bantu");
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 const hari = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -20,7 +20,7 @@ async function unggahPublik(jenis) {
 test("admin membuka gelombang pendaftaran", async ({ page, masuk }) => {
   await masuk("admin");
   await page.goto("/dashboard/administrasi/spmb");
-  await expect(page.getByText("Belum ada gelombang pendaftaran.")).toBeVisible();
+  // Bisa sudah ada gelombang jalur Pindahan dari tes Mutasi masuk (berkas tes berjalan menurut abjad)
   await page.getByRole("button", { name: "Gelombang baru" }).click();
   await page.locator("#gNama").fill("Gelombang Uji");
   await page.locator("#gTahun").fill("2030/2031");
@@ -34,6 +34,8 @@ test("admin membuka gelombang pendaftaran", async ({ page, masuk }) => {
 
 test("calon murid mendaftar dari halaman publik dan mengunggah berkas", async ({ page }) => {
   await page.goto("/spmb");
+  await expect(page.locator("#nama_siswa")).toBeVisible();
+  if (await page.locator("#spmbGelombang").count()) await pilih(page.locator("#spmbGelombang"), "Gelombang Uji");
   await expect(page.getByText("Gelombang Uji · Tahun ajaran 2030/2031")).toBeVisible();
   await page.getByRole("button", { name: "Kirim pendaftaran" }).click();
   await expect(page.locator("#nama_siswa.is-invalid")).toBeVisible();
@@ -61,7 +63,7 @@ test("calon murid mendaftar dari halaman publik dan mengunggah berkas", async ({
 
 test("admin memverifikasi, menerima, dan mengumumkan hasil", async ({ page, masuk }) => {
   await masuk("admin");
-  await page.goto("/dashboard/administrasi/spmb");
+  await page.goto("/dashboard/administrasi/spmb?jalur=REGULER");
   await page.locator(`[data-pendaftar="${akses.nomor_daftar}"]`).click();
   const detail = page.locator(`[data-detail="${akses.nomor_daftar}"]`);
   await detail.getByLabel("Status Akta kelahiran").selectOption("SAH");
@@ -92,7 +94,7 @@ test("pendaftar melihat hasil dan mengonfirmasi daftar ulang", async ({ page }) 
 
 test("admin menyelesaikan daftar ulang: pendaftar menjadi siswa", async ({ page, masuk }) => {
   const sesi = await masuk("admin");
-  await page.goto("/dashboard/administrasi/spmb?status=DAFTAR_ULANG");
+  await page.goto("/dashboard/administrasi/spmb?jalur=REGULER&status=DAFTAR_ULANG");
   await page.locator(`[data-pendaftar="${akses.nomor_daftar}"]`).click();
   const detail = page.locator(`[data-detail="${akses.nomor_daftar}"]`);
   await detail.getByRole("button", { name: "Selesaikan daftar ulang" }).click();

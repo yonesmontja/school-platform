@@ -13,6 +13,9 @@ const WARNA = {
 const KOSONG = {
   nama_siswa: "", panggilan: "", nisn: "", jenis_kelamin: "", tempat_lahir: "", tgl_lahir: "", id_agama: "", id_suku: "",
   sekolah_asal: "", alamat: "", nama_ayah: "", id_pekerjaan_ayah: "", nama_ibu: "", id_pekerjaan_ibu: "", nama_wali: "", id_pekerjaan_wali: "", no_wa: "",
+  // Jalur pindahan (mutasi masuk)
+  kelas_asal: "", npsn_asal: "", kecamatan_asal: "", kabupaten_asal: "", provinsi_asal: "", antar_kabupaten: false, alasan_pindah: "",
+  nomor_surat_pindah: "", tgl_surat_pindah: "", nomor_rekomendasi: "", tgl_rekomendasi: "",
 };
 
 class GalatApi extends Error {
@@ -122,24 +125,28 @@ function Daftar({ info, baru, onTerdaftar, onLanjut }) {
         <div className="mb-3">
           <label className="form-label" htmlFor="spmbGelombang">Gelombang</label>
           <select id="spmbGelombang" className="form-select" value={g.id} onChange={(e) => setIdGelombang(e.target.value)}>
-            {buka.map((x) => <option key={x.id} value={x.id}>{x.nama} · {x.tahun_ajaran}</option>)}
+            {buka.map((x) => <option key={x.id} value={x.id}>{x.jalur === "PINDAHAN" ? "Pindahan dari sekolah lain" : "Murid baru"} · {x.nama} · {x.tahun_ajaran}</option>)}
           </select>
         </div>
       )}
       <div className="alert alert-light border small mb-4">
         <div className="fw-semibold mb-1">{g.nama} · Tahun ajaran {g.tahun_ajaran}</div>
         <div>Dibuka {tgl(g.tgl_buka)} sampai {tgl(g.tgl_tutup)}{g.tgl_pengumuman && <> · pengumuman {tgl(g.tgl_pengumuman)}</>}{g.kuota && <> · kuota {g.kuota} murid</>}.</div>
-        {g.berkas_wajib.length > 0 && <div>Siapkan foto/scan: <b>{g.berkas_wajib.map((k) => namaBerkas[k] || k).join(", ")}</b> (diunggah setelah formulir terkirim).</div>}
+        {g.jalur === "PINDAHAN" ? (
+          <div data-info-pindahan>Jalur <b>pindahan</b> untuk siswa yang pindah dari sekolah lain. Siapkan foto/scan: <b>{[...g.berkas_wajib.map((k) => namaBerkas[k] || k),
+            "surat permohonan pindah dari orang tua/wali", "surat keterangan pindah dari sekolah asal"].join(", ")}</b>, dan rekomendasi Dinas Pendidikan bila pindah dari kabupaten/kota lain.
+            NISN wajib diisi karena data siswa ditarik lewat Dapodik.</div>
+        ) : g.berkas_wajib.length > 0 && <div>Siapkan foto/scan: <b>{g.berkas_wajib.map((k) => namaBerkas[k] || k).join(", ")}</b> (diunggah setelah formulir terkirim).</div>}
         {g.info && <div className="mt-1" style={{ whiteSpace: "pre-line" }}>{g.info}</div>}
       </div>
-      <FormIsian info={info} awal={KOSONG} galat={galat} pesan={pesan} sibuk={sibuk} tombol="Kirim pendaftaran" onKirim={kirimFormulir} />
+      <FormIsian key={g.id} info={info} awal={KOSONG} pindahan={g.jalur === "PINDAHAN"} galat={galat} pesan={pesan} sibuk={sibuk} tombol="Kirim pendaftaran" onKirim={kirimFormulir} />
     </div></div>
   );
 }
 
 /* ================= Isian data (daftar & perbaikan) ================= */
 
-function FormIsian({ info, awal, galat, pesan, sibuk, tombol, onKirim, onBatal }) {
+function FormIsian({ info, awal, pindahan, galat, pesan, sibuk, tombol, onKirim, onBatal }) {
   const [d, setD] = useState(() => Object.fromEntries(Object.keys(KOSONG).map((k) => [k, awal[k] ?? ""])));
   const ubah = (k) => (e) => setD((x) => ({ ...x, [k]: e.target.value }));
   const kelas = (k) => `form-control${galat[k] ? " is-invalid" : ""}`;
@@ -174,8 +181,8 @@ function FormIsian({ info, awal, galat, pesan, sibuk, tombol, onKirim, onBatal }
           <input id="tempat_lahir" className={kelas("tempat_lahir")} value={d.tempat_lahir} onChange={ubah("tempat_lahir")} maxLength={100} /><Galat k="tempat_lahir" /></div>
         <div className="col-md-4"><label className="form-label" htmlFor="tgl_lahir">Tanggal lahir *</label>
           <input id="tgl_lahir" type="date" className={kelas("tgl_lahir")} value={d.tgl_lahir} onChange={ubah("tgl_lahir")} /><Galat k="tgl_lahir" /></div>
-        <div className="col-md-4"><label className="form-label" htmlFor="nisn">NISN</label>
-          <input id="nisn" inputMode="numeric" className={kelas("nisn")} value={d.nisn} onChange={ubah("nisn")} maxLength={10} placeholder="10 angka, bila ada" /><Galat k="nisn" /></div>
+        <div className="col-md-4"><label className="form-label" htmlFor="nisn">NISN{pindahan && " *"}</label>
+          <input id="nisn" inputMode="numeric" className={kelas("nisn")} value={d.nisn} onChange={ubah("nisn")} maxLength={10} placeholder={pindahan ? "10 angka (lihat rapor)" : "10 angka, bila ada"} /><Galat k="nisn" /></div>
         <div className="col-md-4"><label className="form-label" htmlFor="id_agama">Agama</label>
           <select id="id_agama" className={kelasPilih("id_agama")} value={d.id_agama} onChange={ubah("id_agama")}>
             <option value="">— Pilih —</option>{info.agama.map((a) => <option key={a.id_agama} value={a.id_agama}>{a.nama_agama}</option>)}
@@ -184,11 +191,46 @@ function FormIsian({ info, awal, galat, pesan, sibuk, tombol, onKirim, onBatal }
           <select id="id_suku" className={kelasPilih("id_suku")} value={d.id_suku} onChange={ubah("id_suku")}>
             <option value="">— Pilih —</option>{info.suku.map((s) => <option key={s.id_suku} value={s.id_suku}>{s.nama_suku}</option>)}
           </select><Galat k="id_suku" /></div>
-        <div className="col-12"><label className="form-label" htmlFor="sekolah_asal">Sekolah asal (TK/PAUD/SD)</label>
-          <input id="sekolah_asal" className={kelas("sekolah_asal")} value={d.sekolah_asal} onChange={ubah("sekolah_asal")} maxLength={255} placeholder="Kosongkan bila belum pernah sekolah" /><Galat k="sekolah_asal" /></div>
+        {!pindahan && <div className="col-12"><label className="form-label" htmlFor="sekolah_asal">Sekolah asal (TK/PAUD/SD)</label>
+          <input id="sekolah_asal" className={kelas("sekolah_asal")} value={d.sekolah_asal} onChange={ubah("sekolah_asal")} maxLength={255} placeholder="Kosongkan bila belum pernah sekolah" /><Galat k="sekolah_asal" /></div>}
         <div className="col-12"><label className="form-label" htmlFor="alamat">Alamat tempat tinggal *</label>
           <textarea id="alamat" rows={2} className={kelas("alamat")} value={d.alamat} onChange={ubah("alamat")} maxLength={1000} placeholder="Jalan, RT/RW, kampung/kelurahan, distrik" /><Galat k="alamat" /></div>
       </div>
+
+      {pindahan && (
+        <>
+          <h3 className="spmb-bagian">Sekolah asal &amp; surat pindah</h3>
+          <div className="row g-3" data-isian-pindahan>
+            <div className="col-md-8"><label className="form-label" htmlFor="sekolah_asal">Nama sekolah asal *</label>
+              <input id="sekolah_asal" className={kelas("sekolah_asal")} value={d.sekolah_asal} onChange={ubah("sekolah_asal")} maxLength={255} placeholder="mis. SD Inpres Wamena 1" /><Galat k="sekolah_asal" /></div>
+            <div className="col-md-4"><label className="form-label" htmlFor="kelas_asal">Kelas di sekolah asal *</label>
+              <input id="kelas_asal" className={kelas("kelas_asal")} value={d.kelas_asal} onChange={ubah("kelas_asal")} maxLength={30} placeholder="mis. Kelas 4" /><Galat k="kelas_asal" /></div>
+            <div className="col-md-4"><label className="form-label" htmlFor="npsn_asal">NPSN sekolah asal</label>
+              <input id="npsn_asal" className={kelas("npsn_asal")} value={d.npsn_asal} onChange={ubah("npsn_asal")} maxLength={20} placeholder="bila tahu" /><Galat k="npsn_asal" /></div>
+            <div className="col-md-4"><label className="form-label" htmlFor="kecamatan_asal">Kecamatan/distrik</label>
+              <input id="kecamatan_asal" className={kelas("kecamatan_asal")} value={d.kecamatan_asal} onChange={ubah("kecamatan_asal")} maxLength={100} /><Galat k="kecamatan_asal" /></div>
+            <div className="col-md-4"><label className="form-label" htmlFor="kabupaten_asal">Kabupaten/kota *</label>
+              <input id="kabupaten_asal" className={kelas("kabupaten_asal")} value={d.kabupaten_asal} onChange={ubah("kabupaten_asal")} maxLength={100} /><Galat k="kabupaten_asal" /></div>
+            <div className="col-md-6"><label className="form-label" htmlFor="provinsi_asal">Provinsi *</label>
+              <input id="provinsi_asal" className={kelas("provinsi_asal")} value={d.provinsi_asal} onChange={ubah("provinsi_asal")} maxLength={100} /><Galat k="provinsi_asal" /></div>
+            <div className="col-md-6 d-flex align-items-end"><div className="form-check mb-2">
+              <input id="antar_kabupaten" type="checkbox" className="form-check-input" checked={!!d.antar_kabupaten} onChange={(e) => setD((x) => ({ ...x, antar_kabupaten: e.target.checked }))} />
+              <label className="form-check-label" htmlFor="antar_kabupaten">Sekolah asal di kabupaten/kota lain</label></div></div>
+            <div className="col-12"><label className="form-label" htmlFor="alasan_pindah">Alasan pindah *</label>
+              <input id="alasan_pindah" className={kelas("alasan_pindah")} value={d.alasan_pindah} onChange={ubah("alasan_pindah")} maxLength={500} placeholder="mis. mengikuti orang tua pindah tugas" /><Galat k="alasan_pindah" /></div>
+            <div className="col-md-8"><label className="form-label" htmlFor="nomor_surat_pindah">Nomor surat keterangan pindah dari sekolah asal</label>
+              <input id="nomor_surat_pindah" className={kelas("nomor_surat_pindah")} value={d.nomor_surat_pindah} onChange={ubah("nomor_surat_pindah")} maxLength={100} placeholder="isi bila suratnya sudah ada" /><Galat k="nomor_surat_pindah" /></div>
+            <div className="col-md-4"><label className="form-label" htmlFor="tgl_surat_pindah">Tanggal surat</label>
+              <input id="tgl_surat_pindah" type="date" className={kelas("tgl_surat_pindah")} value={d.tgl_surat_pindah} onChange={ubah("tgl_surat_pindah")} /><Galat k="tgl_surat_pindah" /></div>
+            {d.antar_kabupaten && <>
+              <div className="col-md-8"><label className="form-label" htmlFor="nomor_rekomendasi">Nomor rekomendasi Dinas Pendidikan</label>
+                <input id="nomor_rekomendasi" className={kelas("nomor_rekomendasi")} value={d.nomor_rekomendasi} onChange={ubah("nomor_rekomendasi")} maxLength={100} /><Galat k="nomor_rekomendasi" /></div>
+              <div className="col-md-4"><label className="form-label" htmlFor="tgl_rekomendasi">Tanggal rekomendasi</label>
+                <input id="tgl_rekomendasi" type="date" className={kelas("tgl_rekomendasi")} value={d.tgl_rekomendasi} onChange={ubah("tgl_rekomendasi")} /><Galat k="tgl_rekomendasi" /></div>
+            </>}
+          </div>
+        </>
+      )}
 
       <h3 className="spmb-bagian">Orang tua / wali</h3>
       <p className="small text-muted mt-n2">Isi minimal satu nama: ayah, ibu, atau wali.</p>
@@ -258,6 +300,7 @@ function Cek({ info, akses, setAkses }) {
 }
 
 const LANGKAH = ["Kirim formulir", "Verifikasi berkas", "Pengumuman", "Daftar ulang"];
+const LANGKAH_PINDAHAN = ["Kirim formulir", "Verifikasi berkas", "Persetujuan kepala sekolah", "Tarik data Dapodik"];
 // Jumlah tahap yang sudah selesai; tahap berikutnya ditandai "kini" kecuali alurnya berhenti (cadangan/tidak diterima)
 const SELESAI_N = { DIAJUKAN: 1, PERLU_PERBAIKAN: 1, TERVERIFIKASI: 2, DITERIMA: 3, CADANGAN: 3, TIDAK_DITERIMA: 3, DAFTAR_ULANG: 4, SELESAI: 4 };
 
@@ -303,7 +346,7 @@ function Status({ info, st, akses, onBaru, onKeluar }) {
       </div>
 
       <ol className="spmb-langkah" aria-label="Tahap pendaftaran">
-        {LANGKAH.map((l, i) => <li key={l} className={i < selesaiN ? "selesai" : i === selesaiN && !berhenti ? "kini" : ""}>{l}</li>)}
+        {(st.pindahan ? LANGKAH_PINDAHAN : LANGKAH).map((l, i) => <li key={l} className={i < selesaiN ? "selesai" : i === selesaiN && !berhenti ? "kini" : ""}>{l}</li>)}
       </ol>
 
       {st.status === "DIAJUKAN" && <div className="alert alert-light border small">Pendaftaran sedang menunggu diperiksa operator sekolah.{kurang.length > 0 && <> Unggah dulu berkas wajib yang belum ada di bawah ini.</>}</div>}
@@ -313,8 +356,22 @@ function Status({ info, st, akses, onBaru, onKeluar }) {
           <div className="mt-1">Perbaiki data atau unggah ulang berkas yang ditandai, lalu tekan <b>Kirim perbaikan</b>.</div>
         </div>
       )}
-      {st.status === "TERVERIFIKASI" && <div className="alert alert-info small">Berkas sudah diverifikasi. Hasil seleksi diumumkan di halaman ini{st.gelombang.tgl_pengumuman && <> pada {tgl(st.gelombang.tgl_pengumuman)}</>}.</div>}
-      {st.status === "DITERIMA" && <div className="alert alert-success small"><b>Selamat, {st.data.nama_siswa} diterima.</b> Tekan <b>Konfirmasi daftar ulang</b> bila akan bersekolah di sini.{st.catatan_verifikasi && <div className="mt-1">{st.catatan_verifikasi}</div>}</div>}
+      {st.pindahan && st.status === "TERVERIFIKASI" && <div className="alert alert-info small">Berkas sudah diverifikasi. Surat Persetujuan Mutasi Siswa sedang menunggu persetujuan kepala sekolah.</div>}
+      {st.pindahan && st.status === "DITERIMA" && (
+        <div className="alert alert-success small" data-pindahan-diterima>
+          <b>{st.data.nama_siswa} diterima sebagai siswa pindahan.</b>
+          {st.surat && <> Surat Persetujuan Mutasi Siswa nomor <b>{st.surat.nomor}</b> sudah terbit.</>}
+          <ol className="mb-1 mt-1 ps-3">
+            <li>Ambil surat persetujuan yang sudah ditandatangani di tata usaha sekolah (atau minta dikirim lewat WhatsApp).</li>
+            <li>Bawa surat itu ke sekolah asal agar ananda dikeluarkan di Dapodik (jenis keluar: Mutasi).</li>
+            <li>Kabari sekolah ini setelahnya; operator menarik data ananda dari Dapodik lalu memasukkannya ke kelas.</li>
+          </ol>
+          {st.surat?.kode_verifikasi && <a href={`/verifikasi/${st.surat.kode_verifikasi}`} target="_blank" rel="noopener">Cek keaslian surat</a>}
+          {st.catatan_verifikasi && <div className="mt-1">{st.catatan_verifikasi}</div>}
+        </div>
+      )}
+      {!st.pindahan && st.status === "TERVERIFIKASI" && <div className="alert alert-info small">Berkas sudah diverifikasi. Hasil seleksi diumumkan di halaman ini{st.gelombang.tgl_pengumuman && <> pada {tgl(st.gelombang.tgl_pengumuman)}</>}.</div>}
+      {!st.pindahan && st.status === "DITERIMA" && <div className="alert alert-success small"><b>Selamat, {st.data.nama_siswa} diterima.</b> Tekan <b>Konfirmasi daftar ulang</b> bila akan bersekolah di sini.{st.catatan_verifikasi && <div className="mt-1">{st.catatan_verifikasi}</div>}</div>}
       {st.status === "CADANGAN" && <div className="alert alert-warning small">Anak Anda masuk <b>daftar cadangan</b>. Sekolah akan menghubungi bila ada kursi kosong.{st.catatan_verifikasi && <div className="mt-1">{st.catatan_verifikasi}</div>}</div>}
       {st.status === "TIDAK_DITERIMA" && <div className="alert alert-secondary small">Mohon maaf, pendaftaran ini belum dapat diterima.{st.catatan_verifikasi && <div className="mt-1">{st.catatan_verifikasi}</div>}</div>}
       {st.status === "DAFTAR_ULANG" && <div className="alert alert-success small">Daftar ulang tercatat. Sekolah akan menghubungi lewat WhatsApp untuk langkah berikutnya.</div>}
@@ -350,7 +407,7 @@ function Status({ info, st, akses, onBaru, onKeluar }) {
       {ubahData ? (
         <>
           <h3 className="spmb-bagian">Perbaiki data</h3>
-          <FormIsian info={info} awal={st.data} galat={galat} pesan="" sibuk={sibuk === "data"} tombol="Simpan data" onBatal={() => setUbahData(false)}
+          <FormIsian info={info} awal={st.data} pindahan={st.pindahan} galat={galat} pesan="" sibuk={sibuk === "data"} tombol="Simpan data" onBatal={() => setUbahData(false)}
             onKirim={async (d) => { if (await jalankan("data", () => kirim("PUT", "/spmb/data", { ...akses, ...d }))) setUbahData(false); }} />
         </>
       ) : (

@@ -216,6 +216,7 @@ class SuratController extends Controller
     private function tolakSuratMutasi(SuratKeluar $s): void
     {
         if (\App\Models\MutasiSiswa::where('id_surat', $s->id)->exists()) self::tolak('status', 'Surat ini milik pengajuan mutasi siswa; setujui atau tolak dari menu Mutasi Siswa.');
+        if (\App\Models\SpmbPendaftar::where('id_surat', $s->id)->exists()) self::tolak('status', 'Surat ini milik pendaftar pindahan (mutasi masuk); setujui atau tolak dari menu SPMB.');
     }
 
     public function batalKeluar(Request $request, int $id)

@@ -246,6 +246,10 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::post('/pendaftar/{id}/hasil', [SpmbController::class, 'hasil'])->whereNumber('id');
             Route::post('/pendaftar/{id}/selesaikan', [SpmbController::class, 'selesaikan'])->whereNumber('id');
             Route::post('/pendaftar/{id}/kode-baru', [SpmbController::class, 'kodeBaru'])->whereNumber('id');
+            // Jalur pindahan (mutasi masuk, roadmap baris 41 Tahap B)
+            Route::post('/pendaftar/{id}/setujui', [SpmbController::class, 'setujuiPindahan'])->whereNumber('id');
+            Route::post('/pendaftar/{id}/tolak-pindahan', [SpmbController::class, 'tolakPindahan'])->whereNumber('id');
+            Route::get('/pendaftar/{id}/surat', [SpmbController::class, 'surat'])->whereNumber('id');
             Route::get('/berkas/{id}', [SpmbController::class, 'berkas'])->whereNumber('id');
         });
         // Submodul Keuangan (Tahap C): jenis biaya, beasiswa, tagihan, pembayaran + kuitansi, tunggakan, kas
@@ -312,6 +316,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         });
         // Mutasi siswa (roadmap baris 41, Tahap A: mutasi keluar): operator bertugas MUTASI + admin/kepsek; persetujuan kepala sekolah
         Route::prefix('mutasi')->middleware('administrasi:MUTASI')->controller(\App\Http\Controllers\Api\MutasiController::class)->group(function () {
+            Route::get('/masuk', 'masuk'); // Tahap B: ringkasan siswa pindahan (SPMB jalur Pindahan)
             Route::get('/pilihan', 'pilihan');
             Route::get('/', 'index');
             Route::get('/siswa', 'siswa');

@@ -11,6 +11,7 @@ use App\Models\SpmbGelombang;
 use App\Models\SpmbPendaftar;
 use App\Models\Student;
 use App\Services\AuditTrail;
+use App\Services\MutasiMasukService;
 use App\Support\Spmb;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -110,12 +111,13 @@ class SpmbPublikController extends Controller
     // POST /spmb/daftar
     public function daftar(Request $request)
     {
-        $data = $request->validate(['id_gelombang' => 'required|integer'] + self::aturanData(), self::PESAN);
+        $data = $request->validate(['id_gelombang' => 'required|integer'] + self::aturanData() + MutasiMasukService::aturan(), self::PESAN);
         $gelombang = SpmbGelombang::find($data['id_gelombang']);
         if (!$gelombang || !$gelombang->sedangBuka()) {
             throw ValidationException::withMessages(['id_gelombang' => 'Gelombang pendaftaran ini sedang tidak dibuka.']);
         }
         self::cekKeluarga($data);
+        MutasiMasukService::cekIsian($data, $gelombang);
         self::cekNisn($data['nisn'] ?? null, $gelombang->id);
 
         $kode = self::buatKode();
@@ -163,10 +165,11 @@ class SpmbPublikController extends Controller
     {
         $p = $this->masuk($request);
         $this->bolehUbah($p);
-        $data = $request->validate(self::aturanData(true), self::PESAN);
+        $data = $request->validate(self::aturanData(true) + MutasiMasukService::aturan(), self::PESAN);
         self::cekKeluarga($data, $p);
+        MutasiMasukService::cekIsian($data, $p->gelombang, $p);
         if (array_key_exists('nisn', $data)) self::cekNisn($data['nisn'], $p->id_gelombang, $p->id);
-        $p->update(collect($data)->only(array_keys(self::aturanData()))->all());
+        $p->update(collect($data)->only([...array_keys(self::aturanData()), ...MutasiMasukService::KOLOM])->all());
 
         $this->catatPendaftar($request, $p, 'UBAH', 'Pendaftar SPMB memperbaiki data');
         return response()->json(['message' => 'Data diperbarui.', 'data' => $this->ringkas($p->fresh())]);
@@ -178,7 +181,7 @@ class SpmbPublikController extends Controller
         $p = $this->masuk($request);
         $this->bolehUbah($p);
         $request->validate([
-            'jenis' => ['required', Rule::in(array_keys(Spmb::BERKAS))],
+            'jenis' => ['required', Rule::in(array_keys(Spmb::jenisBerkas($p->pindahan())))],
             'berkas' => 'required|file|max:' . (Spmb::MAKS_BYTE / 1024),
         ], ['berkas.max' => 'Ukuran berkas maksimal 5 MB.', 'berkas.uploaded' => 'Berkas gagal diunggah (maksimal 5 MB).']);
 
@@ -222,7 +225,7 @@ class SpmbPublikController extends Controller
     public function daftarUlang(Request $request)
     {
         $p = $this->masuk($request);
-        if ($p->status !== 'DITERIMA' || !$p->gelombang->diumumkan_at) {
+        if ($p->status !== 'DITERIMA' || !$p->gelombang->diumumkan_at || $p->pindahan()) {
             throw ValidationException::withMessages(['status' => 'Daftar ulang hanya untuk pendaftar yang sudah diumumkan diterima.']);
         }
         $p->update(['status' => 'DAFTAR_ULANG', 'daftar_ulang_at' => now()]);
@@ -252,13 +255,14 @@ class SpmbPublikController extends Controller
     /** Hasil seleksi baru terlihat oleh pendaftar setelah gelombangnya diumumkan. */
     private function statusPublik(SpmbPendaftar $p): string
     {
-        return in_array($p->status, Spmb::HASIL, true) && !$p->gelombang?->diumumkan_at ? 'TERVERIFIKASI' : $p->status;
+        // Jalur pindahan tidak memakai pengumuman: hasilnya langsung terlihat (surat persetujuan sebagai buktinya)
+        return in_array($p->status, Spmb::HASIL, true) && !$p->gelombang?->diumumkan_at && !$p->pindahan() ? 'TERVERIFIKASI' : $p->status;
     }
 
     private function gelombangPublik(SpmbGelombang $g): array
     {
         return [
-            'id' => $g->id, 'nama' => $g->nama, 'tahun_ajaran' => $g->tahun_ajaran,
+            'id' => $g->id, 'nama' => $g->nama, 'tahun_ajaran' => $g->tahun_ajaran, 'jalur' => $g->jalur, 'nama_jalur' => Spmb::JALUR[$g->jalur] ?? $g->jalur,
             'tgl_buka' => $g->tgl_buka->toDateString(), 'tgl_tutup' => $g->tgl_tutup->toDateString(),
             'tgl_pengumuman' => $g->tgl_pengumuman?->toDateString(), 'kuota' => $g->kuota, 'info' => $g->info,
             'berkas_wajib' => $g->berkas_wajib ?? [], 'buka' => $g->sedangBuka(), 'diumumkan' => (bool) $g->diumumkan_at,
@@ -269,9 +273,9 @@ class SpmbPublikController extends Controller
     {
         $p->loadMissing('gelombang', 'berkas');
         $status = $this->statusPublik($p);
-        $wajib = $p->gelombang->berkas_wajib ?? [];
+        $wajib = Spmb::wajib($p);
         $ada = $p->berkas->keyBy('jenis');
-        $berkas = collect(Spmb::BERKAS)->map(fn($nama, $jenis) => [
+        $berkas = collect(Spmb::jenisBerkas($p->pindahan()))->map(fn($nama, $jenis) => [
             'jenis' => $jenis, 'nama' => $nama, 'wajib' => in_array($jenis, $wajib, true),
             'ada' => $ada->has($jenis), 'status' => $ada->get($jenis)?->status, 'catatan' => $ada->get($jenis)?->catatan,
             'nama_berkas' => $ada->get($jenis)?->nama_asli,
@@ -279,14 +283,17 @@ class SpmbPublikController extends Controller
 
         return [
             'nomor_daftar' => $p->nomor_daftar,
-            'data' => collect($p->only(array_keys(self::aturanData())))->put('tgl_lahir', $p->tgl_lahir?->toDateString()),
+            'data' => collect($p->only([...array_keys(self::aturanData()), ...MutasiMasukService::KOLOM]))->put('tgl_lahir', $p->tgl_lahir?->toDateString())
+                ->put('tgl_surat_pindah', $p->tgl_surat_pindah?->toDateString())->put('tgl_rekomendasi', $p->tgl_rekomendasi?->toDateString()),
             'gelombang' => $this->gelombangPublik($p->gelombang),
             'status' => $status,
-            'status_label' => Spmb::STATUS[$status],
+            'status_label' => Spmb::namaStatus($p, $status),
+            'pindahan' => $p->pindahan(),
+            'surat' => MutasiMasukService::suratRingkas($p, true),
             'catatan_verifikasi' => in_array($status, ['PERLU_PERBAIKAN', 'TIDAK_DITERIMA', 'CADANGAN', 'DITERIMA', 'DAFTAR_ULANG'], true) ? $p->catatan_verifikasi : null,
             'berkas' => $berkas,
             'boleh_ubah' => in_array($p->status, Spmb::BOLEH_UBAH, true),
-            'boleh_daftar_ulang' => $status === 'DITERIMA',
+            'boleh_daftar_ulang' => $status === 'DITERIMA' && !$p->pindahan(),
             'dikirim' => $p->created_at?->toIso8601String(),
         ];
     }

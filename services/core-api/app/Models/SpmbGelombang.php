@@ -9,7 +9,7 @@ class SpmbGelombang extends Model
 {
     protected $table = 'spmb_gelombang';
 
-    protected $fillable = ['nama', 'tahun_ajaran', 'tgl_buka', 'tgl_tutup', 'tgl_pengumuman', 'kuota', 'berkas_wajib', 'info', 'diumumkan_at', 'dibuat_oleh'];
+    protected $fillable = ['nama', 'tahun_ajaran', 'jalur', 'tgl_buka', 'tgl_tutup', 'tgl_pengumuman', 'kuota', 'berkas_wajib', 'info', 'diumumkan_at', 'dibuat_oleh'];
 
     protected $casts = [
         'tgl_buka' => 'date:Y-m-d', 'tgl_tutup' => 'date:Y-m-d', 'tgl_pengumuman' => 'date:Y-m-d',

@@ -48,8 +48,9 @@ test("kepala sekolah menandatangani; surat tercetak bernomor dan terverifikasi d
   await page.getByRole("button", { name: "Tandatangani", exact: true }).click();
   await expect(page.locator(".swal2-toast")).toContainText("Ditandatangani secara digital");
   await page.locator("select[aria-label='Saring status surat']").selectOption("");
-  const nomor = `001/421.2/SAP/`;
-  await expect(baris.locator("[data-nomor-surat]")).toContainText(nomor);
+  // Nomor urut bisa bukan 001 bila surat lain (mis. Surat Persetujuan Mutasi dari tes mutasi masuk) terbit lebih dulu
+  await expect(baris.locator("[data-nomor-surat]")).toContainText(/\d{3}\/421\.2\/SAP\//);
+  const nomor = (await baris.locator("[data-nomor-surat]").textContent()).trim();
 
   const popup = page.waitForEvent("popup");
   await baris.getByTitle("Lihat / cetak").click();
@@ -63,7 +64,7 @@ test("kepala sekolah menandatangani; surat tercetak bernomor dan terverifikasi d
   await cetak.close();
 
   const sesi = await masukApi("kepsek");
-  const surat = (await ambil(sesi, "/administrasi/surat/keluar?status=TERBIT")).data[0];
+  const surat = (await ambil(sesi, "/administrasi/surat/keluar?status=TERBIT")).data.find((x) => x.nomor === nomor);
   const { kode_verifikasi: kode } = (await ambil(sesi, `/administrasi/surat/keluar/${surat.id}`)).data;
   // Halaman verifikasi publik (tanpa login pun bisa dibuka)
   await page.goto(`/verifikasi/${kode}`, { waitUntil: "domcontentloaded" });

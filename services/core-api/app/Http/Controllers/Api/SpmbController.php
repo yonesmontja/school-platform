@@ -14,6 +14,8 @@ use App\Models\SpmbBerkas;
 use App\Models\SpmbGelombang;
 use App\Models\SpmbPendaftar;
 use App\Models\Student;
+use App\Services\MutasiMasukService;
+use App\Services\MutasiService;
 use App\Support\Spmb;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,10 @@ class SpmbController extends Controller
     {
         return response()->json(['data' => [
             'status' => collect(Spmb::STATUS)->map(fn($nama, $kode) => compact('kode', 'nama'))->values(),
+            'status_pindahan' => Spmb::STATUS_PINDAHAN,
+            'jalur' => collect(Spmb::JALUR)->map(fn($nama, $kode) => compact('kode', 'nama'))->values(),
+            'berkas_pindahan' => Spmb::BERKAS_PINDAHAN,
+            'boleh_setujui' => MutasiService::bolehSetujui(request()->user()),
             'jenis_berkas' => collect(Spmb::BERKAS)->map(fn($nama, $kode) => compact('kode', 'nama'))->values(),
             'agama' => MasterAgama::orderBy('id_agama')->get(['id_agama', 'nama_agama']),
             'suku' => MasterSuku::orderBy('nama_suku')->get(['id_suku', 'nama_suku']),
@@ -88,6 +94,9 @@ class SpmbController extends Controller
     {
         $g = SpmbGelombang::findOrFail($id);
         $umumkan = $request->validate(['umumkan' => 'required|boolean'])['umumkan'];
+        if ($g->jalur === 'PINDAHAN') {
+            throw ValidationException::withMessages(['umumkan' => 'Jalur pindahan tidak memakai pengumuman: hasilnya langsung terlihat setelah kepala sekolah menyetujui.']);
+        }
         if ($umumkan) {
             $menunggu = $g->pendaftar()->where('status', 'TERVERIFIKASI')->count();
             if ($menunggu) {
@@ -116,8 +125,11 @@ class SpmbController extends Controller
     // GET /administrasi/spmb/pendaftar/{id}
     public function detail(int $id)
     {
-        $p = SpmbPendaftar::with(['gelombang', 'berkas', 'verifikator:id,name', 'siswa:id_siswa,nama_siswa,id_kelas'])->findOrFail($id);
-        return response()->json(['data' => $p->toArray() + ['berkas_wajib' => $p->gelombang->berkas_wajib ?? []]]);
+        $p = SpmbPendaftar::with(['gelombang', 'berkas', 'verifikator:id,name', 'penyetuju:id,name', 'siswa:id_siswa,nama_siswa,id_kelas', 'surat'])->findOrFail($id);
+        return response()->json(['data' => collect($p->toArray())->except('surat')->all() + [
+            'berkas_wajib' => Spmb::wajib($p), 'pindahan' => $p->pindahan(), 'nama_status' => Spmb::namaStatus($p),
+            'surat' => MutasiMasukService::suratRingkas($p),
+        ]]);
     }
 
     // PUT /administrasi/spmb/pendaftar/{id} — operator merapikan data (salah ketik dsb.)
@@ -125,8 +137,9 @@ class SpmbController extends Controller
     {
         $p = SpmbPendaftar::findOrFail($id);
         $this->belumSelesai($p);
-        $data = $request->validate(SpmbPublikController::aturanData(true), SpmbPublikController::PESAN);
+        $data = $request->validate(SpmbPublikController::aturanData(true) + MutasiMasukService::aturan(), SpmbPublikController::PESAN);
         SpmbPublikController::cekKeluarga($data, $p);
+        MutasiMasukService::cekIsian($data, $p->gelombang, $p);
         if (array_key_exists('nisn', $data)) SpmbPublikController::cekNisn($data['nisn'], $p->id_gelombang, $p->id);
         $p->update($data);
         return response()->json(['message' => 'Data pendaftar diperbarui.', 'data' => $p->fresh()]);
@@ -156,23 +169,33 @@ class SpmbController extends Controller
         });
         if ($v['keputusan'] === 'TERVERIFIKASI') {
             $p->load('berkas');
-            $kurang = collect($p->gelombang->berkas_wajib ?? [])->reject(fn($j) => $p->berkas->firstWhere('jenis', $j)?->status === 'SAH');
+            $kurang = collect(Spmb::wajib($p))->reject(fn($j) => $p->berkas->firstWhere('jenis', $j)?->status === 'SAH');
             if ($kurang->isNotEmpty()) {
                 throw ValidationException::withMessages(['keputusan' => 'Berkas wajib belum sah: ' . $kurang->map(fn($j) => Spmb::BERKAS[$j])->implode(', ') . '.']);
             }
+            if ($p->pindahan()) MutasiMasukService::cekSiapVerifikasi($p);
         }
-        $p->update([
-            'status' => $v['keputusan'], 'catatan_verifikasi' => $v['catatan'] ?? null,
-            'diverifikasi_oleh' => $request->user()->id, 'diverifikasi_at' => now(),
-        ]);
+        DB::transaction(function () use ($p, $v, $request) {
+            $p->update([
+                'status' => $v['keputusan'], 'catatan_verifikasi' => $v['catatan'] ?? null,
+                'diverifikasi_oleh' => $request->user()->id, 'diverifikasi_at' => now(),
+            ]);
+            // Pindahan: draf Surat Persetujuan Mutasi Siswa disiapkan dan diajukan ke kepala sekolah
+            if ($p->pindahan()) $v['keputusan'] === 'TERVERIFIKASI' ? MutasiMasukService::ajukanSurat($request->user(), $p) : MutasiMasukService::lepasDraf($p);
+        });
 
-        return response()->json(['message' => $v['keputusan'] === 'TERVERIFIKASI' ? "{$p->nama_siswa} terverifikasi." : "Permintaan perbaikan untuk {$p->nama_siswa} tersimpan."]);
+        return response()->json(['message' => $v['keputusan'] === 'TERVERIFIKASI'
+            ? ($p->pindahan() ? "{$p->nama_siswa} terverifikasi. Surat Persetujuan Mutasi Siswa diajukan ke kepala sekolah." : "{$p->nama_siswa} terverifikasi.")
+            : "Permintaan perbaikan untuk {$p->nama_siswa} tersimpan."]);
     }
 
     // POST /administrasi/spmb/pendaftar/{id}/hasil {hasil: DITERIMA|CADANGAN|TIDAK_DITERIMA|null, skor?, catatan?}
     public function hasil(Request $request, int $id)
     {
         $p = SpmbPendaftar::with('gelombang')->findOrFail($id);
+        if ($p->pindahan()) {
+            throw ValidationException::withMessages(['hasil' => 'Pendaftar pindahan diterima lewat persetujuan kepala sekolah (Surat Persetujuan Mutasi Siswa), atau ditolak dengan alasan.']);
+        }
         if (!in_array($p->status, ['TERVERIFIKASI', ...Spmb::HASIL], true)) {
             throw ValidationException::withMessages(['hasil' => $p->status === 'DAFTAR_ULANG' || $p->status === 'SELESAI'
                 ? 'Pendaftar ini sudah daftar ulang; hasilnya tidak bisa diubah.' : 'Verifikasi berkas pendaftar ini dulu.']);
@@ -200,11 +223,19 @@ class SpmbController extends Controller
     public function selesaikan(Request $request, int $id)
     {
         $p = SpmbPendaftar::with('gelombang')->findOrFail($id);
-        $diterima = $p->status === 'DAFTAR_ULANG' || ($p->status === 'DITERIMA' && $p->gelombang->diumumkan_at);
+        $pindahan = $p->pindahan();
+        $diterima = $pindahan ? $p->status === 'DITERIMA' : ($p->status === 'DAFTAR_ULANG' || ($p->status === 'DITERIMA' && $p->gelombang->diumumkan_at));
         if (!$diterima) {
-            throw ValidationException::withMessages(['status' => 'Hanya pendaftar yang diterima (dan sudah diumumkan) yang dapat diselesaikan daftar ulangnya.']);
+            throw ValidationException::withMessages(['status' => $pindahan ? 'Pendaftar pindahan harus disetujui kepala sekolah dulu.'
+                : 'Hanya pendaftar yang diterima (dan sudah diumumkan) yang dapat diselesaikan daftar ulangnya.']);
         }
-        $v = $request->validate(['id_kelas' => 'nullable|exists:classes,id_kelas']);
+        // Pindahan: data siswa ditarik di Dapodik (Tarik Data PD Mutasi) setelah sekolah asal mengeluarkannya; kelas wajib dipilih
+        $v = $request->validate($pindahan
+            ? ['id_kelas' => 'required|exists:classes,id_kelas', 'dapodik_tarik' => 'accepted', 'tanggal_masuk' => 'required|date_format:Y-m-d']
+            : ['id_kelas' => 'nullable|exists:classes,id_kelas'], [
+            'id_kelas.required' => 'Pilih kelas siswa pindahan.', 'dapodik_tarik.accepted' => 'Pastikan data siswa sudah ditarik di Dapodik (Tarik Data PD Mutasi).',
+            'tanggal_masuk.required' => 'Isi tanggal mulai bersekolah.',
+        ]);
         if (filled($p->nisn) && Student::where('nisn', $p->nisn)->exists()) {
             throw ValidationException::withMessages(['nisn' => 'NISN pendaftar ini sudah dipakai siswa lain. Perbaiki NISN-nya dulu.']);
         }
@@ -247,7 +278,11 @@ class SpmbController extends Controller
                 'status_tempat_tinggal' => $idOrtu || !$idWali ? 'Bersama Orang Tua' : 'Bersama Wali',
                 'jalan_siswa' => $p->alamat, 'id_ortu' => $idOrtu, 'id_wali' => $idWali, 'no_wa' => $p->no_wa,
             ]);
-            $p->update(['status' => 'SELESAI', 'id_siswa' => $siswa->id_siswa, 'selesai_at' => now(), 'daftar_ulang_at' => $p->daftar_ulang_at ?? now()]);
+            $p->update(['status' => 'SELESAI', 'id_siswa' => $siswa->id_siswa, 'selesai_at' => now(), 'daftar_ulang_at' => $p->daftar_ulang_at ?? now()]
+                + ($p->pindahan() ? ['dapodik_tarik' => true, 'dapodik_oleh' => request()->user()->id, 'dapodik_at' => now()] : []));
+            if ($p->pindahan()) {
+                $siswa->update(['keterangan_status' => mb_substr("Pindahan dari {$p->sekolah_asal} mulai {$v['tanggal_masuk']} ({$p->nomor_daftar})", 0, 255)]);
+            }
             return $siswa;
         });
 
@@ -255,6 +290,36 @@ class SpmbController extends Controller
             'message' => "{$siswa->nama_siswa} kini tercatat sebagai siswa" . ($catatan ? ' (' . implode(', ', $catatan) . ')' : '') . '.',
             'data' => ['id_siswa' => $siswa->id_siswa],
         ]);
+    }
+
+    // ===== Jalur pindahan (mutasi masuk) =====
+
+    // POST /administrasi/spmb/pendaftar/{id}/setujui {pin?} — kepala sekolah/admin; surat persetujuan terbit
+    public function setujuiPindahan(Request $request, int $id)
+    {
+        abort_unless(MutasiService::bolehSetujui($request->user()), 403, 'Siswa pindahan disetujui kepala sekolah.');
+        $p = MutasiMasukService::setujui($request->user(), SpmbPendaftar::with(['gelombang', 'surat'])->findOrFail($id), $request->input('pin'));
+        $s = $p->surat;
+        return response()->json(['message' => "{$p->nama_siswa} diterima. Surat Persetujuan Mutasi Siswa terbit dengan nomor {$s?->nomor}."
+            . ($s?->ditandatangani_at ? ' Ditandatangani secara elektronik.' : ' Cetak lalu tandatangani basah.')]);
+    }
+
+    // POST /administrasi/spmb/pendaftar/{id}/tolak-pindahan {alasan} — kepala sekolah/admin
+    public function tolakPindahan(Request $request, int $id)
+    {
+        abort_unless(MutasiService::bolehSetujui($request->user()), 403, 'Siswa pindahan ditolak kepala sekolah.');
+        $v = $request->validate(['alasan' => 'required|string|min:5|max:1000'], ['alasan.required' => 'Tulis alasan penolakan (terlihat oleh pendaftar).']);
+        $p = SpmbPendaftar::with(['gelombang', 'surat'])->findOrFail($id);
+        MutasiMasukService::tolakPindahan($p, $v['alasan']);
+        return response()->json(['message' => "Pendaftaran pindahan {$p->nama_siswa} ditolak."]);
+    }
+
+    // GET /administrasi/spmb/pendaftar/{id}/surat — data Surat Persetujuan Mutasi Siswa untuk dicetak
+    public function surat(int $id)
+    {
+        $s = SpmbPendaftar::findOrFail($id)->surat;
+        abort_unless($s, 404, 'Surat persetujuan belum dibuat.');
+        return response()->json(['data' => $s]);
     }
 
     // POST /administrasi/spmb/pendaftar/{id}/kode-baru — pendaftar lupa kode akses (datang ke sekolah)
@@ -269,10 +334,16 @@ class SpmbController extends Controller
     // DELETE /administrasi/spmb/pendaftar/{id} — mis. pendaftaran ganda/iseng
     public function hapus(int $id)
     {
-        $p = SpmbPendaftar::with('berkas')->findOrFail($id);
+        $p = SpmbPendaftar::with(['berkas', 'surat'])->findOrFail($id);
         $this->belumSelesai($p);
+        if ($p->surat?->status === 'TERBIT') {
+            throw ValidationException::withMessages(['status' => 'Surat persetujuan mutasi pendaftar ini sudah terbit. Tolak pendaftarannya (suratnya ikut dibatalkan) bila tidak jadi pindah.']);
+        }
         $path = $p->berkas->pluck('path')->all();
-        $p->delete();
+        DB::transaction(function () use ($p) {
+            MutasiMasukService::lepasDraf($p);
+            $p->delete();
+        });
         Storage::disk('local')->delete($path);
         return response()->json(['message' => "Pendaftaran {$p->nomor_daftar} dihapus."]);
     }
@@ -291,6 +362,7 @@ class SpmbController extends Controller
     {
         $v = $request->validate([
             'nama' => 'required|string|max:100',
+            'jalur' => ['sometimes', Rule::in(array_keys(Spmb::JALUR))],
             'tahun_ajaran' => ['required', 'regex:/^\d{4}\/\d{4}$/'],
             'tgl_buka' => 'required|date',
             'tgl_tutup' => 'required|date|after_or_equal:tgl_buka',

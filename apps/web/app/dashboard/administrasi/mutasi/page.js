@@ -11,7 +11,10 @@ import { gagal, gantiTabUrl, kirimForm, lihatBerkas, mintaAlasan, rp, tgl, toast
 
 const SARING = [["BERJALAN", "Berjalan"], ["DIAJUKAN", "Perlu diperiksa"], ["DIVERIFIKASI", "Menunggu persetujuan"], ["DISETUJUI", "Menunggu Dapodik"], ["SELESAI", "Selesai"], ["", "Semua"]];
 
-/** Mutasi Siswa (roadmap baris 41) Tahap A: mutasi keluar dari pengajuan orang tua sampai Dapodik. */
+/**
+ * Mutasi Siswa (roadmap baris 41): Tahap A mutasi keluar dari pengajuan orang tua sampai Dapodik; Tahap B mutasi masuk
+ * (siswa pindahan) diproses di SPMB jalur Pindahan dan ringkasannya tampil di tab Mutasi masuk.
+ */
 export default function MutasiPage() {
   const akses = useAkses();
   const [pil, setPil] = useState(null);
@@ -20,7 +23,8 @@ export default function MutasiPage() {
   const muatPilihan = useCallback(() => minta("GET", "/administrasi/mutasi/pilihan").then((r) => setPil(r.data)).catch((e) => setGalat(e.message)), []);
   useEffect(() => {
     muatPilihan();
-    if (new URLSearchParams(window.location.search).get("tab") === "pengaturan") setTab("pengaturan");
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (["pengaturan", "masuk"].includes(t)) setTab(t);
   }, [muatPilihan]);
 
   if (galat) return <div className="container-fluid py-3"><div className="alert alert-warning">{galat}</div></div>;
@@ -31,17 +35,49 @@ export default function MutasiPage() {
       <div className="small text-muted"><Link href="/dashboard/administrasi">Administrasi Sekolah</Link></div>
       <h3 className="fw-bold mb-1"><i className="bi bi-arrow-left-right text-primary me-2"></i>Mutasi Siswa</h3>
       <p className="text-muted small mb-3">
-        Alur pindah sekolah (mutasi keluar): orang tua mengajukan dari portal atau lewat tata usaha → berkas diperiksa → kepala sekolah menyetujui dan Surat Persetujuan Mutasi terbit
-        → siswa dikeluarkan di Dapodik dan Surat Keterangan Mutasi diunggah → selesai.
+        Mutasi keluar: orang tua mengajukan dari portal atau lewat tata usaha → berkas diperiksa → kepala sekolah menyetujui dan Surat Persetujuan Mutasi terbit
+        → siswa dikeluarkan di Dapodik dan Surat Keterangan Mutasi diunggah → selesai. Mutasi masuk: orang tua mendaftar di SPMB jalur Pindahan → berkas diverifikasi
+        → kepala sekolah menyetujui → data ditarik dari Dapodik → menjadi siswa.
       </p>
       <ul className="nav nav-pills gap-1 mb-3" role="tablist">
-        {[["pengajuan", "Pengajuan", "bi-inboxes"], ...(bolehAtur ? [["pengaturan", "Pengaturan", "bi-gear"]] : [])].map(([id, n, ikon]) => (
+        {[["pengajuan", "Mutasi keluar", "bi-box-arrow-right"], ["masuk", "Mutasi masuk", "bi-box-arrow-in-left"], ...(bolehAtur ? [["pengaturan", "Pengaturan", "bi-gear"]] : [])].map(([id, n, ikon]) => (
           <li key={id} className="nav-item"><button type="button" role="tab" aria-selected={tab === id} className={`nav-link ${tab === id ? "active" : ""}`} onClick={() => { setTab(id); gantiTabUrl(id); }}>
             <i className={`bi ${ikon} me-1`}></i>{n}</button></li>
         ))}
       </ul>
       {tab === "pengajuan" && <Pengajuan pil={pil} segarkanPilihan={muatPilihan} />}
+      {tab === "masuk" && <MutasiMasuk />}
       {tab === "pengaturan" && bolehAtur && <Pengaturan pil={pil} onSimpan={muatPilihan} />}
+    </div>
+  );
+}
+
+/** Mutasi masuk: siswa pindahan dari SPMB jalur Pindahan (diproses di menu SPMB). */
+function MutasiMasuk() {
+  const [d, setD] = useState(null);
+  useEffect(() => { minta("GET", "/administrasi/mutasi/masuk").then((r) => setD(r.data)).catch((e) => { gagal(e); setD({ daftar: [] }); }); }, []);
+  if (!d) return <div className="text-muted small">Memuat…</div>;
+  return (
+    <div data-mutasi-masuk>
+      <div className="alert alert-light border small">
+        Siswa pindahan mendaftar lewat <a href="/spmb" target="_blank" rel="noopener">halaman SPMB</a> pada gelombang jalur <b>Pindahan</b>. Verifikasi berkas, persetujuan
+        kepala sekolah (Surat Persetujuan Mutasi Siswa), dan Tarik Data PD Mutasi Dapodik dikerjakan di menu {d.boleh_spmb ? <Link href="/dashboard/administrasi/spmb?jalur=PINDAHAN">SPMB</Link> : "SPMB"}.
+        {!d.ada_gelombang && <> Belum ada gelombang pindahan yang dibuka{d.boleh_spmb ? ": buat di SPMB → Gelombang baru → Jalur Pindahan." : "."}</>}
+      </div>
+      {!d.daftar.length ? <div className="text-center text-muted py-4 border rounded">Belum ada siswa pindahan.</div> : (
+        <div className="table-responsive"><table className="table table-sm align-middle">
+          <thead><tr><th>Nama</th><th>Sekolah asal</th><th>Didaftarkan</th><th>Surat persetujuan</th><th>Status</th></tr></thead>
+          <tbody>{d.daftar.map((p) => (
+            <tr key={p.id} data-baris-masuk={p.nama_siswa}>
+              <td><div className="fw-semibold">{p.nama_siswa}</div><div className="small text-muted">{p.nomor_daftar}{p.nisn ? ` · NISN ${p.nisn}` : ""}</div></td>
+              <td className="small">{p.sekolah_asal}<div className="text-muted">{[p.kelas_asal, p.kabupaten_asal].filter(Boolean).join(" · ")}</div></td>
+              <td className="small">{tgl(p.dibuat)}</td>
+              <td className="small">{p.nomor_surat || "-"}</td>
+              <td><span className={`badge text-bg-${{ SELESAI: "success", DITERIMA: "primary", TIDAK_DITERIMA: "danger", PERLU_PERBAIKAN: "warning" }[p.status] || "secondary"} fw-normal`}>{p.nama_status}</span></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
     </div>
   );
 }
@@ -307,7 +343,7 @@ function Pengaturan({ pil, onSimpan }) {
         <input id="aturKode" className="form-control form-control-sm mb-1" style={{ maxWidth: 180 }} maxLength={20} value={f.kode_klasifikasi || ""} onChange={(e) => setF({ ...f, kode_klasifikasi: e.target.value })} />
         <div className="small text-muted mb-3">Masuk ke nomor surat sesuai format penomoran di Surat &amp; Arsip. Sesuaikan dengan kode klasifikasi arsip yang dipakai dinas.</div>
         {cek("rekomendasi_keluar_antar_kab", "Mutasi keluar ke kabupaten/kota lain wajib melampirkan surat rekomendasi Dinas Pendidikan")}
-        {cek("rekomendasi_masuk_antar_kab", "Mutasi masuk dari kabupaten/kota lain wajib melampirkan surat rekomendasi Dinas Pendidikan (Tahap B)")}
+        {cek("rekomendasi_masuk_antar_kab", "Mutasi masuk dari kabupaten/kota lain wajib melampirkan surat rekomendasi Dinas Pendidikan (SPMB jalur Pindahan)")}
         <div className="small text-muted mb-3">Berkas wajib selalu: surat permohonan orang tua, ditambah surat kesediaan menerima dari sekolah tujuan <i>atau</i> surat pernyataan orang tua bermaterai Rp10.000.</div>
         <button type="submit" className="btn btn-sm btn-primary" disabled={sibuk}>Simpan pengaturan</button>
       </form>

@@ -1376,6 +1376,26 @@ export const BAGIAN = [
       "Setelah siswa pindah, portal orang tuanya masih dapat dibuka 30 hari (baca dan unduh saja), lalu tertutup.",
     ],
   },
+  {
+    id: "mutasi-masuk", kelompok: "administrasi", submodul: "SPMB", judul: "Mutasi masuk: menerima siswa pindahan", icon: "bi-box-arrow-in-left",
+    href: "/dashboard/administrasi/spmb?jalur=PINDAHAN",
+    langkah: [
+      "Buka SPMB, tekan Gelombang baru, lalu pilih Jalur Pindahan (mutasi masuk). Buat satu gelombang untuk satu tahun ajaran, misalnya dibuka sepanjang tahun ajaran.",
+      "Orang tua mendaftar di halaman SPMB dengan memilih jalur Pindahan: data siswa (NISN wajib), sekolah asal, kelas, alasan pindah, dan nomor surat keterangan pindah bila sudah ada. Mereka lalu mengunggah surat permohonan pindah, surat keterangan pindah dari sekolah asal, dan rekomendasi Dinas Pendidikan bila pindah dari kabupaten/kota lain.",
+      "Buka pendaftar, periksa setiap berkas (Sah/Ditolak), lalu tekan Tandai terverifikasi. Bila nomor dan tanggal surat pindah belum diisi, lengkapi dulu lewat menu ⋮ → Rapikan data.",
+      "Setelah terverifikasi, draf Surat Persetujuan Mutasi Siswa disusun otomatis dan diajukan ke kepala sekolah; pratinjaunya bisa dicetak.",
+      "Kepala sekolah membuka pendaftar itu, lalu tekan Setujui & terbitkan surat dan masukkan PIN. Surat terbit bernomor dengan tanda tangan elektronik dan kode QR verifikasi; pendaftar langsung melihat hasilnya di Cek Status.",
+      "Cetak surat persetujuan dan serahkan kepada orang tua (atau kirim lewat WhatsApp) untuk dibawa ke sekolah asal, yang lalu mengeluarkan siswa di Dapodik.",
+      "Setelah sekolah asal mengeluarkannya, buka Dapodik → Peserta Didik → Tarik Data PD Mutasi, masukkan NISN dan tanggal lahir, lalu masukkan siswa ke rombel dan sinkronkan.",
+      "Kembali ke SPMB, tekan Tarik data Dapodik & jadikan siswa, pilih kelas dan tanggal mulai bersekolah, centang konfirmasi Dapodik, lalu simpan. Siswa dan data orang tuanya dibuat otomatis.",
+    ],
+    tips: [
+      "Jalur pindahan tidak memakai pengumuman dan daftar ulang; penerimaan cukup lewat persetujuan kepala sekolah.",
+      "Kepala sekolah dapat menolak dengan alasan yang terlihat oleh pendaftar. Surat yang sudah terbit ikut dibatalkan, tetapi nomornya tetap tercatat.",
+      "Kewajiban rekomendasi Dinas Pendidikan untuk pindahan dari kabupaten/kota lain diatur di Mutasi Siswa → Pengaturan.",
+      "Daftar siswa pindahan juga tampil di Mutasi Siswa → tab Mutasi masuk.",
+    ],
+  },
 
   {
     id: "keu-mulai", kelompok: "administrasi", submodul: "KEUANGAN", judul: "Keuangan: jenis biaya, beasiswa, dan tagihan", icon: "bi-cash-coin",

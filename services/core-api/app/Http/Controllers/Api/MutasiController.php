@@ -62,6 +62,21 @@ class MutasiController extends Controller
         return response()->json(['data' => $d->map(fn($m) => Mutasi::bentuk($m, $r->user()))->values()]);
     }
 
+    /** Tahap B: siswa pindahan (mutasi masuk) dari SPMB jalur Pindahan; diproses di menu SPMB. */
+    public function masuk(Request $r)
+    {
+        $d = \App\Models\SpmbPendaftar::with(['gelombang', 'surat:id,nomor,status'])->whereHas('gelombang', fn($g) => $g->where('jalur', 'PINDAHAN'))
+            ->orderByDesc('id')->limit(300)->get();
+        return response()->json(['data' => [
+            'boleh_spmb' => $r->user()->bolehAdministrasi('SPMB'),
+            'ada_gelombang' => \App\Models\SpmbGelombang::where('jalur', 'PINDAHAN')->exists(),
+            'daftar' => $d->map(fn($p) => ['id' => $p->id, 'nomor_daftar' => $p->nomor_daftar, 'nama_siswa' => $p->nama_siswa, 'nisn' => $p->nisn,
+                'sekolah_asal' => $p->sekolah_asal, 'kelas_asal' => $p->kelas_asal, 'kabupaten_asal' => $p->kabupaten_asal, 'status' => $p->status,
+                'nama_status' => \App\Support\Spmb::namaStatus($p), 'nomor_surat' => $p->surat?->status === 'TERBIT' ? $p->surat->nomor : null,
+                'dibuat' => $p->created_at?->toDateString()])->values(),
+        ]]);
+    }
+
     public function show(Request $r, int $id)
     {
         return response()->json(['data' => Mutasi::bentuk(MutasiSiswa::findOrFail($id), $r->user(), true)]);

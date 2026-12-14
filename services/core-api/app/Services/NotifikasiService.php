@@ -84,6 +84,7 @@ class NotifikasiService
             if (!$u->isPeninjau()) $item = $item->merge($this->karakter());
             if (!$u->isPeninjau()) $item = $item->merge($this->uks());
             if (!$u->isPeninjau() && $u->bolehAdministrasi('MUTASI')) $item = $item->merge($this->mutasi());
+            if (!$u->isPeninjau() && $u->bolehAdministrasi('SPMB')) $item = $item->merge($this->mutasiMasuk());
             $item = $item->merge($this->kaldik());
             $item = $item->merge($this->pengumuman());
         }
@@ -712,6 +713,17 @@ class NotifikasiService
             'tingkat' => $x['tingkat'], 'kategori' => 'UKS', 'ikon' => $ikon[$x['jenis']],
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
             'waktu' => $this->hariIni . 'T00:00:26',
+        ]))->values()->all();
+    }
+
+    /** Mutasi masuk (SPMB jalur Pindahan): persetujuan kepala sekolah dan Tarik Data Dapodik. */
+    private function mutasiMasuk(): array
+    {
+        $ikon = ['mutasi-masuk-setujui' => 'bi-pen', 'mutasi-masuk-dapodik' => 'bi-database-down'];
+        return collect(\App\Services\MutasiMasukService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+            'tingkat' => $x['tingkat'], 'kategori' => 'Mutasi Siswa', 'ikon' => $ikon[$x['jenis']],
+            'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
+            'waktu' => $this->hariIni . 'T00:00:28',
         ]))->values()->all();
     }
 
