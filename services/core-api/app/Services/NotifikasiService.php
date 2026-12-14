@@ -706,8 +706,8 @@ class NotifikasiService
 
     private function uks(): array
     {
-        $ikon = ['uks-profil' => 'bi-clipboard2-heart', 'uks-lengkapi' => 'bi-heart-pulse', 'uks-sering' => 'bi-heart-pulse'];
-        return collect(\App\Services\UksService::perhatian($this->user))->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
+        $ikon = ['uks-profil' => 'bi-clipboard2-heart', 'uks-lengkapi' => 'bi-heart-pulse', 'uks-sering' => 'bi-heart-pulse', 'uks-periksa' => 'bi-rulers', 'uks-stok' => 'bi-capsule', 'uks-kedaluwarsa' => 'bi-capsule'];
+        return collect([...\App\Services\UksService::perhatian($this->user), ...\App\Services\UksPemeriksaanService::perhatian($this->user), ...\App\Services\UksObatService::perhatian($this->user)])->map(fn($x) => $this->buat($x['jenis'], $x['kunci'], [
             'tingkat' => $x['tingkat'], 'kategori' => 'UKS', 'ikon' => $ikon[$x['jenis']],
             'judul' => $x['judul'], 'pesan' => $x['pesan'], 'jumlah' => $x['jumlah'], 'tautan' => $x['tautan'],
             'waktu' => $this->hariIni . 'T00:00:26',

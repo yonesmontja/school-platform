@@ -814,11 +814,14 @@ export const BAGIAN = [
       "Setelah disimpan, siswa yang dipulangkan atau dirujuk dikabarkan ke orang tua lewat WhatsApp: terkirim otomatis bila WA API sekolah aktif, atau tekan Buka WhatsApp lalu Sudah dikabari.",
       "Tab Profil kesehatan (petugas dan wali kelas) menampilkan golongan darah, alergi, kondisi, izin obat, dan status pemeriksaan per kelas. Petugas menekan Diperiksa atau Ubah; tekan nama siswa untuk melihat riwayat kunjungan dan kontak orang tua.",
       "Tab Rekap menunjukkan jumlah kunjungan per keluhan, hasil, kelas, dan tanggal dalam satu bulan; unduh sebagai PDF bertanda tangan atau Excel.",
+      "Tab Pemeriksaan (sekali per semester): pilih kelas dan semester, isi tinggi dan berat badan serta hasil skrining mata, telinga, gigi, dan kuku & rambut (Baik/Perlu), lalu Simpan lembar. Status gizi IMT menurut umur (WHO 2007, kategori Permenkes 2/2020) dihitung otomatis dari tanggal lahir dan jenis kelamin siswa.",
+      "Isi Tindak lanjut untuk siswa yang status gizinya kurang/buruk/obesitas atau skriningnya perlu perhatian (mis. disarankan periksa mata ke puskesmas); tindak lanjut tampil di portal orang tua, catatan tidak. Rekap skrining per kelas bisa diunduh PDF bertanda tangan atau Excel.",
+      "Tab Obat P3K (petugas UKS): tambahkan isi kotak P3K dengan satuan, batas menipis, dan kedaluwarsa. Catat Masuk, Buang (kedaluwarsa/rusak), atau Opname (hitung fisik). Saat mencatat kunjungan, pilih obat dari stok agar stok berkurang otomatis.",
     ],
     tips: [
       "Guru yang mencatat kunjungan hanya melihat label alergi, kondisi, dan izin obat; rincian profil dan kontak darurat hanya untuk petugas UKS dan wali kelas.",
       "Kabar WhatsApp mengikuti jam tenang 21.00–06.00 WIT. Kunjungan ringan (kembali ke kelas, istirahat) cukup tampil di portal tanpa pesan WA.",
-      "Perlu Tindakan mengingatkan profil yang menunggu diperiksa, kunjungan yang dicatat guru dan perlu dilengkapi, serta siswa yang 3 kali atau lebih ke UKS dalam 14 hari.",
+      "Perlu Tindakan mengingatkan profil yang menunggu diperiksa, kunjungan yang dicatat guru dan perlu dilengkapi, siswa yang 3 kali atau lebih ke UKS dalam 14 hari, hasil pemeriksaan yang belum ditindaklanjuti, serta obat yang menipis atau mendekati kedaluwarsa (30 hari).",
       "Pencatat bisa mengubah atau menghapus kunjungannya pada hari yang sama; setelah itu hanya petugas UKS. Data UKS tidak masuk nilai rapor.",
     ],
   },
@@ -847,6 +850,7 @@ export const BAGIAN = [
       "Isi golongan darah, alergi (makanan, obat, lainnya), kondisi yang perlu diperhatikan sekolah, obat rutin, dan kontak darurat dengan nomor WhatsApp.",
       "Centang izin obat umum bila Bapak/Ibu mengizinkan petugas UKS memberi obat ringan (mis. parasetamol, obat luka). Tanpa izin ini sekolah menghubungi Bapak/Ibu dulu.",
       "Tekan Simpan. Profil berstatus Menunggu diperiksa sampai petugas UKS memeriksanya.",
+      "Hasil pemeriksaan kesehatan berkala tiap semester (tinggi, berat, status gizi, mata, telinga, gigi, kuku & rambut) beserta saran sekolah tampil di kartu Pemeriksaan kesehatan berkala.",
       "Di bagian bawah tampil kunjungan ananda ke UKS: keluhan, penanganan, obat, dan hasilnya.",
     ],
     tips: [

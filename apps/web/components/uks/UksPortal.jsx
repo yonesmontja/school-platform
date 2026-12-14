@@ -83,6 +83,21 @@ export default function UksPortal({ idSiswa }) {
         )}
       </div></div>
 
+      {data.pemeriksaan?.length > 0 && (
+        <div className="card shadow-sm border-0 mb-3" data-pemeriksaan-portal><div className="card-body">
+          <h5 className="h6 fw-bold"><i className="bi bi-rulers text-primary me-1"></i>Pemeriksaan kesehatan berkala</h5>
+          <div className="table-responsive"><table className="table table-sm mb-1">
+            <thead><tr><th>Semester</th><th>Tanggal</th><th className="text-end">Tinggi</th><th className="text-end">Berat</th><th>Status gizi</th><th>Mata</th><th>Telinga</th><th>Gigi</th><th>Kuku & rambut</th></tr></thead>
+            <tbody>{data.pemeriksaan.map((p) => (
+              <tr key={p.id}><td className="small">{p.periode}</td><td className="small">{tgl(p.tanggal)}</td><td className="text-end">{p.tinggi_cm ? `${p.tinggi_cm} cm` : "-"}</td><td className="text-end">{p.berat_kg ? `${p.berat_kg} kg` : "-"}</td>
+                <td>{p.status_gizi ? <span className={`badge text-bg-${p.status_gizi === "BAIK" ? "success" : ["KURANG", "LEBIH"].includes(p.status_gizi) ? "warning" : "danger"}`}>{data.status_gizi[p.status_gizi]}</span> : "-"}</td>
+                {["mata", "telinga", "gigi", "kebersihan"].map((k) => <td key={k} className="small">{p[k] === "PERLU" ? <span className="text-warning-emphasis">Perlu perhatian</span> : p[k] === "BAIK" ? "Baik" : "-"}</td>)}</tr>
+            ))}</tbody></table></div>
+          {data.pemeriksaan.filter((p) => p.tindak_lanjut).slice(0, 2).map((p) => <div key={p.id} className="small p-2 rounded bg-body-tertiary mb-1"><i className="bi bi-chat-quote me-1"></i><b>Saran sekolah ({p.periode}):</b> {p.tindak_lanjut}</div>)}
+          <div className="small text-muted">Status gizi menurut IMT/U (WHO 2007, kategori Kemenkes) untuk mendampingi tumbuh kembang ananda, bukan penilaian.</div>
+        </div></div>
+      )}
+
       <h5 className="h6 fw-bold"><i className="bi bi-heart-pulse text-danger me-1"></i>Kunjungan UKS sejak {tgl(data.mulai)}</h5>
       {!data.kunjungan.length ? (
         <div className="card shadow-sm border-0"><div className="card-body text-center text-muted py-4">Ananda belum pernah ke UKS pada periode ini.</div></div>

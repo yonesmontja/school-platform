@@ -39,6 +39,8 @@ class UksController extends Controller
             'keluhan' => $opsi(UksKunjungan::KELUHAN), 'hasil' => $opsi(UksKunjungan::HASIL), 'golongan' => $opsi(UksProfil::GOLONGAN),
             'kelas' => $kelas, 'kelas_profil' => $semua ? $kelas : $kelas->whereIn('id_kelas', $u->kelasBinaan())->values(),
             'hari_ini' => Uks::hariIni(), 'jam' => now(config('app.zona_sekolah'))->format('H:i'),
+            'obat' => Uks::bolehCatat($u) ? \App\Models\UksObat::where('aktif', true)->orderBy('nama')->get(['id', 'nama', 'satuan', 'stok']) : [],
+            'id_periode' => RiwayatRombel::periodeAktif(), 'periode' => \App\Models\MasterPeriode::orderByDesc('id_periode')->limit(8)->get(['id_periode', 'tahun_ajaran', 'semester']),
             'boleh' => ['semua' => $semua, 'petugas' => Uks::petugas($u), 'catat' => Uks::bolehCatat($u), 'profil' => $semua || $u->kelasBinaan() !== []],
             'aturan' => ['sering' => Uks::SERING, 'sering_hari' => Uks::SERING_HARI],
         ]]);
@@ -84,6 +86,7 @@ class UksController extends Controller
             'keluhan_kategori' => ['required', Rule::in(array_keys(UksKunjungan::KELUHAN))], 'keluhan' => 'required|string|min:3|max:300',
             'suhu' => 'nullable|numeric|min:34|max:43', 'pemeriksaan' => 'nullable|string|max:3000', 'tindakan' => 'nullable|string|max:3000',
             'obat' => 'nullable|string|max:200', 'obat_konfirmasi_ortu' => 'nullable|boolean',
+            'id_obat' => 'nullable|integer|exists:uks_obat,id', 'jumlah_obat' => 'nullable|integer|min:1|max:50',
             'hasil' => ['required', Rule::in(array_keys(UksKunjungan::HASIL))], 'rujukan' => 'nullable|string|max:150', 'dijemput' => 'nullable|string|max:150',
             'tandai_sakit' => 'nullable|boolean', 'kabari' => 'nullable|boolean', 'kirim_otomatis' => 'nullable|boolean',
         ];
@@ -118,8 +121,12 @@ class UksController extends Controller
     {
         $k = $this->kunjungan($r, $id);
         abort_unless(Uks::bolehUbah($r->user(), $k), 403, 'Kunjungan dihapus petugas UKS, atau pencatatnya pada hari yang sama.');
-        $k->delete();
-        return response()->json(['message' => 'Kunjungan UKS dihapus. Presensi yang sudah dicatat tidak ikut berubah.']);
+        $dariStok = (bool) $k->id_obat;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($r, $k) {
+            \App\Services\UksObatService::kembalikanKunjungan($r->user(), $k);
+            $k->delete();
+        });
+        return response()->json(['message' => 'Kunjungan UKS dihapus. Presensi yang sudah dicatat tidak ikut berubah.' . ($dariStok ? ' Obat dikembalikan ke stok.' : '')]);
     }
 
     /** Kabari ulang orang tua (siapkan pesan/tautan; kirim otomatis bila WA API aktif dan di luar jam tenang). */

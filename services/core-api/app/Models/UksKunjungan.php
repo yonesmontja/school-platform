@@ -19,7 +19,7 @@ class UksKunjungan extends Model
     public const HASIL_KABARI = ['PULANG', 'RUJUK'];
 
     protected $fillable = [
-        'id_siswa', 'id_kelas', 'id_periode', 'tanggal', 'jam', 'keluhan_kategori', 'keluhan', 'suhu', 'pemeriksaan', 'tindakan', 'obat',
+        'id_siswa', 'id_kelas', 'id_periode', 'tanggal', 'jam', 'keluhan_kategori', 'keluhan', 'suhu', 'pemeriksaan', 'tindakan', 'obat', 'id_obat', 'jumlah_obat',
         'obat_konfirmasi_ortu', 'hasil', 'rujukan', 'dijemput', 'presensi_sakit', 'wa_status', 'wa_pada', 'dicatat_oleh', 'nama_pencatat',
         'dilengkapi_oleh', 'dilengkapi_pada',
     ];

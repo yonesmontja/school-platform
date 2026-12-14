@@ -6,9 +6,11 @@ use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\TransPresensi;
 use App\Models\UksKunjungan;
+use App\Models\UksObat;
 use App\Models\UksProfil;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -97,7 +99,7 @@ class UksService
         return [
             'id' => $k->id, 'id_siswa' => $k->id_siswa, 'nama_siswa' => $k->siswa?->nama_siswa, 'id_kelas' => $k->id_kelas, 'nama_kelas' => $k->kelas?->nama_kelas,
             'tanggal' => $k->tanggal?->toDateString(), 'jam' => $k->jam, 'keluhan_kategori' => $k->keluhan_kategori, 'keluhan' => $k->keluhan,
-            'suhu' => $k->suhu, 'pemeriksaan' => $k->pemeriksaan, 'tindakan' => $k->tindakan, 'obat' => $k->obat, 'obat_konfirmasi_ortu' => $k->obat_konfirmasi_ortu,
+            'suhu' => $k->suhu, 'pemeriksaan' => $k->pemeriksaan, 'tindakan' => $k->tindakan, 'obat' => $k->obat, 'id_obat' => $k->id_obat, 'jumlah_obat' => $k->jumlah_obat, 'obat_konfirmasi_ortu' => $k->obat_konfirmasi_ortu,
             'hasil' => $k->hasil, 'rujukan' => $k->rujukan, 'dijemput' => $k->dijemput, 'presensi_sakit' => $k->presensi_sakit,
             'wa_status' => $k->wa_status, 'wa_pada' => $k->wa_pada?->toIso8601String(), 'nama_pencatat' => $k->nama_pencatat,
             'lengkap' => (bool) $k->dilengkapi_pada,
@@ -113,6 +115,13 @@ class UksService
         if ($v['tanggal'] === $hari && $v['jam'] > now(config('app.zona_sekolah'))->format('H:i')) self::tolak('jam', 'Jam kunjungan tidak boleh di masa depan.');
         $p = UksProfil::where('id_siswa', $s->id_siswa)->first();
         $obat = trim((string) ($v['obat'] ?? '')) ?: null;
+        $idObat = $v['id_obat'] ?? null;
+        $jmlObat = $idObat ? max(1, (int) ($v['jumlah_obat'] ?? 1)) : null;
+        if ($idObat) {
+            $stok = UksObat::find($idObat);
+            if (!$stok || (!$stok->aktif && $k?->id_obat !== (int) $idObat)) self::tolak('id_obat', 'Obat tidak ditemukan atau nonaktif.');
+            if (!$obat) $obat = "{$stok->nama} {$jmlObat} {$stok->satuan}";
+        }
         if ($obat && !$p?->izin_obat && empty($v['obat_konfirmasi_ortu'])) {
             self::tolak('obat_konfirmasi_ortu', 'Orang tua belum memberi izin obat umum. Hubungi orang tua dulu, lalu centang "Sudah dikonfirmasi orang tua".');
         }
@@ -121,20 +130,28 @@ class UksService
         $data = [
             'tanggal' => $v['tanggal'], 'jam' => $v['jam'], 'keluhan_kategori' => $v['keluhan_kategori'], 'keluhan' => trim($v['keluhan']),
             'suhu' => $v['suhu'] ?? null, 'pemeriksaan' => $v['pemeriksaan'] ?? null, 'tindakan' => $v['tindakan'] ?? null, 'obat' => $obat,
+            'id_obat' => $idObat, 'jumlah_obat' => $jmlObat,
             'obat_konfirmasi_ortu' => $obat && !$p?->izin_obat ? (bool) ($v['obat_konfirmasi_ortu'] ?? false) : false,
             'hasil' => $v['hasil'], 'rujukan' => $v['hasil'] === 'RUJUK' ? trim((string) $v['rujukan']) : null,
             'dijemput' => in_array($v['hasil'], UksKunjungan::HASIL_KABARI, true) ? (trim((string) ($v['dijemput'] ?? '')) ?: null) : null,
         ] + (self::petugas($u) ? ['dilengkapi_oleh' => $u->id, 'dilengkapi_pada' => now()] : []);
 
-        if ($k) {
-            $k->update($data);
-        } else {
-            $idPeriode = RiwayatRombel::periodeAktif();
-            $k = UksKunjungan::create($data + [
-                'id_siswa' => $s->id_siswa, 'id_kelas' => RiwayatRombel::kelasSiswa($s->id_siswa, $idPeriode) ?? $s->id_kelas, 'id_periode' => $idPeriode,
-                'dicatat_oleh' => $u->id, 'nama_pencatat' => $u->name,
-            ]);
-        }
+        // Simpan kunjungan dan sesuaikan stok obat dalam satu transaksi (stok tidak boleh negatif)
+        $lamaObat = $k?->id_obat;
+        $lamaJumlah = $k?->jumlah_obat;
+        $k = DB::transaction(function () use ($u, $s, $data, $k, $lamaObat, $lamaJumlah) {
+            if ($k) {
+                $k->update($data);
+            } else {
+                $idPeriode = RiwayatRombel::periodeAktif();
+                $k = UksKunjungan::create($data + [
+                    'id_siswa' => $s->id_siswa, 'id_kelas' => RiwayatRombel::kelasSiswa($s->id_siswa, $idPeriode) ?? $s->id_kelas, 'id_periode' => $idPeriode,
+                    'dicatat_oleh' => $u->id, 'nama_pencatat' => $u->name,
+                ]);
+            }
+            UksObatService::sesuaikanKunjungan($u, $k->fresh(['siswa']), $lamaObat, $lamaJumlah);
+            return $k;
+        });
 
         $presensi = null;
         if (!empty($v['tandai_sakit']) && in_array($k->hasil, UksKunjungan::HASIL_KABARI, true) && !$k->presensi_sakit) {
@@ -246,9 +263,10 @@ class UksService
         $mulai = $mulai ? Carbon::parse($mulai)->toDateString() : Carbon::parse(self::hariIni())->subDays(180)->toDateString();
         $kunjungan = UksKunjungan::with(['siswa:id_siswa,nama_siswa', 'kelas:id_kelas,nama_kelas'])->where('id_siswa', $s->id_siswa)
             ->where('tanggal', '>=', $mulai)->orderByDesc('tanggal')->orderByDesc('jam')->get()
-            ->map(fn($k) => collect(self::bentuk($k))->except(['wa_status', 'wa_pada', 'lengkap', 'obat_konfirmasi_ortu'])->all())->values();
+            ->map(fn($k) => collect(self::bentuk($k))->except(['wa_status', 'wa_pada', 'lengkap', 'obat_konfirmasi_ortu', 'id_obat', 'jumlah_obat'])->all())->values();
         return ['data' => [
             'profil' => self::profil($p, false), 'kunjungan' => $kunjungan, 'mulai' => $mulai,
+            'pemeriksaan' => UksPemeriksaanService::untukSiswa($s), 'status_gizi' => \App\Support\WhoImtU::STATUS,
             'boleh_ubah' => $u->isPortal(), 'golongan' => collect(UksProfil::GOLONGAN)->map(fn($n, $k) => ['kode' => $k, 'nama' => $n])->values(),
             'keluhan' => UksKunjungan::KELUHAN, 'hasil' => UksKunjungan::HASIL,
         ]];

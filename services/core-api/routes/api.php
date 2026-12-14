@@ -402,6 +402,17 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::delete('/profil/{idSiswa}', 'hapusProfil');
         Route::get('/rincian/{idSiswa}', 'rincianSiswa');
         Route::get('/rekap', 'rekap');
+        // Tahap B: pemeriksaan berkala, rekap skrining, stok obat P3K
+        Route::get('/pemeriksaan', [\App\Http\Controllers\Api\UksLanjutController::class, 'lembar']);
+        Route::post('/pemeriksaan', [\App\Http\Controllers\Api\UksLanjutController::class, 'simpanLembar']);
+        Route::delete('/pemeriksaan/{id}', [\App\Http\Controllers\Api\UksLanjutController::class, 'hapusPemeriksaan'])->whereNumber('id');
+        Route::get('/skrining', [\App\Http\Controllers\Api\UksLanjutController::class, 'skrining']);
+        Route::get('/obat', [\App\Http\Controllers\Api\UksLanjutController::class, 'obat']);
+        Route::post('/obat', [\App\Http\Controllers\Api\UksLanjutController::class, 'simpanObat']);
+        Route::put('/obat/{id}', [\App\Http\Controllers\Api\UksLanjutController::class, 'ubahObat'])->whereNumber('id');
+        Route::delete('/obat/{id}', [\App\Http\Controllers\Api\UksLanjutController::class, 'hapusObat'])->whereNumber('id');
+        Route::post('/obat/{id}/mutasi', [\App\Http\Controllers\Api\UksLanjutController::class, 'mutasi'])->whereNumber('id');
+        Route::get('/obat/{id}/riwayat', [\App\Http\Controllers\Api\UksLanjutController::class, 'riwayat'])->whereNumber('id');
     });
     // Bimbingan & konseling (fitur C Tahap B): petugas BK (submodul BIMBINGAN), wali kelas, pengelola; dicek di BimbinganService
     Route::middleware('role:admin,kepsek,guru,operator')->prefix('bimbingan')->controller(\App\Http\Controllers\Api\BimbinganController::class)->group(function () {

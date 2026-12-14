@@ -4,6 +4,8 @@ import Link from "next/link";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { eksporRekapUksPdf, eksporRekapUksXlsx, namaBulan } from "@/components/uks/cetakUks";
+import PemeriksaanUks from "@/components/uks/PemeriksaanUks";
+import ObatUks from "@/components/uks/ObatUks";
 import { esc, gagal, gantiTabUrl, tgl, toast, useTerbaru, yakin } from "../administrasi/bantu";
 
 const WARNA_HASIL = { KEMBALI: "success", ISTIRAHAT: "info", PULANG: "warning", RUJUK: "danger" };
@@ -19,14 +21,14 @@ export default function UksPage() {
   useEffect(() => {
     minta("GET", "/uks/pilihan").then((r) => setPil(r.data)).catch((e) => setGalat(e.message));
     const q = new URLSearchParams(window.location.search).get("tab");
-    if (["profil", "rekap"].includes(q)) setTab(q);
+    if (["profil", "pemeriksaan", "obat", "rekap"].includes(q)) setTab(q);
   }, []);
   const label = useMemo(() => (pil ? { keluhan: peta(pil.keluhan), hasil: peta(pil.hasil), golongan: peta(pil.golongan) } : null), [pil]);
 
   if (galat) return <div className="container-fluid py-3"><div className="alert alert-warning">{galat}</div></div>;
   if (!pil) return <div className="container-fluid py-3 text-muted">Memuat…</div>;
   const bolehRekap = pil.boleh.semua || pil.kelas_profil.length > 0;
-  const tabs = [["kunjungan", "Kunjungan", "bi-heart-pulse"], ...(pil.boleh.profil ? [["profil", "Profil kesehatan", "bi-clipboard2-heart"]] : []), ...(bolehRekap ? [["rekap", "Rekap", "bi-bar-chart"]] : [])];
+  const tabs = [["kunjungan", "Kunjungan", "bi-heart-pulse"], ...(pil.boleh.profil ? [["profil", "Profil kesehatan", "bi-clipboard2-heart"], ["pemeriksaan", "Pemeriksaan", "bi-rulers"]] : []), ...(pil.boleh.semua ? [["obat", "Obat P3K", "bi-capsule"]] : []), ...(bolehRekap ? [["rekap", "Rekap", "bi-bar-chart"]] : [])];
   return (
     <div className="container-fluid py-3" style={{ maxWidth: 1300 }}>
       {pil.boleh.semua && <div className="small text-muted"><Link href="/dashboard/administrasi">Administrasi Sekolah</Link></div>}
@@ -40,6 +42,8 @@ export default function UksPage() {
       </ul>
       {tab === "kunjungan" && <Kunjungan pil={pil} label={label} />}
       {tab === "profil" && pil.boleh.profil && <Profil pil={pil} label={label} />}
+      {tab === "pemeriksaan" && pil.boleh.profil && <PemeriksaanUks pil={pil} />}
+      {tab === "obat" && pil.boleh.semua && <ObatUks pil={pil} />}
       {tab === "rekap" && bolehRekap && <Rekap pil={pil} label={label} />}
     </div>
   );
@@ -81,7 +85,8 @@ async function formKunjungan(pil, awal = null) {
       <div class="row g-2 mb-2"><div class="col-3"><label class="form-label small" for="uSuhu">Suhu (°C)</label><input id="uSuhu" type="number" step="0.1" min="34" max="43" class="form-control" value="${awal?.suhu ?? ""}"></div>
         <div class="col-9"><label class="form-label small" for="uPeriksa">Pemeriksaan</label><input id="uPeriksa" class="form-control" maxlength="3000" value="${esc(awal?.pemeriksaan || "")}"></div></div>
       <label class="form-label small" for="uTindakan">Tindakan/P3K</label><input id="uTindakan" class="form-control mb-2" maxlength="3000" value="${esc(awal?.tindakan || "")}" placeholder="mis. istirahat, kompres, plester">
-      <label class="form-label small" for="uObat">Obat yang diberikan (boleh kosong)</label><input id="uObat" class="form-control mb-1" maxlength="200" value="${esc(awal?.obat || "")}">
+      <label class="form-label small" for="uObat">Obat yang diberikan (boleh kosong)</label><input id="uObat" class="form-control mb-1" maxlength="200" value="${esc(awal?.obat || "")}" placeholder="${pil.obat?.length ? "Kosongkan bila memilih dari stok di bawah" : ""}">
+      ${pil.obat?.length ? `<div class="row g-2 mb-1"><div class="col-8"><select id="uObatStok" class="form-select form-select-sm" aria-label="Ambil dari stok UKS"><option value="">Tidak dari stok UKS</option>${pil.obat.map((o) => `<option value="${o.id}" ${o.id === awal?.id_obat ? "selected" : ""} ${o.stok <= 0 && o.id !== awal?.id_obat ? "disabled" : ""}>${esc(o.nama)} (stok ${o.stok} ${esc(o.satuan)})</option>`).join("")}</select></div><div class="col-4"><input id="uJmlObat" type="number" min="1" max="50" class="form-control form-control-sm" aria-label="Jumlah dari stok" value="${awal?.jumlah_obat || 1}"></div></div>` : ""}
       <div class="form-check mb-2 d-none" id="uKonfWrap"><input class="form-check-input" type="checkbox" id="uKonfirmasi" ${awal?.obat_konfirmasi_ortu ? "checked" : ""}>
         <label class="form-check-label small text-danger" for="uKonfirmasi">Orang tua belum memberi izin obat umum. Sudah dikonfirmasi orang tua (telepon/WA)</label></div>
       <div class="row g-2 mb-2"><div class="col-6"><label class="form-label small" for="uHasil">Hasil</label><select id="uHasil" class="form-select">${opsi(pil.hasil, awal?.hasil || "KEMBALI")}</select></div>
@@ -105,9 +110,10 @@ async function formKunjungan(pil, awal = null) {
         const h = $("uHasil").value;
         $("uRujukWrap").classList.toggle("d-none", h !== "RUJUK");
         $("uPulangWrap").classList.toggle("d-none", !KABARI.includes(h));
-        $("uKonfWrap").classList.toggle("d-none", !$("uObat").value.trim() || !!terpilih?.label?.izin_obat);
+        $("uKonfWrap").classList.toggle("d-none", (!$("uObat").value.trim() && !$("uObatStok")?.value) || !!terpilih?.label?.izin_obat);
       };
       ["uHasil", "uObat"].forEach((id) => $(id).addEventListener("input", segarkan));
+      $("uObatStok")?.addEventListener("change", segarkan);
       $("uHasil").addEventListener("change", segarkan);
       if (baru) {
         let t = null;
@@ -136,11 +142,12 @@ async function formKunjungan(pil, awal = null) {
         tanggal: $("uTgl").value, jam: $("uJam").value, keluhan_kategori: $("uKat").value, keluhan: $("uKeluhan").value.trim(),
         suhu: $("uSuhu").value ? Number($("uSuhu").value) : null, pemeriksaan: $("uPeriksa").value.trim() || null, tindakan: $("uTindakan").value.trim() || null,
         obat: $("uObat").value.trim() || null, obat_konfirmasi_ortu: $("uKonfirmasi").checked, hasil: $("uHasil").value,
+        id_obat: $("uObatStok")?.value ? Number($("uObatStok").value) : null, jumlah_obat: $("uObatStok")?.value ? Number($("uJmlObat").value || 1) : null,
         rujukan: $("uRujukan").value.trim() || null, dijemput: $("uJemput").value.trim() || null, tandai_sakit: !!$("uSakit")?.checked,
       };
       if (baru) v.id_siswa = terpilih.id_siswa;
       if (v.keluhan.length < 3) { Swal.showValidationMessage("Tulis uraian keluhan."); return false; }
-      if (v.obat && !terpilih?.label?.izin_obat && !v.obat_konfirmasi_ortu) { Swal.showValidationMessage("Konfirmasi ke orang tua dulu sebelum memberi obat."); return false; }
+      if ((v.obat || v.id_obat) && !terpilih?.label?.izin_obat && !v.obat_konfirmasi_ortu) { Swal.showValidationMessage("Konfirmasi ke orang tua dulu sebelum memberi obat."); return false; }
       if (v.hasil === "RUJUK" && !v.rujukan) { Swal.showValidationMessage("Tulis tempat rujukan."); return false; }
       return v;
     },
