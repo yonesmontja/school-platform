@@ -26,7 +26,7 @@ async function bukaAksi(page, tombol, item) {
 test("kepsek menunjuk operator; operator melihat submodul yang dicentang saja", async ({ page, masuk }) => {
   await masuk("kepsek");
   await page.goto("/dashboard/administrasi");
-  await expect(page.locator("[data-submodul]")).toHaveCount(9);
+  await expect(page.locator("[data-submodul]")).toHaveCount(10);
   await page.getByRole("button", { name: "Tunjuk operator" }).click();
   await page.locator("#opAkun").selectOption({ label: "Maria Yeimo · Operator Sekolah · operator.e2e" });
   await page.getByLabel(/^Surat & Arsip/).check();
