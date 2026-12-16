@@ -66,6 +66,8 @@ class SchoolSetting extends Model
         'canva_client_secret',
         'azure_speech_key',
         'azure_speech_region',
+        'asisten_aktif',
+        'asisten_kuota_usd',
     ];
 
     protected $hidden = self::API_KEY_FIELDS;
@@ -99,6 +101,8 @@ class SchoolSetting extends Model
         'azure_speech_key' => 'encrypted',
         'status_wa_api' => 'boolean',
         'guru_boleh_unggah_dokumen' => 'boolean',
+        'asisten_aktif' => 'boolean',
+        'asisten_kuota_usd' => 'float',
         'id_pembuat_video' => 'integer',
         'merek_video' => 'array',
         'kktp_cukup' => 'integer',

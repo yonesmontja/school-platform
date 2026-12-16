@@ -34,6 +34,16 @@ Schedule::command('jadwal:status-otomatis')->everyMinute()->withoutOverlapping()
 // Gladi Tutup Semester yang diantrekan dari aplikasi (cadangan bila proses latar belakang tidak sempat berjalan)
 Schedule::command('semester:gladi-antrean')->everyMinute()->withoutOverlapping(40)->runInBackground();
 
+// Asisten AI (baris 43): percakapan yang tidak disentuh ± satu semester dihapus beserta lampirannya, kecuali disematkan
+Artisan::command('asisten:bersihkan', function () {
+    $n = 0;
+    \App\Models\AsistenPercakapan::where('disematkan', false)
+        ->where('updated_at', '<', now()->subDays(\App\Models\AsistenPercakapan::SIMPAN_HARI))
+        ->each(function ($p) use (&$n) { $p->hapusLengkap(); $n++; });
+    $this->info("{$n} percakapan Asisten AI dihapus.");
+})->purpose('Hapus percakapan Asisten AI yang lebih dari satu semester tidak dipakai');
+Schedule::command('asisten:bersihkan')->dailyAt('03:15')->timezone(config('app.zona_sekolah'));
+
 // Pemantau uptime (Fase 11): situs publik diperiksa tiap 5 menit; WA ke admin bila mati > ± 10 menit dan saat pulih
 Schedule::command('situs:pantau')->everyFiveMinutes()->withoutOverlapping();
 

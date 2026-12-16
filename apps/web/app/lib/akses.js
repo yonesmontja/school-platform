@@ -96,6 +96,8 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/kenaikan", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/pantauan-kenaikan", peran: ["admin", "kepsek", "guru"] },
   { awalan: "/dashboard/portofolio", peran: ["admin", "kepsek", "guru"] },
+  // Asisten AI (baris 43): percakapan pribadi guru, wali kelas, kepala sekolah, admin (peninjau tidak)
+  { awalan: "/dashboard/asisten", peran: ["admin", "kepsek", "guru", KHUSUS] },
 ];
 
 export const halamanAwal = (user) =>

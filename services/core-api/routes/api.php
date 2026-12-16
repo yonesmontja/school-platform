@@ -1022,6 +1022,17 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::put('/{id}/catatan/{idCatatan}', 'simpanCatatan')->whereNumber(['id', 'idCatatan']);
             Route::delete('/{id}/catatan/{idCatatan}', 'hapusCatatan')->whereNumber(['id', 'idCatatan']);
         });
+        // Asisten AI (roadmap baris 43): chat Claude pribadi; kepala sekolah/admin hanya melihat pemakaian & biaya
+        Route::prefix('asisten')->controller(\App\Http\Controllers\Api\AsistenController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/kirim', 'kirim')->middleware('throttle:20,1');
+            Route::get('/pemakaian', 'pemakaian')->middleware('role:admin,kepsek');
+            Route::put('/pengaturan', 'simpanPengaturan')->middleware('role:admin,kepsek');
+            Route::get('/lampiran/{idPesan}/{n}', 'lampiran')->whereNumber(['idPesan', 'n']);
+            Route::get('/{id}', 'show')->whereNumber('id');
+            Route::put('/{id}', 'update')->whereNumber('id');
+            Route::delete('/{id}', 'destroy')->whereNumber('id');
+        });
         // Prota & Promes (Fase 20): rencana dari ATP, realisasi dari jadwal
         Route::prefix('program-ajar')->group(function () {
             Route::get('/referensi', [ProgramAjarController::class, 'referensi']);

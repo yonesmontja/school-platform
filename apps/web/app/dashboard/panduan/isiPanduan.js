@@ -269,6 +269,25 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "asisten-ai", kelompok: "guru", judul: "Asisten AI: berdiskusi dengan Claude", icon: "bi-stars",
+    href: "/dashboard/asisten", peran: ["admin", "kepsek", "guru"],
+    langkah: [
+      "Buka Perencanaan Ajar → Asisten AI. Tulis pertanyaan di kotak pesan lalu tekan Enter atau Kirim (Shift+Enter untuk baris baru). Contoh pertanyaan di layar kosong bisa dipakai sebagai awal.",
+      "Pilih model: Cepat (Claude Sonnet) untuk diskusi dan dokumen sehari-hari, Mendalam (Claude Opus) untuk analisis berat atau dokumen panjang. Biayanya sekitar dua kali lipat.",
+      "Tekan Lampiran untuk menyertakan PDF, gambar, atau berkas teks (txt, md, csv), paling banyak 3 berkas × 10 MB per pesan. Asisten membaca isinya bersama pertanyaan Anda.",
+      "Lanjutkan percakapan dengan pertanyaan susulan; asisten mengingat isi percakapan itu. Tekan Percakapan baru untuk topik lain.",
+      "Di bawah setiap jawaban, tekan Salin untuk menempelkannya ke dokumen lain, atau Unduh .md untuk menyimpannya.",
+      "Lewat menu ⋮ di daftar percakapan, sematkan percakapan penting, ganti judulnya, atau hapus.",
+      "Kepala sekolah dan admin membuka tab Pemakaian & kuota untuk menyalakan atau mematikan asisten, mengatur kuota biaya per akun per bulan, dan melihat jumlah pertanyaan serta biaya tiap pengguna.",
+    ],
+    tips: [
+      "Percakapan hanya bisa dibaca pemiliknya. Kepala sekolah dan admin hanya melihat jumlah pemakaian dan biayanya, dan Log Aktivitas hanya mencatat bahwa Anda memakai asisten, tanpa isinya.",
+      "Setiap akun bisa menyimpan 30 percakapan. Saat membuat yang ke-31, percakapan terlama yang tidak disematkan terhapus. Percakapan yang tidak dibuka sekitar satu semester juga terhapus otomatis, kecuali disematkan.",
+      "Asisten belum bisa membuka data nilai atau presensi sendiri. Tempelkan atau lampirkan datanya, sebaiknya tanpa nama lengkap siswa.",
+      "Asisten memahami kurikulum PBPM sekolah ini. Jawaban AI tetap perlu Anda periksa sebelum dipakai.",
+    ],
+  },
+  {
     id: "pas-foto-siswa", kelompok: "guru", judul: "Pas foto siswa & dashboard pribadi siswa", icon: "bi-person-bounding-box",
     href: "/dashboard/master-siswa",
     langkah: [

@@ -10,7 +10,7 @@ import PasangAplikasi from "@/components/PasangAplikasi";
 import AntreanOffline, { PitaOffline } from "@/components/AntreanOffline";
 import KunciAi from "@/components/KunciAi";
 import Swal from "sweetalert2";
-import { API_URL, AKSES_EVENT, PENINJAU, ROLE_LABEL, ROLE_WARNA, bacaUser, simpanUser, keluar, bolehBuka, halamanAwal, peranBoleh } from "@/app/lib/akses";
+import { API_URL, AKSES_EVENT, PENINJAU, ROLE_LABEL, ROLE_WARNA, bacaUser, simpanUser, keluar, bolehBuka, halamanAwal, peranBoleh, KHUSUS } from "@/app/lib/akses";
 import { catatAktivitas, pasangPelacakOutput } from "@/app/lib/logAktivitas";
 import { hapusSalinanOffline, jumlahAntrean, kirimAntrean } from "@/app/lib/antrean";
 import PencarianGlobal from "@/components/PencarianGlobal";
@@ -68,6 +68,8 @@ const MENU_GROUPS = [
   {
     id: "perencanaan", label: "Perencanaan Ajar", icon: "bi-diagram-3",
     items: [
+      // Asisten AI (baris 43): chat Claude pribadi; peninjau tidak
+      { href: "/dashboard/asisten", label: "Asisten AI", icon: "bi-stars", peran: ["admin", "kepsek", "guru", KHUSUS] },
       { href: "/dashboard/kaldik", label: "Kalender Akademik", icon: "bi-calendar2-range" },
       { href: "/dashboard/perangkat-ajar", label: "Perangkat Ajar", icon: "bi-journal-richtext" },
       { href: "/dashboard/program-ajar", label: "Prota & Promes", icon: "bi-bar-chart-steps" },
