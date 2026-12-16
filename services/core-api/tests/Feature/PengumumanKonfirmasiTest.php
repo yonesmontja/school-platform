@@ -78,6 +78,11 @@ class PengumumanKonfirmasiTest extends TestCase
         // Menunggu konfirmasi terlihat di /belum
         $this->getJson('/api/pengumuman/belum')->assertJsonPath('konfirmasi', 1)->assertJsonCount(1, 'menunggu')
             ->assertJsonPath('menunggu.0.judul', 'Rapat orang tua')->assertJsonPath('menunggu.0.siswa.0', 'Ani');
+        // Pusat notifikasi memuat permintaan konfirmasi (tingkat primary ikut terurut, nama anak tersusun)
+        $notif = collect($this->getJson('/api/notifikasi')->assertOk()->json('data'))->firstWhere('jenis', 'pengumuman-konfirmasi');
+        $this->assertNotNull($notif);
+        $this->assertSame('primary', $notif['tingkat']);
+        $this->assertStringContainsString('Ani', $notif['pesan']);
 
         // Menjawab setuju
         $this->postJson("/api/pengumuman/{$p['id']}/konfirmasi", ['id_siswa' => 'SIS-1', 'jawaban' => 'SETUJU'])->assertCreated()

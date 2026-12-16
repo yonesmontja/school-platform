@@ -18,12 +18,19 @@ class DokumenTeknisTest extends TestCase
     {
         parent::setUp();
         $this->buatSekolah();
+        // Folder storage sendiri: tes tidak menghapus/menulis PDF produksi (kode dan storage di-bind-mount bersama)
+        // dan tidak bertabrakan dengan e2e yang berjalan bersamaan saat terbit
+        $simpan = sys_get_temp_dir() . '/dokumen-teknis-uji-' . getmypid();
+        foreach (['app/dokumen-teknis', 'logs', 'framework/views'] as $d) @mkdir("{$simpan}/{$d}", 0777, true);
+        $this->app->useStoragePath($simpan);
     }
 
     public function test_admin_membaca_bab_diagram_dan_data_hidup(): void
     {
         Sanctum::actingAs($this->sekolah->admin);
-        $res = $this->getJson('/api/dokumen-teknis')->assertOk();
+        $res = $this->getJson('/api/dokumen-teknis');
+        // Pesan galat ikut tampil bila sesekali gagal saat terbit (untuk melacak penyebabnya)
+        $this->assertSame(200, $res->getStatusCode(), mb_substr((string) $res->getContent(), 0, 1500));
 
         $bab = collect($res->json('bab'));
         $this->assertGreaterThanOrEqual(8, $bab->count());
@@ -77,7 +84,8 @@ class DokumenTeknisTest extends TestCase
         \Illuminate\Support\Facades\Http::fake(['render-uji:9124/pdf' => \Illuminate\Support\Facades\Http::response($this->pdfMini(), 200, ['Content-Type' => 'application/pdf'])]);
         Sanctum::actingAs($this->sekolah->admin);
 
-        $res = $this->get('/api/dokumen-teknis/pdf')->assertOk();
+        $res = $this->get('/api/dokumen-teknis/pdf');
+        $this->assertSame(200, $res->getStatusCode(), mb_substr((string) $res->getContent(), 0, 1500));
         $this->assertSame('application/pdf', $res->headers->get('Content-Type'));
         $this->assertStringContainsString('Dokumen-Teknis-SAPrapor', $res->headers->get('Content-Disposition'));
 

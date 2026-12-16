@@ -89,8 +89,8 @@ class NotifikasiService
             $item = $item->merge($this->pengumuman());
         }
 
-        $urutan = ['danger' => 0, 'warning' => 1, 'info' => 2, 'success' => 3];
-        return $item->sortBy([fn($a, $b) => $urutan[$a['tingkat']] <=> $urutan[$b['tingkat']], fn($a, $b) => strcmp($b['waktu'], $a['waktu'])])->values();
+        $urutan = ['danger' => 0, 'warning' => 1, 'primary' => 2, 'info' => 3, 'success' => 4];
+        return $item->sortBy([fn($a, $b) => ($urutan[$a['tingkat']] ?? 9) <=> ($urutan[$b['tingkat']] ?? 9), fn($a, $b) => strcmp($b['waktu'], $a['waktu'])])->values();
     }
 
     private function buat(string $jenis, array $isiKunci, array $data): array
