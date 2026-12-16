@@ -2,7 +2,11 @@
 
 ## 1.1 Latar Belakang
 
-Kurikulum Merdeka mengubah cara sekolah merencanakan dan menilai pembelajaran. Guru tidak lagi cukup mencatat satu nilai per mata pelajaran; Capaian Pembelajaran (CP) per fase harus diturunkan menjadi Alur Tujuan Pembelajaran (ATP), Tujuan Pembelajaran (TP), dan indikator ketercapaian (IKTP). Asesmen dibedakan menjadi diagnostik di awal, formatif selama proses, dan sumatif di akhir, dan hasilnya wajib ditindaklanjuti dengan remedial atau pengayaan. Rapor pun harus memuat deskripsi capaian, bukan sekadar angka.
+Sekolah Anak Papua menjalankan kurikulumnya sendiri, **PBPM (Pengkajian Budaya Papua dan Modernisasi)**. PBPM berangkat dari keyakinan bahwa anak Papua belajar paling bermakna ketika pembelajaran dimulai dari kehidupannya sendiri: realita keluarga, suku, kampung, kebun, sungai, dan laut; lalu diolah menjadi imajinasi, dimaknai lewat konsep berbagai mata pelajaran, dan diwujudkan dalam produk anak yang dihargai tanpa peringkat. PBPM menjaga budaya Papua sekaligus membuka wawasan modern. Seluruh rancangan SAPrapor berpijak pada PBPM sebagai inti kurikulum sekolah.
+
+Di sisi lain, sekolah wajib melapor ke dinas pendidikan dengan format kurikulum nasional, yang terus berkembang dari KTSP, Kurikulum Merdeka, hingga Pembelajaran Mendalam. Kurikulum nasional karena itu diadopsi sebagai kerangka pelaporan: struktur CP, TP, indikator, asesmen, dan rapornya dipakai agar data yang dicatat dalam bahasa PBPM dapat dilaporkan dalam templat pemerintah tanpa diketik ulang.
+
+Kurikulum Merdeka, yang kini dilanjutkan dengan Pembelajaran Mendalam, mengubah cara sekolah merencanakan dan menilai pembelajaran. Guru tidak lagi cukup mencatat satu nilai per mata pelajaran; Capaian Pembelajaran (CP) per fase harus diturunkan menjadi Alur Tujuan Pembelajaran (ATP), Tujuan Pembelajaran (TP), dan indikator ketercapaian (IKTP). Asesmen dibedakan menjadi diagnostik di awal, formatif selama proses, dan sumatif di akhir, dan hasilnya wajib ditindaklanjuti dengan remedial atau pengayaan. Rapor pun harus memuat deskripsi capaian, bukan sekadar angka.
 
 Di sekolah dasar di Nabire, Papua Tengah, tuntutan tersebut berhadapan dengan kondisi lapangan yang khas:
 
@@ -44,7 +48,7 @@ SAPrapor dikembangkan untuk menjawab kondisi tersebut: satu sistem yang menyatuk
 ## 1.5 Batasan Masalah
 
 1. Sistem dirancang untuk satu sekolah (*single tenant*); dukungan banyak sekolah ditunda.
-2. Jenjang yang menjadi acuan adalah sekolah dasar (fase A–C) Kurikulum Merdeka.
+2. Jenjang yang menjadi acuan adalah sekolah dasar (fase A–C); kurikulum inti adalah PBPM, sedangkan kurikulum nasional (Kurikulum Merdeka dan Pembelajaran Mendalam) dipakai untuk pelaporan.
 3. Ekspor ke aplikasi e-Rapor resmi berupa rekap yang mudah disalin; format impor resmi menunggu berkas dari operator.
 4. Pengiriman WhatsApp otomatis bergantung pada gateway pihak ketiga (Fonnte); tanpa itu pesan disiapkan untuk dikirim manual.
 5. Server berjalan pada satu komputer sekolah dengan akses publik melalui Cloudflare Tunnel; penyimpanan berkas bersifat lokal dan ikut dicadangkan.
@@ -87,7 +91,7 @@ Tahapan tersebut dijalankan berulang dalam 35 fase (riwayat lengkap di Lampiran 
 | Bab | Isi |
 |---|---|
 | I Pendahuluan | Latar belakang, rumusan masalah, tujuan, batasan, dan metodologi. |
-| II Landasan Konseptual | Kurikulum Merdeka, asesmen, model STNKM, offline-first, AI dalam pendidikan, keamanan data. |
+| II Landasan Konseptual | Kurikulum PBPM sebagai inti, kurikulum nasional sebagai kerangka pelaporan, asesmen, model STNKM, offline-first, AI dalam pendidikan, keamanan data. |
 | III Analisis Sistem | Aktor, kebutuhan fungsional dan nonfungsional, diagram konteks, diagram use case, skenario use case. |
 | IV Perancangan Sistem | Arsitektur, deployment, model data (ERD), diagram urutan, diagram aktivitas, diagram status. |
 | V Implementasi | Teknologi, struktur kode, modul, keamanan, offline, integrasi AI, statistik sistem. |

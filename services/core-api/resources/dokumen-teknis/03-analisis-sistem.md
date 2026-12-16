@@ -111,7 +111,7 @@ Sebelum SAPrapor, siklus akademik sekolah berjalan di beberapa tempat terpisah. 
 | KNF-07 | Kinerja | Halaman utama terasa cepat di HP | Build produksi, cache, pemuatan malas, vendor PHP di volume Docker |
 | KNF-08 | Kegunaan | Dapat dipakai guru dengan sedikit pelatihan | Alur menu per tahap kerja, Panduan per peran, Peta Kerja, mode HP Hari Ini |
 | KNF-09 | Keterpeliharaan | Perubahan tidak merusak fitur lama | Tes backend dan end-to-end wajib lulus sebelum terbit |
-| KNF-10 | Kepatuhan | Sesuai Kurikulum Merdeka dan kebijakan nasional | CP/TP/IKTP, BSKAP 058, Permendikdasmen 13/2025 (kokurikuler), e-Rapor |
+| KNF-10 | Kepatuhan | Berinti PBPM dan memenuhi pelaporan kurikulum nasional (Kurikulum Merdeka, Pembelajaran Mendalam) | CP/TP/IKTP, BSKAP 058, Permendikdasmen 13/2025 (kokurikuler), e-Rapor |
 | KNF-11 | Zona waktu | "Hari ini" mengikuti waktu sekolah | `ZONA_SEKOLAH` = Asia/Jayapura (WIT) |
 
 ## 3.6 Diagram Use Case
