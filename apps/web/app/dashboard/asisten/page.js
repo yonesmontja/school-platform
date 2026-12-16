@@ -1,5 +1,5 @@
 "use client";
-// Asisten AI (roadmap baris 43, Tahap A): chat dengan Claude memakai key sekolah. Percakapan pribadi pemiliknya;
+// Asisten AI (roadmap baris 43, Tahap A–B): chat dengan Claude memakai key sekolah; Tahap B: alat baca data SAPrapor. Percakapan pribadi pemiliknya;
 // kepala sekolah/admin hanya melihat pemakaian & biaya (tab Pemakaian), tidak pernah isi percakapan.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
@@ -18,8 +18,9 @@ const CONTOH = [
   "Bantu saya menyusun spider web tema \"Kebun Mama\" untuk kelas 4, lengkap dengan kaitan ke mapel.",
   "Buatkan 5 soal cerita pecahan berlatar pasar di Nabire, beserta kunci jawabannya.",
   "Bagaimana cara mengajak anak menceritakan Realita kehidupannya sebelum masuk ke tema?",
-  "Saya lampirkan nilai kelas saya (tanpa nama). Siswa mana yang perlu remedial dan apa saran tindak lanjutnya?",
+  "Siswa mana di kelas saya yang paling perlu perhatian minggu ini, dan apa langkah tindak lanjutnya?",
 ];
+const NAMA_ALAT = { daftar_akses: "daftar kelas & mapel", ringkasan_kelas: "ringkasan kelas", ketuntasan_iktp: "ketuntasan IKTP", peta_tema: "peta tema" };
 const usd = (v) => `$${Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const jam = (s) => (s ? new Date(s).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 const ukuran = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -75,6 +76,17 @@ function Pesan({ m, judul }) {
         <span className="asisten-ikon"><i className="bi bi-stars"></i></span>
         <span>Asisten{m.model ? ` · ${m.model.includes("opus") ? "Mendalam" : "Cepat"}` : ""}</span>
       </div>
+      {!!m.alat?.length && (
+        <div className="d-flex flex-wrap gap-1 mb-2" data-asisten-alat>
+          {[...new Map(m.alat.map((a) => [`${a.nama}|${a.kelas || ""}|${a.mapel || ""}`, a])).values()].map((a, i) => (
+            <span key={i} className={`badge rounded-pill border fw-normal ${a.galat ? "text-danger-emphasis bg-danger-subtle" : "text-primary-emphasis bg-primary-subtle"}`}
+              title={a.galat ? "Data tidak dapat dibaca (di luar hak akses atau tidak ditemukan)" : "Asisten membaca data ini dari SAPrapor; nama siswa disamarkan"}>
+              <i className={`bi ${a.galat ? "bi-x-circle" : "bi-database-check"} me-1`}></i>
+              Data SAPrapor: {NAMA_ALAT[a.nama] || a.nama}{a.kelas ? ` · ${a.nama_kelas || a.kelas}` : ""}{a.mapel ? ` · ${a.nama_mapel || a.mapel}` : ""}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="asisten-md" dangerouslySetInnerHTML={{ __html: html }} />
       {m.terpotong && <div className="small text-warning-emphasis"><i className="bi bi-scissors me-1"></i>Jawaban terpotong karena terlalu panjang. Minta lanjutannya.</div>}
       <div className="d-flex gap-3 mt-1 small">
@@ -376,7 +388,7 @@ export default function AsistenAI() {
                         <button type="button" className="btn btn-primary btn-sm ms-auto" disabled={!bisaKirim || kirim || !teks.trim()} onClick={() => kirimPesan()}>
                           {kirim ? <span className="spinner-border spinner-border-sm me-1"></span> : <i className="bi bi-send me-1"></i>}Kirim</button>
                       </div>
-                      <div className="form-text mt-1"><i className="bi bi-shield-lock me-1"></i>Percakapan hanya bisa dibaca Anda. Sebaiknya jangan tulis nama lengkap siswa; jawaban AI tetap perlu Anda periksa.</div>
+                      <div className="form-text mt-1"><i className="bi bi-shield-lock me-1"></i>Percakapan hanya bisa dibaca Anda. Asisten boleh membaca data kelas & mapel sesuai hak akses Anda; nama siswa dikirim sebagai Siswa-01, Siswa-02, … dan dikembalikan ke nama asli hanya di layar ini. Jawaban AI tetap perlu Anda periksa.</div>
                     </div>
                   </>
                 )}

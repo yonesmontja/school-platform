@@ -21,7 +21,8 @@ test("guru bercakap dengan Asisten AI dan jawabannya tampil rapi", async ({ page
       percakapan: { id: 777001, judul: "Bantu spider web Kebun Mama", model: "SONNET", disematkan: false, updated_at: kini },
       pesan: [
         { id: 1, peran: "user", isi: "Bantu spider web Kebun Mama", lampiran: [], created_at: kini },
-        { id: 2, peran: "assistant", isi: JAWABAN, model: "claude-sonnet-5-5", biaya_usd: 0.01, lampiran: [], created_at: kini },
+        { id: 2, peran: "assistant", isi: JAWABAN, model: "claude-sonnet-5-5", biaya_usd: 0.01, lampiran: [], created_at: kini,
+          alat: [{ nama: "peta_tema", kelas: "KLS-X", nama_kelas: "4A" }, { nama: "ringkasan_kelas", kelas: "KLS-Y", galat: true }] },
       ],
       kuota: { batas_usd: 5, terpakai_usd: 0.01, sisa_usd: 4.99 },
     } });
@@ -38,6 +39,9 @@ test("guru bercakap dengan Asisten AI dan jawabannya tampil rapi", async ({ page
   await expect(jawab.getByRole("cell", { name: "Menghitung hasil panen" })).toBeVisible();
   await expect(jawab.locator("strong", { hasText: "Produk" })).toBeVisible();
   await expect(jawab).toContainText("<script>"); // tampil sebagai teks, tidak dijalankan
+  // Tahap B: tanda data SAPrapor yang dibaca asisten (nama kelas, bukan ID; yang ditolak ditandai merah)
+  await expect(jawab.locator("[data-asisten-alat]")).toContainText("Data SAPrapor: peta tema · 4A");
+  await expect(jawab.locator("[data-asisten-alat] .bg-danger-subtle")).toContainText("ringkasan kelas · KLS-Y");
   expect(await page.evaluate(() => window.diretas)).toBeUndefined();
   expect(dikirim).toContain("SONNET");
   await expect(page.locator("[data-judul-percakapan]")).toHaveText("Bantu spider web Kebun Mama");

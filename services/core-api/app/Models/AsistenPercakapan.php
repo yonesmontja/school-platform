@@ -16,8 +16,9 @@ class AsistenPercakapan extends Model
     public const MAKS_PESAN = 120;     // pesan (user + assistant) per percakapan
     public const SIMPAN_HARI = 183;    // ± satu semester tanpa aktivitas, kecuali disematkan
 
-    protected $fillable = ['id_user', 'judul', 'model', 'disematkan'];
-    protected $casts = ['disematkan' => 'boolean'];
+    protected $fillable = ['id_user', 'judul', 'model', 'disematkan', 'samaran'];
+    protected $casts = ['disematkan' => 'boolean', 'samaran' => 'array'];
+    protected $hidden = ['samaran'];
 
     public function pesan(): HasMany { return $this->hasMany(AsistenPesan::class, 'id_percakapan')->orderBy('id'); }
 

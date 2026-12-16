@@ -283,7 +283,8 @@ export const BAGIAN = [
     tips: [
       "Percakapan hanya bisa dibaca pemiliknya. Kepala sekolah dan admin hanya melihat jumlah pemakaian dan biayanya, dan Log Aktivitas hanya mencatat bahwa Anda memakai asisten, tanpa isinya.",
       "Setiap akun bisa menyimpan 30 percakapan. Saat membuat yang ke-31, percakapan terlama yang tidak disematkan terhapus. Percakapan yang tidak dibuka sekitar satu semester juga terhapus otomatis, kecuali disematkan.",
-      "Asisten belum bisa membuka data nilai atau presensi sendiri. Tempelkan atau lampirkan datanya, sebaiknya tanpa nama lengkap siswa.",
+      "Asisten bisa membaca sendiri data SAPrapor sesuai hak akses Anda: ringkasan kelas (kehadiran, nilai, mapel di bawah KKM), ketuntasan IKTP per mapel, dan peta tema. Wali kelas melihat seluruh kelasnya; guru mapel hanya mapel yang ia ampu. Tanda Data SAPrapor di atas jawaban menunjukkan data mana yang dibaca. Asisten hanya membaca data, tidak mengubahnya.",
+      "Nama siswa dikirim ke Claude sebagai Siswa-01, Siswa-02, dan seterusnya, termasuk nama yang Anda ketik di pertanyaan. Di layar Anda, nama itu tampil kembali sebagai nama asli.",
       "Asisten memahami kurikulum PBPM sekolah ini. Jawaban AI tetap perlu Anda periksa sebelum dipakai.",
     ],
   },

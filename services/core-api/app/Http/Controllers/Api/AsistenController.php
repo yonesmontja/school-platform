@@ -9,6 +9,7 @@ use App\Models\AsistenPesan;
 use App\Models\SchoolSetting;
 use App\Models\User;
 use App\Services\AsistenAIService;
+use App\Services\AsistenAlat;
 use App\Services\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,12 +63,8 @@ class AsistenController extends Controller
     public function show(Request $request, int $id)
     {
         $p = $this->percakapan($request, $id);
-        $pesan = $p->pesan()->get(['id', 'peran', 'isi', 'lampiran', 'model', 'biaya_usd', 'created_at'])
-            ->map(fn($m) => [
-                'id' => $m->id, 'peran' => $m->peran, 'isi' => $m->isi, 'model' => $m->model, 'biaya_usd' => $m->biaya_usd,
-                'created_at' => $m->created_at,
-                'lampiran' => collect($m->lampiran ?? [])->map(fn($l) => ['nama' => $l['nama'], 'mime' => $l['mime'], 'ukuran' => $l['ukuran']])->all(),
-            ]);
+        $pesan = $p->pesan()->get(['id', 'peran', 'isi', 'lampiran', 'alat', 'model', 'biaya_usd', 'created_at'])
+            ->map(fn($m) => $this->bentuk($m, $p->samaran));
         return response()->json(['data' => $p->only(['id', 'judul', 'model', 'disematkan', 'updated_at']) + ['pesan' => $pesan]]);
     }
 
@@ -126,24 +123,27 @@ class AsistenController extends Controller
             $lampiran[] = ['nama' => mb_substr($f->getClientOriginalName(), 0, 150), 'mime' => $mime, 'ukuran' => $f->getSize(), 'path' => $path];
         }
 
-        $teks = trim($request->pesan);
-        $hasil = $ai->tanya($request->model, $ai->susunPesan($p, $teks, $lampiran));
+        // Nama lengkap siswa (kelas yang boleh diakses) diganti samarannya sebelum dikirim ke Claude
+        $samaran = $p?->samaran ?? [];
+        $alat = new AsistenAlat($u, $samaran);
+        $teks = $alat->samarkanTeks(trim($request->pesan));
+        $hasil = $ai->tanya($request->model, $ai->susunPesan($p, $teks, $lampiran), $alat);
         if (!$hasil) {
             if ($lampiran) Storage::disk('local')->delete(array_column($lampiran, 'path'));
             return response()->json(['message' => $ai->galat()], $ai->statusGalat());
         }
 
         $usage = $hasil['usage'];
-        [$p, $tanya, $jawab] = DB::transaction(function () use ($p, $u, $request, $teks, $lampiran, $hasil, $usage) {
+        [$p, $tanya, $jawab] = DB::transaction(function () use ($p, $u, $request, $teks, $lampiran, $hasil, $usage, $alat) {
             $p ??= AsistenPercakapan::create(['id_user' => $u->id, 'judul' => Str::limit(preg_replace('/\s+/', ' ', $teks), 80, '…'), 'model' => $request->model]);
             $tanya = AsistenPesan::create(['id_percakapan' => $p->id, 'peran' => 'user', 'isi' => $teks, 'lampiran' => $lampiran ?: null]);
             $jawab = AsistenPesan::create([
-                'id_percakapan' => $p->id, 'peran' => 'assistant', 'isi' => $hasil['teks'], 'konten' => $hasil['konten'], 'model' => $hasil['model'],
+                'id_percakapan' => $p->id, 'peran' => 'assistant', 'isi' => $hasil['teks'], 'konten' => ['pesan' => $hasil['giliran']], 'alat' => $hasil['alat'] ?: null, 'model' => $hasil['model'],
                 'token_masuk' => (int) ($usage['input_tokens'] ?? 0), 'token_keluar' => (int) ($usage['output_tokens'] ?? 0),
                 'token_cache_baca' => (int) ($usage['cache_read_input_tokens'] ?? 0), 'token_cache_tulis' => (int) ($usage['cache_creation_input_tokens'] ?? 0),
                 'biaya_usd' => round($hasil['biaya'], 5),
             ]);
-            $p->update(['model' => $request->model]);
+            $p->update(['model' => $request->model, 'samaran' => $alat->samaran() ?: null]);
             $p->touch();
             $masuk = (int) ($usage['input_tokens'] ?? 0) + (int) ($usage['cache_read_input_tokens'] ?? 0) + (int) ($usage['cache_creation_input_tokens'] ?? 0);
             AsistenPemakaian::tambah($u->id, $masuk, (int) ($usage['output_tokens'] ?? 0), $hasil['biaya']);
@@ -151,17 +151,30 @@ class AsistenController extends Controller
         });
         $this->catat('KIRIM', 'Bertanya ke Asisten AI (' . ucfirst(strtolower($request->model)) . ($lampiran ? ', ' . count($lampiran) . ' lampiran' : '') . ')');
 
-        $bentuk = fn(AsistenPesan $m) => [
-            'id' => $m->id, 'peran' => $m->peran, 'isi' => $m->isi, 'model' => $m->model, 'biaya_usd' => $m->biaya_usd, 'created_at' => $m->created_at,
-            'lampiran' => collect($m->lampiran ?? [])->map(fn($l) => ['nama' => $l['nama'], 'mime' => $l['mime'], 'ukuran' => $l['ukuran']])->all(),
-        ];
         return response()->json([
             'success' => true,
             'percakapan' => $p->only(['id', 'judul', 'model', 'disematkan', 'updated_at']),
-            'pesan' => [$bentuk($tanya), $bentuk($jawab)],
+            'pesan' => [$this->bentuk($tanya, $p->samaran), $this->bentuk($jawab, $p->samaran)],
             'terpotong' => $hasil['terpotong'],
             'kuota' => $this->kuota($request),
         ]);
+    }
+
+    /** Pesan untuk layar pemiliknya: samaran siswa dikembalikan ke nama asli; konten mentah & path berkas tidak dikirim. */
+    private static array $namaKelas = [];
+    private static array $namaMapel = [];
+
+    private function bentuk(AsistenPesan $m, ?array $samaran): array
+    {
+        return [
+            'id' => $m->id, 'peran' => $m->peran, 'isi' => AsistenAIService::tampilkan($m->isi, $samaran),
+            'model' => $m->model, 'biaya_usd' => $m->biaya_usd, 'created_at' => $m->created_at,
+            'alat' => collect($m->alat ?? [])->map(fn($a) => $a + array_filter([
+                'nama_kelas' => isset($a['kelas']) ? (self::$namaKelas[$a['kelas']] ??= \App\Models\Classes::whereKey($a['kelas'])->value('nama_kelas')) : null,
+                'nama_mapel' => isset($a['mapel']) ? (self::$namaMapel[$a['mapel']] ??= \App\Models\Subject::whereKey($a['mapel'])->value('nama_mapel')) : null,
+            ]))->all(),
+            'lampiran' => collect($m->lampiran ?? [])->map(fn($l) => ['nama' => $l['nama'], 'mime' => $l['mime'], 'ukuran' => $l['ukuran']])->all(),
+        ];
     }
 
     /** Lampiran milik sendiri diunduh kembali. */
