@@ -462,7 +462,7 @@ class NotifikasiService
         $tautan = fn(int $id) => '/dashboard/portal?tab=pengumuman&id=' . $id;
         return $tunggu->take(3)->map(function ($x) use ($tautan) {
             $p = $x['pengumuman'];
-            $anak = $x['siswa']->pluck('nama_siswa')->all();
+            $anak = collect($x['siswa'])->pluck('nama_siswa');
             $tutup = $p->konfirmasiTutup();
             return $this->buat('pengumuman-konfirmasi', [$p->id], [
                 'tingkat' => $tutup ? 'warning' : 'primary', 'kategori' => 'Perlu konfirmasi', 'ikon' => 'bi-patch-question',
