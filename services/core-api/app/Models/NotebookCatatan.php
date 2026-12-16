@@ -5,12 +5,16 @@ namespace App\Models;
 use App\Services\SoalAIService;
 use Illuminate\Database\Eloquent\Model;
 
-/** Catatan riset dalam notebook: jawaban AI lintas dokumen (TANYA) atau tulisan guru sendiri (MANUAL). */
+/**
+ * Catatan riset dalam notebook: jawaban AI lintas dokumen (TANYA), tulisan guru sendiri (MANUAL), atau jawaban Asisten AI
+ * yang disimpan guru (ASISTEN, notebook pribadi "Asisten AI"; nama siswa tetap tersamar Siswa-NN).
+ */
 class NotebookCatatan extends Model
 {
     protected $table = 'notebook_catatan';
 
-    public const JENIS = ['TANYA', 'MANUAL'];
+    public const JENIS = ['TANYA', 'MANUAL', 'ASISTEN'];
+    public const JUDUL_NOTEBOOK_ASISTEN = 'Asisten AI';
 
     protected $fillable = ['id_notebook', 'jenis', 'judul', 'isi', 'rujukan', 'ai_mode', 'dibuat_oleh'];
     protected $casts = ['rujukan' => 'array'];

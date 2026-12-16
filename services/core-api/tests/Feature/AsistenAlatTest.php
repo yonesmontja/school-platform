@@ -125,6 +125,50 @@ class AsistenAlatTest extends TestCase
         $this->assertStringNotContainsString('Citra', $h['content']);
     }
 
+    public function test_jawaban_disimpan_ke_notebook_untuk_jadikan_tanpa_kembar_dan_tetap_tersamar(): void
+    {
+        Sanctum::actingAs($this->sekolah->guruA);
+        $this->antrean = [$this->panggil('ringkasan_kelas', ['id_kelas' => 'KLS-A'])];
+        $r = $this->postJson('/api/asisten/kirim', ['pesan' => 'Siapa yang perlu didampingi?', 'model' => 'SONNET'])->assertOk();
+        $this->assertStringContainsString('Unduh', $this->terkirim[0]['system']); // asisten tahu jawabannya bisa jadi berkas
+        $idPesan = $r->json('pesan.1.id');
+        $r->assertJsonPath('pesan.1.id_catatan_notebook', null);
+
+        $c = $this->postJson("/api/asisten/pesan/{$idPesan}/notebook")->assertOk()->json('data');
+        $catatan = \App\Models\NotebookCatatan::with('notebook')->find($c['id']);
+        $this->assertSame('ASISTEN', $catatan->jenis);
+        $this->assertSame('Asisten AI', $catatan->notebook->judul);
+        $this->assertSame('Siapa yang perlu didampingi?', $catatan->judul);
+        // Bahan untuk AI lain tetap samaran: tidak ada nama asli siswa
+        $this->assertStringContainsString('Siswa-01', $catatan->isi);
+        foreach (['Ani', 'Budi', 'Citra'] as $nama) $this->assertStringNotContainsString($nama, $catatan->isi);
+        $this->assertSame($c['id'], \App\Models\NotebookCatatan::milik($c['id'], $this->sekolah->guruA)->id); // dipakai Jadikan… soal/ATP/modul/tema
+
+        // Menekan Jadikan… lagi tidak membuat catatan kembar; notebook "Asisten AI" dipakai ulang
+        $this->assertSame($c['id'], $this->postJson("/api/asisten/pesan/{$idPesan}/notebook")->assertOk()->json('data.id'));
+        $this->postJson('/api/asisten/kirim', ['pesan' => 'Lanjut', 'model' => 'SONNET', 'id_percakapan' => $r->json('percakapan.id')])->assertOk();
+        $lain = $this->postJson('/api/asisten/pesan/' . \App\Models\AsistenPesan::max('id') . '/notebook')->assertOk()->json('data');
+        $this->assertNotSame($c['id'], $lain['id']);
+        $this->assertSame($c['id_notebook'], $lain['id_notebook']);
+        $this->assertSame(1, \App\Models\Notebook::where('dibuat_oleh', $this->sekolah->guruA->id)->count());
+        $this->getJson('/api/notebook/catatan')->assertOk()->assertJsonFragment(['id' => $c['id'], 'jenis' => 'ASISTEN']);
+        $this->getJson('/api/asisten/' . $r->json('percakapan.id'))->assertJsonPath('data.pesan.1.id_catatan_notebook', $c['id']);
+
+        // Log hanya mencatat tindakan, bukan isi jawaban
+        $this->assertTrue(\App\Models\LogAktivitas::where('deskripsi', 'Menyimpan jawaban Asisten AI ke Notebook')->exists());
+        $this->assertStringNotContainsString('pendampingan', \App\Models\LogAktivitas::all()->toJson());
+
+        // Bukan pesan asisten / bukan milik sendiri → 404
+        $this->postJson('/api/asisten/pesan/' . ($idPesan - 1) . '/notebook')->assertNotFound();
+        Sanctum::actingAs($this->sekolah->guruB);
+        $this->postJson("/api/asisten/pesan/{$idPesan}/notebook")->assertNotFound();
+
+        // Catatan dihapus dari Notebook → Jadikan… membuat catatan baru
+        Sanctum::actingAs($this->sekolah->guruA);
+        $catatan->delete();
+        $this->assertNotSame($c['id'], $this->postJson("/api/asisten/pesan/{$idPesan}/notebook")->assertOk()->json('data.id'));
+    }
+
     public function test_alat_bolak_balik_dibatasi_dan_selalu_berakhir_dengan_jawaban(): void
     {
         Sanctum::actingAs($this->sekolah->kepsek);

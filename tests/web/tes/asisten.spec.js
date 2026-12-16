@@ -50,6 +50,57 @@ test("guru bercakap dengan Asisten AI dan jawabannya tampil rapi", async ({ page
   await page.screenshot({ path: "hasil/asisten-guru.png", fullPage: true });
 });
 
+test("jawaban asisten diunduh sebagai Word & Excel dan dijadikan peta tema lewat Notebook", async ({ page, masuk }) => {
+  await masuk("guru");
+  const kini = new Date().toISOString();
+  await page.route(/\/api\/asisten$/, (route) => route.fulfill({ json: {
+    data: [{ id: 777002, judul: "Spider web Kebun Mama", model: "SONNET", disematkan: false, updated_at: kini }],
+    kuota: { batas_usd: 5, terpakai_usd: 0, sisa_usd: 5 }, aktif: true, siap: true, maks_percakapan: 30, simpan_hari: 183,
+  } }));
+  await page.route(/\/api\/asisten\/777002$/, (route) => route.fulfill({ json: { data: {
+    id: 777002, judul: "Spider web Kebun Mama", model: "SONNET", disematkan: false, updated_at: kini,
+    pesan: [
+      { id: 11, peran: "user", isi: "Bantu spider web Kebun Mama", lampiran: [], alat: [], created_at: kini },
+      { id: 12, peran: "assistant", isi: JAWABAN, model: "claude-sonnet-5-5", biaya_usd: 0.01, lampiran: [], alat: [], id_catatan_notebook: null, created_at: kini },
+    ],
+  } } }));
+  let disimpan = 0;
+  await page.route(/\/api\/asisten\/pesan\/12\/notebook$/, (route) => { disimpan++; return route.fulfill({ json: { data: { id: 990011, judul: "Bantu spider web Kebun Mama", id_notebook: 5 } } }); });
+
+  await page.goto("/dashboard/asisten");
+  await page.locator("[data-daftar-percakapan]").getByRole("button", { name: "Spider web Kebun Mama", exact: true }).click();
+  const jawab = page.locator("[data-asisten-pesan='assistant']");
+  await expect(jawab.getByRole("cell", { name: "Menghitung hasil panen" })).toBeVisible();
+
+  // Word: .docx (ZIP tanpa kompresi) berisi tabel dan teks jawaban tanpa tanda Markdown
+  await jawab.locator("[data-asisten-unduh]").click();
+  const [word] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Word (.docx)" }).click()]);
+  expect(word.suggestedFilename()).toBe("Spider web Kebun Mama.docx");
+  const isiWord = (await require("fs").promises.readFile(await word.path())).toString("utf8");
+  expect(isiWord.startsWith("PK")).toBe(true);
+  expect(isiWord).toContain("<w:tbl>");
+  expect(isiWord).toContain("Menghitung hasil panen");
+  expect(isiWord).toContain("Produk: buku cerita kebun");
+  expect(isiWord).not.toContain("**Produk**");
+
+  // Excel: satu sheet per tabel Markdown
+  await jawab.locator("[data-asisten-unduh]").click();
+  const [excel] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: /Excel \(\.xlsx\) · 1 tabel/ }).click()]);
+  expect(excel.suggestedFilename()).toBe("Spider web Kebun Mama.xlsx");
+  expect((await require("fs").promises.readFile(await excel.path())).subarray(0, 2).toString()).toBe("PK");
+
+  // Jadikan… peta tema: jawaban disimpan sekali ke Notebook, lalu Perangkat Ajar dibuka dengan catatan itu
+  await jawab.locator("[data-asisten-jadikan]").click();
+  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("menuitem", { name: "Peta tema" }).click()]);
+  await expect.poll(() => tab.url()).toContain("/dashboard/perangkat-ajar?tab=tema&notebook=990011");
+  await tab.close();
+  await jawab.locator("[data-asisten-jadikan]").click();
+  await expect(page.getByRole("menuitem", { name: "Sudah tersimpan di Notebook" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Soal di Bank Soal" }).click();
+  await expect(page.getByRole("dialog", { name: "Jadikan soal" })).toContainText("Catatan Notebook");
+  expect(disimpan).toBe(1);
+});
+
 test("kepala sekolah melihat pemakaian & kuota, tanpa isi percakapan", async ({ page, masuk }) => {
   await masuk("kepsek");
   await page.goto("/dashboard/asisten");

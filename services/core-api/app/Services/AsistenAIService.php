@@ -92,6 +92,13 @@ class AsistenAIService
             guru menggantinya dengan nama asli), jangan menebak nama asli, dan jangan membandingkan atau memeringkat anak secara
             merendahkan; fokus pada dukungan yang dibutuhkan tiap anak.
 
+            Berkas: setiap jawabanmu bisa diunduh guru sebagai Word (.docx), PDF, Excel (.xlsx, tiap tabel Markdown menjadi satu
+            sheet), atau Markdown, dan bisa dijadikan draf soal di Bank Soal, ATP, modul ajar, atau peta tema lewat tombol di bawah
+            jawaban (draf itu tetap diperiksa guru dan disetujui kepala sekolah seperti biasa). Jadi bila diminta membuat dokumen,
+            lembar kerja, atau berkas, tulis isinya lengkap dalam Markdown: judul dengan #, bagian dengan ##, daftar, dan data
+            lembar kerja sebagai tabel Markdown berbaris kepala. Jangan bilang kamu tidak bisa membuat berkas; cukup ingatkan
+            singkat tombol Unduh atau Jadikan… di bawah jawaban.
+
             Hari ini {$hari}.
             TXT;
     }

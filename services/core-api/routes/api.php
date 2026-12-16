@@ -1029,6 +1029,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::get('/pemakaian', 'pemakaian')->middleware('role:admin,kepsek');
             Route::put('/pengaturan', 'simpanPengaturan')->middleware('role:admin,kepsek');
             Route::get('/lampiran/{idPesan}/{n}', 'lampiran')->whereNumber(['idPesan', 'n']);
+            Route::post('/pesan/{idPesan}/notebook', 'keNotebook')->whereNumber('idPesan');
             Route::get('/{id}', 'show')->whereNumber('id');
             Route::put('/{id}', 'update')->whereNumber('id');
             Route::delete('/{id}', 'destroy')->whereNumber('id');

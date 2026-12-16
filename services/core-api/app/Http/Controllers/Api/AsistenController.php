@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AsistenPemakaian;
 use App\Models\AsistenPercakapan;
 use App\Models\AsistenPesan;
+use App\Models\Notebook;
+use App\Models\NotebookCatatan;
+use Illuminate\Database\Eloquent\Model;
 use App\Models\SchoolSetting;
 use App\Models\User;
 use App\Services\AsistenAIService;
@@ -63,7 +66,7 @@ class AsistenController extends Controller
     public function show(Request $request, int $id)
     {
         $p = $this->percakapan($request, $id);
-        $pesan = $p->pesan()->get(['id', 'peran', 'isi', 'lampiran', 'alat', 'model', 'biaya_usd', 'created_at'])
+        $pesan = $p->pesan()->get(['id', 'peran', 'isi', 'lampiran', 'alat', 'model', 'biaya_usd', 'created_at', 'id_catatan_notebook'])
             ->map(fn($m) => $this->bentuk($m, $p->samaran));
         return response()->json(['data' => $p->only(['id', 'judul', 'model', 'disematkan', 'updated_at']) + ['pesan' => $pesan]]);
     }
@@ -168,13 +171,41 @@ class AsistenController extends Controller
     {
         return [
             'id' => $m->id, 'peran' => $m->peran, 'isi' => AsistenAIService::tampilkan($m->isi, $samaran),
-            'model' => $m->model, 'biaya_usd' => $m->biaya_usd, 'created_at' => $m->created_at,
+            'model' => $m->model, 'biaya_usd' => $m->biaya_usd, 'created_at' => $m->created_at, 'id_catatan_notebook' => $m->id_catatan_notebook,
             'alat' => collect($m->alat ?? [])->map(fn($a) => $a + array_filter([
                 'nama_kelas' => isset($a['kelas']) ? (self::$namaKelas[$a['kelas']] ??= \App\Models\Classes::whereKey($a['kelas'])->value('nama_kelas')) : null,
                 'nama_mapel' => isset($a['mapel']) ? (self::$namaMapel[$a['mapel']] ??= \App\Models\Subject::whereKey($a['mapel'])->value('nama_mapel')) : null,
             ]))->all(),
             'lampiran' => collect($m->lampiran ?? [])->map(fn($l) => ['nama' => $l['nama'], 'mime' => $l['mime'], 'ukuran' => $l['ukuran']])->all(),
         ];
+    }
+
+    /**
+     * Tahap C: jawaban asisten disimpan sebagai catatan di notebook pribadi "Asisten AI", lalu dipakai alur Jadikan… Notebook
+     * yang sudah ada (draf soal Bank Soal, ATP, modul ajar, peta tema; tetap diperiksa & disetujui seperti biasa).
+     * Satu jawaban = satu catatan. Nama siswa tetap samaran karena catatan itu dikirim lagi ke AI sebagai bahan.
+     * Tanpa audit model: log hanya mencatat tindakan, bukan isi (isi percakapan pribadi).
+     */
+    public function keNotebook(Request $request, int $idPesan)
+    {
+        $u = $request->user();
+        $m = AsistenPesan::where('peran', 'assistant')->whereHas('percakapan', fn($q) => $q->where('id_user', $u->id))->findOrFail($idPesan);
+        $c = $m->id_catatan_notebook ? NotebookCatatan::whereKey($m->id_catatan_notebook)
+            ->whereHas('notebook', fn($q) => $q->where('dibuat_oleh', $u->id))->first() : null;
+        if (!$c) {
+            $tanya = AsistenPesan::where('id_percakapan', $m->id_percakapan)->where('peran', 'user')->where('id', '<', $m->id)->orderByDesc('id')->value('isi');
+            $judul = trim(preg_replace('/\s+/', ' ', (string) ($tanya ?: $m->percakapan?->judul ?: 'Jawaban Asisten AI')));
+            $c = Model::withoutEvents(function () use ($u, $m, $judul) {
+                $nb = Notebook::firstOrCreate(['dibuat_oleh' => $u->id, 'judul' => NotebookCatatan::JUDUL_NOTEBOOK_ASISTEN]);
+                $c = NotebookCatatan::create(['id_notebook' => $nb->id_notebook, 'jenis' => 'ASISTEN', 'judul' => Str::limit($judul, 290, '…'),
+                    'isi' => $m->isi, 'rujukan' => [], 'dibuat_oleh' => $u->id]);
+                $nb->touch();
+                AsistenPesan::whereKey($m->id)->update(['id_catatan_notebook' => $c->id]);
+                return $c;
+            });
+            $this->catat('TAMBAH', 'Menyimpan jawaban Asisten AI ke Notebook');
+        }
+        return response()->json(['data' => ['id' => $c->id, 'judul' => $c->judul, 'id_notebook' => $c->id_notebook]]);
     }
 
     /** Lampiran milik sendiri diunduh kembali. */

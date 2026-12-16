@@ -1,11 +1,16 @@
 "use client";
-// Asisten AI (roadmap baris 43, Tahap A–B): chat dengan Claude memakai key sekolah; Tahap B: alat baca data SAPrapor. Percakapan pribadi pemiliknya;
+// Asisten AI (roadmap baris 43, Tahap A–C): chat dengan Claude memakai key sekolah; B: alat baca data SAPrapor;
+// C: unduh jawaban sebagai Word/PDF/Excel/Markdown dan Jadikan… soal/ATP/modul/peta tema lewat notebook "Asisten AI". Percakapan pribadi pemiliknya;
 // kepala sekolah/admin hanya melihat pemakaian & biaya (tab Pemakaian), tidak pernah isi percakapan.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { API_URL, authHeaders, useAkses } from "@/app/lib/akses";
 import { minta } from "@/components/banksoal/api";
-import { markdownKeHtml } from "@/app/lib/markdownAman";
+import { markdownKeBlok, markdownKeHtml, tabelMarkdown } from "@/app/lib/markdownAman";
+import { muatSekolah } from "@/app/lib/dokumenResmi";
+import { namaBerkasAman, unduhDocx, unduhPdf } from "@/app/lib/eksporBlok";
+import { bukaMenuAksi } from "@/components/dashboard/menuAksi";
+import JadikanSoal from "@/components/pustaka/JadikanSoal";
 
 const MODEL = {
   SONNET: { label: "Cepat", rinci: "Claude Sonnet 5.5: diskusi, ide, dan dokumen sehari-hari" },
@@ -45,8 +50,71 @@ async function unduhLampiran(idPesan, n, nama) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Tahap C: berkas dibuat di peramban dari jawaban yang sudah tersimpan (tanpa code execution di Anthropic)
+const subBerkas = () => `Disusun bersama Asisten AI SAPrapor pada ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}; periksa kembali sebelum dipakai.`;
+const lembarAman = (s, dipakai) => {
+  let n = String(s || "Tabel").replace(/[\\/*?:[\]]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || "Tabel";
+  for (let k = 2; dipakai.has(n.toLowerCase()); k++) n = `${n.slice(0, 25)} ${k}`;
+  dipakai.add(n.toLowerCase());
+  return n;
+};
+const angka = (v) => (/^-?\d+(,\d+)?$/.test(v) ? Number(v.replace(",", ".")) : /^-?\d+\.\d+$/.test(v) ? Number(v) : v);
+
+async function unduhXlsx(nama, tabel) {
+  const { default: ExcelJS } = await import("exceljs");
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "SAPrapor · Asisten AI";
+  const dipakai = new Set();
+  for (const t of tabel) {
+    const ws = wb.addWorksheet(lembarAman(t.judul, dipakai));
+    const kepala = ws.addRow(t.kolom);
+    kepala.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    kepala.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } }; });
+    t.baris.forEach((r) => ws.addRow(t.kolom.map((_, i) => angka(r[i] ?? ""))));
+    ws.views = [{ state: "frozen", ySplit: 1 }];
+    ws.columns.forEach((c, i) => { c.width = Math.min(60, Math.max(8, ...[t.kolom[i], ...t.baris.map((r) => r[i])].map((x) => String(x ?? "").length + 2))); });
+  }
+  const buf = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `${namaBerkasAman(nama)}.xlsx` });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
 function Pesan({ m, judul }) {
   const html = useMemo(() => (m.peran === "assistant" ? markdownKeHtml(m.isi) : ""), [m]);
+  const tabel = useMemo(() => (m.peran === "assistant" ? tabelMarkdown(m.isi) : []), [m]);
+  const [idCatatan, setIdCatatan] = useState(m.id_catatan_notebook || null);
+  const [soal, setSoal] = useState(null);
+  const namaBerkas = (judul || "Asisten AI").replace(/[^\w\s-]/g, "").trim().slice(0, 60) || "Asisten AI";
+  const unduh = (e) => bukaMenuAksi(e.currentTarget, [
+    { label: "Word (.docx)", ikon: "bi-file-earmark-word", onClick: async () => unduhDocx(namaBerkas, markdownKeBlok(m.isi, { judul: judul || "Asisten AI", sub: subBerkas() }), await muatSekolah(null)) },
+    { label: "PDF", ikon: "bi-file-earmark-pdf", onClick: async () => unduhPdf(namaBerkas, markdownKeBlok(m.isi, { judul: judul || "Asisten AI", sub: subBerkas() }), await muatSekolah(null)) },
+    { label: `Excel (.xlsx) · ${tabel.length} tabel`, ikon: "bi-file-earmark-spreadsheet", tampil: tabel.length > 0, onClick: () => unduhXlsx(namaBerkas, tabel) },
+    { label: "Markdown (.md)", ikon: "bi-markdown", onClick: () => unduhTeks(`${namaBerkas}.md`, m.isi) },
+  ]);
+  // Simpan jawaban ke notebook "Asisten AI" (sekali saja), lalu pakai alur Jadikan… Notebook
+  const pastikanCatatan = async () => {
+    if (idCatatan) return idCatatan;
+    const r = await minta("POST", `/asisten/pesan/${m.id}/notebook`);
+    setIdCatatan(r.data.id);
+    return r.data.id;
+  };
+  const jadikan = (e) => {
+    const ke = (aksi) => async () => {
+      try { await aksi(await pastikanCatatan()); } catch (err) { Swal.fire("Gagal", err.message, "error"); }
+    };
+    const perangkat = (tab) => (id) => window.open(`/dashboard/perangkat-ajar?${tab ? `tab=${tab}&` : ""}notebook=${id}`, "_blank", "noopener");
+    bukaMenuAksi(e.currentTarget, [
+      { label: "Soal di Bank Soal", ikon: "bi-patch-question", onClick: ke((id) => setSoal({ id, judul: judul || "Jawaban Asisten AI" })) },
+      { label: "ATP", ikon: "bi-diagram-3", onClick: ke(perangkat(null)) },
+      { label: "Modul ajar", ikon: "bi-journal-richtext", onClick: ke(perangkat("modul")) },
+      { label: "Peta tema", ikon: "bi-bezier2", onClick: ke(perangkat("tema")) },
+      { pemisah: true },
+      { label: idCatatan ? "Sudah tersimpan di Notebook" : "Simpan ke Notebook saja", ikon: "bi-journal-bookmark", onClick: ke(() => Swal.fire({ toast: true, position: "top-end", icon: "success",
+        title: "Tersimpan di notebook \"Asisten AI\" (menu Pustaka Dokumen → Notebook riset)", showConfirmButton: false, timer: 2500 })) },
+    ]);
+  };
   const salin = async () => {
     try { await navigator.clipboard.writeText(m.isi); Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Disalin", timer: 1200, showConfirmButton: false }); }
     catch { Swal.fire("Gagal", "Browser menolak menyalin.", "error"); }
@@ -91,9 +159,14 @@ function Pesan({ m, judul }) {
       {m.terpotong && <div className="small text-warning-emphasis"><i className="bi bi-scissors me-1"></i>Jawaban terpotong karena terlalu panjang. Minta lanjutannya.</div>}
       <div className="d-flex gap-3 mt-1 small">
         <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={salin}><i className="bi bi-clipboard me-1"></i>Salin</button>
-        <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => unduhTeks(`${(judul || "asisten").replace(/[^\w\s-]/g, "").trim().slice(0, 60) || "asisten"}.md`, m.isi)}>
-          <i className="bi bi-markdown me-1"></i>Unduh .md</button>
+        <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={unduh} aria-haspopup="menu" data-asisten-unduh>
+          <i className="bi bi-download me-1"></i>Unduh…</button>
+        {!!m.id && !m.sementara && (
+          <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-success" onClick={jadikan} aria-haspopup="menu" data-asisten-jadikan>
+            <i className="bi bi-magic me-1"></i>Jadikan…</button>
+        )}
       </div>
+      {soal && <JadikanSoal riset={{ jenis: "CATATAN", pertanyaan: soal.judul }} catatan={{ id: soal.id }} dokumen={{ judul: "Asisten AI", id_mapel: "" }} onTutup={() => setSoal(null)} />}
     </div>
   );
 }

@@ -215,7 +215,7 @@ export default function NotebookRiset({ id, dokumen, onTutup, onBerubah }) {
                       {nb.catatan.map((c) => formCatatan?.id === c.id ? <FormCatatan key={c.id} awal={c} onBatal={() => setFormCatatan(null)} onSimpan={simpanCatatan} /> : (
                         <div key={c.id} className="border rounded p-2" data-catatan={c.id}>
                           <div className="d-flex align-items-start gap-2 mb-1">
-                            <span className={`badge ${c.jenis === "TANYA" ? "text-bg-primary" : "text-bg-secondary"}`}>{c.jenis === "TANYA" ? "Jawaban AI" : "Catatan saya"}</span>
+                            <span className={`badge ${c.jenis === "TANYA" ? "text-bg-primary" : c.jenis === "ASISTEN" ? "text-bg-info" : "text-bg-secondary"}`}>{c.jenis === "TANYA" ? "Jawaban AI" : c.jenis === "ASISTEN" ? "Dari Asisten AI" : "Catatan saya"}</span>
                             <span className="fw-semibold small me-auto">{c.judul}</span>
                             <span className="small text-body-secondary text-nowrap">{waktu(c.updated_at)}</span>
                           </div>

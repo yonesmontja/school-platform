@@ -74,6 +74,84 @@ export function markdownKeHtml(md) {
   return out.join("");
 }
 
+// ===================== Markdown → blok dokumen (untuk Word/PDF di eksporBlok) & tabel (Excel) =====================
+const polos = (t) => String(t ?? "")
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1 ($2)")
+  .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1")
+  .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1$2").replace(/~~([^~]+)~~/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+const POLA_TABEL = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const AWAL_DAFTAR = /^\s*([-*+]|\d+[.)])\s+/;
+
+/**
+ * Ubah Markdown menjadi blok eksporBlok: { t: "judul" | "h" | "p" | "li" | "tabel" }.
+ * Judul dokumen: "# …" pertama bila ada di baris paling atas, selain itu `judul` cadangan.
+ */
+export function markdownKeBlok(md, { judul = "Dokumen", sub } = {}) {
+  const baris = String(md ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const blok = [];
+  let i = 0;
+  while (i < baris.length && !baris[i].trim()) i++;
+  const atas = baris[i]?.match(/^#\s+(.*)$/);
+  blok.push({ t: "judul", teks: atas ? polos(atas[1]) : judul, sub });
+  if (atas) i++;
+  while (i < baris.length) {
+    const b = baris[i];
+    if (/^\s*```/.test(b)) {
+      const isi = [];
+      i++;
+      while (i < baris.length && !/^\s*```/.test(baris[i])) isi.push(baris[i++]);
+      i++;
+      if (isi.length) blok.push({ t: "p", teks: isi.join("\n"), kecil: true });
+      continue;
+    }
+    if (!b.trim() || /^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(b)) { i++; continue; }
+    const h = b.match(/^#{1,6}\s+(.*)$/);
+    if (h) { blok.push({ t: "h", teks: polos(h[1]) }); i++; continue; }
+    if (b.includes("|") && i + 1 < baris.length && POLA_TABEL.test(baris[i + 1])) {
+      const kolom = selTabel(b).map(polos);
+      i += 2;
+      const isi = [];
+      while (i < baris.length && baris[i].includes("|") && baris[i].trim()) isi.push(selTabel(baris[i++]).map(polos));
+      blok.push({ t: "tabel", kolom, baris: isi });
+      continue;
+    }
+    if (/^\s*>/.test(b)) {
+      const isi = [];
+      while (i < baris.length && /^\s*>/.test(baris[i])) isi.push(polos(baris[i++].replace(/^\s*>\s?/, "")));
+      blok.push({ t: "p", teks: isi.filter(Boolean).join("\n"), miring: true });
+      continue;
+    }
+    if (AWAL_DAFTAR.test(b)) {
+      while (i < baris.length && (AWAL_DAFTAR.test(baris[i]) || (/^\s{2,}\S/.test(baris[i]) && blok[blok.length - 1]?.t === "li"))) {
+        const m = baris[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if (m) {
+          const dalam = m[1].replace(/\t/g, "    ").length >= 2;
+          blok.push({ t: "li", label: /\d/.test(m[2]) ? m[2].replace(")", ".") : dalam ? "–" : "•", teks: `${dalam ? "   " : ""}${polos(m[3])}` });
+        } else blok[blok.length - 1].teks += ` ${polos(baris[i])}`;
+        i++;
+      }
+      continue;
+    }
+    const para = [];
+    while (i < baris.length && baris[i].trim() && !/^(#{1,6}\s|\s*```|\s*>)/.test(baris[i]) && !AWAL_DAFTAR.test(baris[i])
+      && !(baris[i].includes("|") && i + 1 < baris.length && POLA_TABEL.test(baris[i + 1]))) para.push(baris[i++]);
+    const tebal = para.length === 1 && /^\s*(\*\*|__)[^*_]+(\*\*|__)\s*:?\s*$/.test(para[0]);
+    blok.push({ t: "p", teks: para.map(polos).join("\n"), tebal });
+  }
+  return blok;
+}
+
+/** Semua tabel Markdown dalam teks, masing-masing dengan judul terdekat di atasnya (untuk satu sheet Excel per tabel). */
+export function tabelMarkdown(md) {
+  let judul = null;
+  const hasil = [];
+  for (const b of markdownKeBlok(md)) {
+    if (b.t === "h" || (b.t === "p" && b.tebal)) judul = b.teks.replace(/:$/, "");
+    if (b.t === "tabel" && b.kolom.length) hasil.push({ judul: judul || `Tabel ${hasil.length + 1}`, kolom: b.kolom, baris: b.baris });
+  }
+  return hasil;
+}
+
 function susunDaftar(item) {
   let html = "";
   const tumpukan = [];
