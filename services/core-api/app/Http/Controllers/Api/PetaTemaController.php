@@ -86,6 +86,16 @@ class PetaTemaController extends Controller
         return response()->json(['data' => $peta]);
     }
 
+    /** Keselarasan PBPM ↔ kurikulum nasional satu kelas × semester (UR-44): IKTP yang dicapai lewat tema, elemen CP, ketuntasan. */
+    public function keselarasanNasional(Request $request)
+    {
+        $data = $request->validate([
+            'id_periode' => 'required|exists:master_periode,id_periode',
+            'id_kelas' => 'required|exists:classes,id_kelas',
+        ]);
+        return response()->json(['data' => \App\Services\PbpmNasionalService::keselarasan($request->user(), $data['id_periode'], $data['id_kelas'])]);
+    }
+
     public function index(Request $request)
     {
         $request->validate(['status' => ['nullable', Rule::in(\App\Models\Atp::STATUS)], 'id_kelas' => 'nullable|string']);
@@ -127,11 +137,13 @@ class PetaTemaController extends Controller
         ]);
         $kelas = array_key_exists('id_kelas', $data) ? Classes::find($data['id_kelas']) : $peta?->kelas;
         $jumlah = (int) ($data['jumlah_minggu'] ?? $peta?->jumlah_minggu ?? 3);
+        $jaring = $this->jaringSah(PetaTema::normalJaring($data['jaring'] ?? $peta?->jaring));
         $isi = [
             'fase' => CapaianPembelajaran::faseKelas($kelas?->nama_kelas),
             'jumlah_minggu' => $jumlah,
-            'jaring' => $this->jaringSah(PetaTema::normalJaring($data['jaring'] ?? $peta?->jaring)),
-            'minggu' => PetaTema::normalMinggu($data['minggu'] ?? $peta?->minggu, $jumlah),
+            'jaring' => $jaring,
+            // TP per minggu hanya dari TP yang tertaut ke cabang spider web (TP yang dilepas dari cabang ikut lepas)
+            'minggu' => PetaTema::normalMinggu($data['minggu'] ?? $peta?->minggu, $jumlah, PetaTema::tpJaring($jaring)),
             'pola' => PetaTema::normalPola($data['pola'] ?? $peta?->pola),
         ];
         // High Level menjadi pusat spider web: teks kategori di jaring mengikuti nama High Level

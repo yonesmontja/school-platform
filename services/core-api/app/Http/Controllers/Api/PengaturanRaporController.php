@@ -45,6 +45,7 @@ class PengaturanRaporController extends Controller
             'bobot.*' => 'numeric|min:0|max:1',
             'tampilan_kokurikuler' => ['required', Rule::in(PengaturanRaporService::TAMPILAN)],
             'nomor_sk' => 'nullable|string|max:100',
+            'tampilkan_pbpm' => 'sometimes|boolean',
             'alasan' => 'nullable|string|max:500',
         ]);
         if ($periode->tanggal_mulai && $request->tanggal_rapor < $periode->tanggal_mulai->toDateString()) {
@@ -60,7 +61,9 @@ class PengaturanRaporController extends Controller
 
         $lama = PengaturanRapor::find($idPeriode);
         $sk = trim((string) $request->input('nomor_sk', $lama?->nomor_sk ?? '')) ?: null;
-        $baru = ['tanggal_rapor' => $request->tanggal_rapor, 'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tampilan_kokurikuler' => $request->tampilan_kokurikuler, 'nomor_sk' => $sk];
+        // Halaman Perjalanan Tema PBPM (UR-43) menyertai rapor; bawaan tampil
+        $pbpm = $request->has('tampilkan_pbpm') ? $request->boolean('tampilkan_pbpm') : (bool) ($lama?->tampilkan_pbpm ?? true);
+        $baru = ['tanggal_rapor' => $request->tanggal_rapor, 'mode_kalkulasi' => $request->mode_kalkulasi, 'bobot' => $bobot, 'tampilan_kokurikuler' => $request->tampilan_kokurikuler, 'nomor_sk' => $sk, 'tampilkan_pbpm' => $pbpm];
         $berubah = [];
         $hanyaIsiSk = false;
         $isiPokok = false;
@@ -71,6 +74,7 @@ class PengaturanRaporController extends Controller
             if ($lama->tampilan_kokurikuler !== $baru['tampilan_kokurikuler']) $berubah[] = 'kokurikuler ' . self::LABEL_TAMPILAN[$lama->tampilan_kokurikuler] . ' → ' . self::LABEL_TAMPILAN[$baru['tampilan_kokurikuler']];
             $isiPokok = count($berubah) > 0;
             if ($lama->nomor_sk !== $sk) $berubah[] = 'nomor SK ' . ($lama->nomor_sk ?? '-') . ' → ' . ($sk ?? '-');
+            if ((bool) ($lama->tampilkan_pbpm ?? true) !== $pbpm) $berubah[] = 'halaman Perjalanan Tema PBPM ' . ($pbpm ? 'ditampilkan' : 'disembunyikan');
             // Mengisi nomor SK yang sebelumnya kosong tidak perlu alasan; mengganti atau menghapusnya perlu
             $hanyaIsiSk = !$isiPokok && $lama->nomor_sk === null && $sk !== null;
             if (!$berubah) return response()->json(['message' => 'Tidak ada perubahan.', 'data' => PengaturanRaporService::untuk($periode)]);

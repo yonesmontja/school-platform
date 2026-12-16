@@ -27,6 +27,7 @@ class PetaTema extends Model
     public const FREKUENSI = ['HARIAN', 'PILIH', 'DUA_MINGGU'];
     public const ULANG = ['MINGGUAN', 'GANJIL', 'GENAP']; // GANJIL/GENAP = minggu tema ke-1,3,5… / ke-2,4,6…
     public const MAKS_SLOT = 80;
+    public const MAKS_TP_MINGGU = 40;
     public const PENDEKATAN_BAWAAN = 'Belajar dimulai dari inisiatif anak (anak memilih di tiap Rencana Sukses); alur MBK Syntax: '
         . 'Discovery - Konsep - Rencana Sukses - Implementasi - Evaluasi; penilaian STNKM skala 1-4; tidak ada perbandingan antarsiswa.';
 
@@ -98,14 +99,52 @@ class PetaTema extends Model
         return ['kategori' => self::teks($jaring['kategori'] ?? '', 40), 'mapel' => $mapel, 'konsep' => $konsep];
     }
 
-    /** Peta mingguan tepat sebanyak $jumlah minggu (baris yang ada dipertahankan, sisanya kosong). */
-    public static function normalMinggu($minggu, int $jumlah): array
+    /**
+     * Peta mingguan tepat sebanyak $jumlah minggu (baris yang ada dipertahankan, sisanya kosong).
+     * tp: IKTP (id_indikator) yang dicapai minggu itu, untuk pemetaan PBPM ↔ kurikulum nasional (UR-44).
+     * $tpSah: bila diberikan, tp minggu dibatasi pada TP yang tertaut ke cabang spider web.
+     */
+    public static function normalMinggu($minggu, int $jumlah, ?array $tpSah = null): array
     {
         $ada = collect(is_array($minggu) ? $minggu : [])->filter(fn($c) => is_array($c))->values();
-        return collect(range(1, max(1, min(self::MAKS_MINGGU, $jumlah))))->map(function ($ke) use ($ada) {
+        return collect(range(1, max(1, min(self::MAKS_MINGGU, $jumlah))))->map(function ($ke) use ($ada, $tpSah) {
             $baris = $ada->first(fn($m) => (int) ($m['ke'] ?? 0) === $ke) ?? $ada->get($ke - 1) ?? [];
-            return ['ke' => $ke] + collect(self::KOLOM_MINGGU)->mapWithKeys(fn($k) => [$k => self::teks($baris[$k] ?? '', $k === 'judul' ? 80 : 800)])->all();
+            $tp = array_values(array_unique(array_filter(array_map(fn($t) => self::teks($t, 50), is_array($baris['tp'] ?? null) ? $baris['tp'] : []))));
+            if ($tpSah !== null) $tp = array_values(array_intersect($tp, $tpSah));
+            return ['ke' => $ke] + collect(self::KOLOM_MINGGU)->mapWithKeys(fn($k) => [$k => self::teks($baris[$k] ?? '', $k === 'judul' ? 80 : 800)])->all()
+                + ['tp' => array_slice($tp, 0, self::MAKS_TP_MINGGU)];
         })->all();
+    }
+
+    /**
+     * Tema ditetapkan yang berjalan di kelas itu pada tanggal itu: [id_peta, minggu_ke] atau null. Rentang tema = Senin minggu
+     * tanggal_mulai sampai jumlah_minggu minggu kemudian (sama dengan jadwal tema). Dipakai menautkan karya & portofolio (UR-43).
+     */
+    public static function temaPada(?string $idKelas, $tanggal): ?array
+    {
+        if (!$idKelas || !$tanggal) return null;
+        $hari = \Carbon\Carbon::parse(is_string($tanggal) ? $tanggal : $tanggal->format('Y-m-d'))->startOfDay();
+        foreach (self::where('id_kelas', $idKelas)->where('status', 'DISETUJUI')->whereNotNull('tanggal_mulai')->orderByDesc('tanggal_mulai')->get(['id_peta', 'tanggal_mulai', 'jumlah_minggu']) as $t) {
+            $awal = \Carbon\Carbon::parse($t->tanggal_mulai->format('Y-m-d'))->startOfWeek(\Carbon\Carbon::MONDAY);
+            if ($hari->lt($awal)) continue;
+            $ke = intdiv((int) $awal->diffInDays($hari), 7) + 1;
+            if ($ke <= $t->jumlah_minggu) return [$t->id_peta, $ke];
+        }
+        return null;
+    }
+
+    /** Isi id_peta & minggu_ke karya/portofolio dari tema yang berjalan, bila belum diisi. */
+    public static function tautkan(Model $m): void
+    {
+        if ($m->id_peta || !$m->id_kelas || !$m->tanggal) return;
+        $hit = self::temaPada($m->id_kelas, $m->tanggal);
+        if ($hit) [$m->id_peta, $m->minggu_ke] = $hit;
+    }
+
+    /** Semua TP (id_indikator) yang tertaut ke cabang mapel spider web. */
+    public static function tpJaring(array $jaring): array
+    {
+        return collect($jaring['mapel'] ?? [])->pluck('tp')->flatten()->filter()->unique()->values()->all();
     }
 
     /** Rapikan pola terstruktur; slot tidak sah (jam terbalik, hari di luar Senin–Sabtu) dibuang, diurut per hari & jam. */

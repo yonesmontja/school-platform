@@ -23,7 +23,12 @@ class NotifikasiTest extends TestCase
     {
         parent::setUp();
         // Hari Minggu tidak ada pengingat presensi dan presensi ditolak; tes dijalankan pada hari Rabu agar tidak bergantung hari nyata
-        $this->travelTo(now()->next('Wednesday')->setTime(10, 0));
+        // Lompati masa libur Natal–Tahun Baru (20 Des–6 Jan) agar tanggal geser ±3 hari tidak jatuh pada hari libur nasional
+        $rabu = now()->next('Wednesday');
+        while (($rabu->month === 12 && $rabu->day >= 20) || ($rabu->month === 1 && $rabu->day <= 6)) {
+            $rabu->addWeek();
+        }
+        $this->travelTo($rabu->setTime(10, 0));
         $this->buatSekolah();
     }
 

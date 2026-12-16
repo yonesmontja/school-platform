@@ -164,6 +164,8 @@ class RaporController extends Controller
             // Ekstrakurikuler yang sudah bernilai (predikat + keterangan) untuk bagian C rapor
             'ekskul' => \App\Services\EkskulService::untukRapor($idPeriode, $idSiswa->all()),
             'catatan_p5' => TransCatatanP5::whereIn('id_proyek', $proyek->pluck('id_proyek'))->whereIn('id_siswa', $idSiswa)->get(['id_proyek', 'id_siswa', 'catatan_proses']),
+            // Perjalanan tema PBPM (inti kurikulum sekolah): tema ditetapkan + produk anak yang tertaut (UR-43)
+            'pbpm' => \App\Services\PbpmNasionalService::perjalanan($idKelas, $idPeriode, $idSiswa->all()),
         ];
     }
 

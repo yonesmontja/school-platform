@@ -13,7 +13,13 @@ class TransPortofolio extends Model
 
     protected $table = 'trans_portofolio';
     protected $fillable = ['id_siswa', 'id_periode', 'id_kelas', 'kategori', 'id_proyek', 'judul', 'deskripsi', 'tanggal', 'jenis', 'path', 'mime',
-        'ukuran', 'kelompok', 'status', 'unggulan', 'tanggapan', 'ditinjau_oleh', 'ditinjau_pada', 'dibuat_oleh'];
+        'ukuran', 'kelompok', 'status', 'unggulan', 'tanggapan', 'ditinjau_oleh', 'ditinjau_pada', 'dibuat_oleh', 'id_peta', 'minggu_ke'];
+
+    // Karya portofolio tertaut ke tema PBPM yang berjalan di kelas itu pada tanggalnya (UR-43)
+    protected static function booted(): void
+    {
+        static::saving(fn(self $p) => PetaTema::tautkan($p));
+    }
     protected $hidden = ['path'];
     protected $casts = ['tanggal' => 'date:Y-m-d', 'unggulan' => 'boolean', 'ditinjau_pada' => 'datetime', 'ukuran' => 'integer'];
     protected $appends = ['url'];

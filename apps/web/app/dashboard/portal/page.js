@@ -10,10 +10,11 @@ import autoTable from "jspdf-autotable";
 import { API_URL, authHeaders, useAkses } from "@/app/lib/akses";
 import {
   DIMENSI, RAPOR_CSS, PREVIEW_CSS, cssKakiRapor, hitungRapor, raporDariArsip, tanggalPanjang, todayYmd, deskripsiIndikator,
-  Sampul, Biodata, Akademik, RaporP5,
+  Sampul, Biodata, Akademik, RaporP5, RaporPbpm,
 } from "@/components/rapor/raporDokumen";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
 import PenjelasanDeskripsi from "@/components/rapor/PenjelasanDeskripsi";
+import TemaPbpmPortal from "@/components/portal/TemaPbpmPortal";
 import { FotoKecil } from "@/components/siswa/EditorFoto";
 import { KartuPeringatanSiswa } from "@/components/siswa/PeringatanDini";
 import UtasPesan from "@/components/siswa/UtasPesan";
@@ -39,6 +40,7 @@ const BOBOT_RATA = { S: 1, T: 1, N: 1, K: 1, M: 1 };
 const TAB = [
   { id: "ringkasan", label: "Ringkasan", icon: "bi-grid-1x2" },
   { id: "pengumuman", label: "Pengumuman", icon: "bi-megaphone" },
+  { id: "tema", label: "Tema PBPM", icon: "bi-bezier2" },
   { id: "capaian", label: "Capaian TP", icon: "bi-bullseye" },
   { id: "nilai", label: "Nilai", icon: "bi-journal-check" },
   { id: "tugas", label: "Tugas", icon: "bi-journal-arrow-up" },
@@ -317,6 +319,8 @@ function PortalPage() {
     const r = hitungRapor(data, idSiswa, mode, bobot);
     return r ? { ...r, proyek: tampilanKoku === "tidak" ? [] : r.proyek, elektronik: true } : null;
   }, [data, idSiswa, terbit, atur, tampilanKoku, arsip]);
+  // Perjalanan Tema PBPM (UR-43): pengaturan saat terbit bila dari arsip, selain itu pengaturan semester
+  const temaPbpm = useMemo(() => ((arsip ? arsip.meta?.tampilkan_pbpm !== false : atur?.tampilkan_pbpm !== false) ? rapor?.pbpm || [] : []), [arsip, atur, rapor]);
   const tandaiTerima = (hasil) => setData((d) => ({ ...d, terbit: (d.terbit || []).map((t) => (t.id_siswa === idSiswa ? { ...t, ...hasil } : t)) }));
   const siswa = anak.find((s) => s.id_siswa === idSiswa);
 
@@ -809,6 +813,8 @@ function PortalPage() {
 
           {tab === "kalender" && <KaldikPortal />}
 
+          {tab === "tema" && <TemaPbpmPortal tema={rapor?.pbpm} />}
+
           {tab === "ekskul" && <EkskulPortal idSiswa={idSiswa} idPeriode={idPeriode} />}
 
           {tab === "pengumuman" && <DaftarPengumuman portal idBuka={params.get("id")} />}
@@ -842,10 +848,11 @@ function PortalPage() {
               </div>
               {terbit && <KonfirmasiRapor terbit={terbit} idSiswa={idSiswa} idPeriode={idPeriode} bolehIsi={!staf} onTerima={tandaiTerima} />}
               <PenjelasanDeskripsi settings={data?.settings} untukOrtu={role === "ortu"} />
-              <div className="rapor-preview" ref={previewRef} style={{ "--hal-total": `"${3 + rapor.proyek.length}"` }}>
+              <div className="rapor-preview" ref={previewRef} style={{ "--hal-total": `"${3 + temaPbpm.length + rapor.proyek.length}"` }}>
                 <Sampul r={rapor} pecah />
                 <Biodata r={rapor} tanggal={tanggalRapor} pecah />
-                <Akademik r={rapor} tanggal={tanggalRapor} pecah={rapor.proyek.length > 0} />
+                <Akademik r={rapor} tanggal={tanggalRapor} pecah={temaPbpm.length + rapor.proyek.length > 0} />
+                {temaPbpm.map((t, i) => <RaporPbpm key={t.id_peta} r={rapor} tema={t} tanggal={tanggalRapor} pecah={i < temaPbpm.length - 1 || rapor.proyek.length > 0} />)}
                 {rapor.proyek.map((p, i) => <RaporP5 key={p.id_proyek} r={rapor} proyek={p} urutan={i + 1} tanggal={tanggalRapor} pecah={i < rapor.proyek.length - 1} tampilan={tampilanKoku} />)}
               </div>
             </>

@@ -33,7 +33,7 @@ const kalibrasi = (p) => (p.jaring?.mapel || []).length ? `<h3>Kalibrasi mata pe
   ${p.jaring.mapel.map((c) => `<tr><td class="l">${esc(c.nama)}</td><td>${teks(c.kalibrasi)}${(c.tp || []).length ? `<div class="tp">TP: ${c.tp.map((t) => esc(p.tp_detail?.[t] || t)).join("; ")}</div>` : ""}</td></tr>`).join("")}</table>` : "";
 
 const mingguan = (p) => `<h3>Peta mingguan</h3><table class="data"><tr><th style="width:14%">Minggu</th><th>Realita (yang dialami anak)</th><th>Imajinasi (yang dibuat anak)</th><th>Makna</th><th>Produk anak (tanpa peringkat)</th></tr>
-  ${(p.minggu || []).map((m) => `<tr><td class="l">Minggu ${m.ke}${m.judul ? `: ${esc(m.judul)}` : ""}</td><td>${teks(m.realita)}</td><td>${teks(m.imajinasi)}</td><td>${teks(m.makna)}</td><td>${teks(m.produk)}</td></tr>`).join("")}</table>`;
+  ${(p.minggu || []).map((m) => `<tr><td class="l">Minggu ${m.ke}${m.judul ? `: ${esc(m.judul)}` : ""}</td><td>${teks(m.realita)}</td><td>${teks(m.imajinasi)}</td><td>${teks(m.makna)}</td><td>${teks(m.produk)}${(m.tp || []).length ? `<div class="tp">TP dicapai: ${m.tp.map((t) => esc(p.tp_detail?.[t] || t)).join("; ")}</div>` : ""}</td></tr>`).join("")}</table>`;
 
 const pola = (p) => {
   const hari = HARI.filter(([k]) => k !== "sabtu" || p.pola?.sabtu);

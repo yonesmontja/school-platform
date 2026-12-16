@@ -27,6 +27,7 @@ export const JENIS_DOKUMEN = [
   { value: "lengkap", label: "Buku Lengkap" },
   { value: "akademik", label: "Akademik Saja" },
   { value: "p5", label: "Kokurikuler Saja" },
+  { value: "pbpm", label: "Perjalanan Tema PBPM Saja" },
 ];
 // Tampilan halaman kokurikuler di rapor (dipilih saat mencetak)
 export const TAMPILAN_KOKURIKULER = [
@@ -302,6 +303,8 @@ export function hitungRapor(data, idSiswa, modeKalkulasi, bobot) {
     // Ekskul bernilai (C. Ekstrakurikuler); tidak ada di data lama → bagian tidak ditampilkan dan huruf bagian tetap
     ...(Array.isArray(data.ekskul) ? { ekskul: data.ekskul.filter((e) => e.id_siswa === idSiswa).map((e) => ({ nama: e.nama, jenis: e.jenis, predikat: PREDIKAT_EKSKUL[e.predikat] || e.predikat, keterangan: e.keterangan || "" })) } : {}),
     proyek,
+    // Perjalanan tema PBPM (inti kurikulum sekolah): tema ditetapkan + produk anak ini per tema, tanpa angka/peringkat
+    ...(data.pbpm ? { pbpm: (data.pbpm.tema || []).map((t) => ({ ...t, produk: (data.pbpm.produk || []).filter((p) => p.id_peta === t.id_peta && p.id_siswa === idSiswa).map(({ id_siswa, id_peta, ...p }) => p) })) } : {}), // eslint-disable-line no-unused-vars
     // Keputusan kenaikan kelas yang sudah disahkan kepala sekolah (hanya semester Genap)
     kenaikan: (data.kenaikan || []).find((k) => k.id_siswa === idSiswa) || null,
     // Rapor resmi yang berlaku (QR keaslian & tanda tangan elektronik); halaman bisa mengosongkannya bila pengaturan cetak berbeda
@@ -661,6 +664,59 @@ const BarisKelompokMapel = ({ rows }) => {
     </Fragment>,
   ] : []);
 };
+
+const tglPendek = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-");
+
+/**
+ * Halaman rapor sekolah "Perjalanan Tema PBPM" (UR-43): satu tema kurikulum PBPM (Pengkajian Budaya Papua dan Modernisasi)
+ * per halaman — realita, imajinasi, makna tiap minggu — dan produk anak ini tanpa angka atau peringkat. Melengkapi format
+ * rapor kurikulum nasional; isi ikut diarsipkan saat rapor terbit.
+ */
+export const RaporPbpm = ({ r, tema, tanggal, pecah }) => (
+  <HalamanBerkop r={r} tanggal={tanggal} pecah={pecah} footer={(
+    <>
+      <div className="rp-title">PRODUK ANAK (TANPA PERINGKAT)</div>
+      <table className="rp-table" data-rapor-pbpm-produk>
+        <thead><tr><th width="6%">No</th><th width="30%">Produk / Karya</th><th width="16%">Tanggal</th><th>Catatan Guru</th></tr></thead>
+        <tbody>
+          {tema.produk.length === 0 && <tr><td className="rp-c">-</td><td colSpan="3">Belum ada produk yang tercatat untuk tema ini.</td></tr>}
+          {tema.produk.map((p, i) => (
+            <tr key={`${p.judul}-${i}`}>
+              <td className="rp-c">{i + 1}</td>
+              <td><strong>{p.judul}</strong>{p.minggu_ke ? <span style={{ fontSize: 10 }}> · minggu {p.minggu_ke}</span> : null}{p.unggulan ? <span style={{ fontSize: 10 }}> · karya unggulan</span> : null}</td>
+              <td className="rp-c">{tglPendek(p.tanggal)}</td>
+              <td style={{ fontSize: 11, lineHeight: 1.4 }}>{p.catatan || "-"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )}>
+    <div className="rp-title" style={{ marginTop: 0 }}>PERJALANAN TEMA PBPM (PENGKAJIAN BUDAYA PAPUA DAN MODERNISASI)</div>
+    <div className="rp-proyek" data-rapor-pbpm={tema.id_peta}>
+      {tema.kategori ? <span style={{ fontSize: 11 }}>{tema.kategori} · </span> : null}<strong>{tema.judul}</strong>
+      <span style={{ fontSize: 11 }}> · {tema.jumlah_minggu} minggu{tema.tanggal_mulai ? `, mulai ${tglPendek(tema.tanggal_mulai)}` : ""}</span>
+      {tema.mapel?.length > 0 && <><br /><span style={{ fontSize: 11 }}>Mata pelajaran yang terhubung: {tema.mapel.join(", ")}</span></>}
+    </div>
+    <table className="rp-table">
+      <thead><tr><th width="16%">Minggu</th><th width="28%">Realita<br /><span style={{ fontWeight: "normal", fontSize: 10 }}>yang dialami anak</span></th><th width="28%">Imajinasi<br /><span style={{ fontWeight: "normal", fontSize: 10 }}>yang dibuat anak</span></th><th>Makna<br /><span style={{ fontWeight: "normal", fontSize: 10 }}>nilai yang ditemukan</span></th></tr></thead>
+      <tbody>
+        {tema.minggu.map((m) => (
+          <tr key={m.ke}>
+            <td><strong>Minggu {m.ke}</strong>{m.judul ? <><br />{m.judul}</> : null}</td>
+            <td style={{ fontSize: 11, lineHeight: 1.4 }}>{m.realita || "-"}</td>
+            <td style={{ fontSize: 11, lineHeight: 1.4 }}>{m.imajinasi || "-"}</td>
+            <td style={{ fontSize: 11, lineHeight: 1.4 }}>{m.makna || "-"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div style={{ fontSize: 10, marginTop: 6, fontStyle: "italic" }}>
+      PBPM adalah kurikulum inti Sekolah Anak Papua: belajar berangkat dari realita anak, diolah menjadi imajinasi dan makna, lalu diwujudkan
+      sebagai produk anak yang dihargai tanpa peringkat. Capaian kurikulum nasional dilaporkan di bagian A (intrakurikuler).
+    </div>
+  </HalamanBerkop>
+);
 
 // tampilan: "deskripsi" (format rapor 2025) atau "lengkap" (deskripsi + tabel dimensi & predikat)
 export const RaporP5 = ({ r, proyek, urutan, tanggal, pecah, tampilan = "deskripsi" }) => {

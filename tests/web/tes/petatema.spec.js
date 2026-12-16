@@ -2,7 +2,7 @@
 // peta mingguan, pola mingguan terstruktur (slot), ekspor PDF/Word/PNG, menetapkan, lalu Buat Jadwal; guru hanya melihat dan
 // menautkan peta tema dari editor jadwal.
 const fs = require("fs");
-const { test, expect, pilih, selectBerlabel } = require("../bantu");
+const { test, expect, pilih, selectBerlabel, masukApi, API } = require("../bantu");
 
 test.describe.configure({ mode: "serial" });
 
@@ -41,6 +41,9 @@ test("kepala sekolah menyusun peta tema, slot pola dari rekomendasi, ekspor, men
   await editor.getByLabel("Realita minggu 1").fill("Anak bermain bola di kampung");
   await editor.getByLabel("Imajinasi minggu 1").fill("Menggambar lapangan impian");
   await editor.getByLabel("Produk anak minggu 1").fill("Gambar lapangan");
+  // UR-44: TP cabang dibagikan ke minggu tema (TP/IKTP yang dicapai, untuk pelaporan kurikulum nasional)
+  await editor.getByRole("button", { name: "Bagi TP ke minggu" }).click();
+  await expect(editor.locator('[data-tp-minggu="1"]')).toContainText(/pembilang dan penyebut/);
 
   // Diagram ikut berubah langsung
   // Kategori diisi setelah isian lain: bila diketik saat editor baru terbuka, bisa tertimpa data yang selesai dimuat
@@ -116,6 +119,21 @@ test("kepala sekolah menyusun peta tema, slot pola dari rekomendasi, ekspor, men
   // Cek keselarasan TP & CP
   await editor.getByRole("button", { name: "Periksa keselarasan" }).click();
   await expect(editor.locator("[data-keselarasan] table")).toContainText("Matematika", { timeout: 30_000 });
+
+  // UR-44: laporan Keselarasan PBPM ↔ Kurikulum Nasional memetakan IKTP ke tema & minggunya
+  await page.goto("/dashboard/perangkat-ajar?tab=tema");
+  await page.getByRole("button", { name: /Keselarasan PBPM/ }).click({ timeout: 60_000 });
+  const lapor = page.locator("[data-keselarasan-nasional]");
+  await lapor.getByLabel("Kelas").selectOption({ label: "4A" });
+  await expect(lapor).toContainText("Main Bola E2E (minggu 1)", { timeout: 30_000 });
+  const [xlsx] = await Promise.all([page.waitForEvent("download"), lapor.getByRole("button", { name: "Excel" }).click()]);
+  expect(xlsx.suggestedFilename()).toMatch(/^Keselarasan_PBPM_4A.*\.xlsx$/);
+
+  // UR-43: data rapor kelas memuat perjalanan tema yang ditetapkan (halaman Perjalanan Tema PBPM)
+  const kepsek = await masukApi("kepsek");
+  const rapor = await (await fetch(`${API}/api/rapor/data?id_kelas=KLS-E4A&id_periode=PER-E2E`, { headers: { Authorization: `Bearer ${kepsek.access_token}`, Accept: "application/json" } })).json();
+  const tema = rapor.pbpm.tema.find((t) => t.judul === "Main Bola E2E");
+  expect(tema.minggu[0].realita).toBe("Anak bermain bola di kampung");
 });
 
 test("guru melihat peta tema yang ditetapkan (tanpa mengubah) dan menautkannya dari editor jadwal", async ({ page, masuk }) => {

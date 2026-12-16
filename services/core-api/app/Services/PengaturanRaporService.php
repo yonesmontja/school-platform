@@ -68,6 +68,8 @@ class PengaturanRaporService
             'mode_kalkulasi' => $dasar?->mode_kalkulasi ?? '2',
             'bobot' => ($dasar?->mode_kalkulasi ?? '2') === '3' ? array_merge(self::BOBOT_BAWAAN, $dasar->bobot ?? []) : null,
             'tampilan_kokurikuler' => $dasar?->tampilan_kokurikuler ?? 'deskripsi',
+            // Halaman Perjalanan Tema PBPM di rapor sekolah (UR-43); bawaan tampil
+            'tampilkan_pbpm' => (bool) ($dasar?->tampilkan_pbpm ?? true),
             // Nomor SK kepala sekolah untuk rapor semester ini (tidak diwarisi dari semester sebelumnya)
             'nomor_sk' => $row?->nomor_sk,
             'ditetapkan_oleh' => $row?->penetap?->name,

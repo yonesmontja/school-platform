@@ -10,6 +10,7 @@ import { WARNA_CABANG, diagramPeta } from "./jaring";
 import { cetakPetaTema, unduhPngPetaTema, unduhWordPetaTema } from "./cetakPetaTema";
 import Pengisi from "@/components/dashboard/Pengisi";
 import PolaJadwalTema, { CekKeselarasan, FREKUENSI, HARI_SLOT, jpDariSlot, targetJp } from "./PolaJadwalTema";
+import KeselarasanNasional from "./KeselarasanNasional";
 
 const HARI = [["senin", "Senin"], ["selasa", "Selasa"], ["rabu", "Rabu"], ["kamis", "Kamis"], ["jumat", "Jumat"], ["sabtu", "Sabtu"]];
 const KOLOM_MINGGU = [
@@ -19,7 +20,26 @@ const KOLOM_MINGGU = [
   ["produk", "Produk anak", "Tanpa peringkat"],
 ];
 const idAcak = () => Math.random().toString(36).slice(2, 10);
-const mingguKosong = (ke) => ({ ke, judul: "", realita: "", imajinasi: "", makna: "", produk: "" });
+const mingguKosong = (ke) => ({ ke, judul: "", realita: "", imajinasi: "", makna: "", produk: "", tp: [] });
+
+/**
+ * Bagi TP tiap cabang ke minggu tema secara berurutan (TP ke-k dari n TP cabang → minggu floor(k·M/n)+1), tanpa AI.
+ * TP yang sudah ditandai di minggu mana pun dibiarkan; hanya TP cabang yang belum punya minggu yang dibagikan.
+ */
+export function bagiTpKeMinggu(jaring, minggu) {
+  const sudah = new Set(minggu.flatMap((m) => m.tp || []));
+  const hasil = minggu.map((m) => ({ ...m, tp: [...(m.tp || [])] }));
+  const M = hasil.length;
+  (jaring.mapel || []).forEach((c) => {
+    const sisa = (c.tp || []).filter((t) => !sudah.has(t));
+    sisa.forEach((t, k) => {
+      const ke = Math.min(M - 1, Math.floor((k * M) / sisa.length));
+      hasil[ke].tp.push(t);
+      sudah.add(t);
+    });
+  });
+  return hasil;
+}
 // Peta tema tidak "disetujui" tetapi ditetapkan kepala sekolah
 const statusTema = (s) => (s === "DISETUJUI" ? { ...STATUS.DISETUJUI, label: "Ditetapkan" } : STATUS[s] || STATUS.DRAF);
 const bolehSusun = (akses) => akses.isAdmin || akses.isKepsek;
@@ -30,6 +50,7 @@ export default function TabPetaTema({ referensi, akses, statusAwal, temaAwal }) 
   const [status, setStatus] = useState(statusAwal || "");
   const [buka, setBuka] = useState(temaAwal || null);
   const [baru, setBaru] = useState(false);
+  const [selaras, setSelaras] = useState(false);
 
   const muat = useCallback(() => {
     minta("GET", `/perangkat-ajar/tema${status ? `?status=${status}` : ""}`).then((r) => setDaftar(r.data)).catch((err) => Swal.fire("Gagal memuat", err.message, "error"));
@@ -67,8 +88,11 @@ export default function TabPetaTema({ referensi, akses, statusAwal, temaAwal }) 
             <button key={k} className={`btn ${status === k ? "btn-primary" : "btn-outline-primary"}`} onClick={() => setStatus(k)}>{label}</button>
           ))}
         </div>
-        {bolehSusun(akses) && <button className="btn btn-sm btn-primary ms-auto" onClick={() => setBaru(true)}><i className="bi bi-plus-lg me-1"></i>Peta tema baru</button>}
+        <button className={`btn btn-sm ${selaras ? "btn-success" : "btn-outline-success"} ms-auto`} onClick={() => setSelaras((x) => !x)} aria-pressed={selaras}>
+          <i className="bi bi-diagram-3 me-1"></i>Keselarasan PBPM ↔ Nasional</button>
+        {bolehSusun(akses) && <button className="btn btn-sm btn-primary" onClick={() => setBaru(true)}><i className="bi bi-plus-lg me-1"></i>Peta tema baru</button>}
       </div>
+      {selaras && <KeselarasanNasional referensi={referensi} onTutup={() => setSelaras(false)} />}
       {!daftar ? <div className="text-muted small"><span className="spinner-border spinner-border-sm me-2"></span>Memuat…</div>
         : !daftar.length ? (
           <div className="text-center text-muted py-5"><i className="bi bi-bezier2 fs-1 d-block mb-2"></i>
@@ -256,6 +280,8 @@ function EditorTema({ id, referensi, akses, onKembali }) {
   const mapelRef = ref?.mapel || [];
   const tpMapel = (idMapel) => mapelRef.find((m) => m.id_mapel === idMapel)?.tp || [];
   const namaTp = (t) => p.tp_detail?.[t] || mapelRef.flatMap((m) => m.tp).find((x) => x.id_indikator === t)?.deskripsi || t;
+  // TP yang tertaut ke cabang spider web: pilihan TP per minggu (pemetaan PBPM ↔ kurikulum nasional)
+  const tpCabang = p.jaring.mapel.flatMap((c) => (c.tp || []).map((t) => ({ t, mapel: c.nama })));
 
   const payload = () => ({
     judul: p.judul, id_kelas: p.id_kelas || null, id_periode: p.id_periode || null, tanggal_mulai: p.tanggal_mulai || null,
@@ -619,16 +645,36 @@ function EditorTema({ id, referensi, akses, onKembali }) {
 
       {/* Peta mingguan */}
       <div className="card shadow-sm mb-3">
-        <div className="card-header fw-semibold"><i className="bi bi-calendar-week me-1 text-primary"></i>Peta mingguan: Realita → Imajinasi → Makna → Produk anak</div>
+        <div className="card-header fw-semibold d-flex flex-wrap align-items-center gap-2">
+          <span className="me-auto"><i className="bi bi-calendar-week me-1 text-primary"></i>Peta mingguan: Realita → Imajinasi → Makna → Produk anak</span>
+          {bisa && tpCabang.length > 0 && <button type="button" className="btn btn-sm btn-outline-success" onClick={() => ubah({ minggu: bagiTpKeMinggu(p.jaring, p.minggu) })}
+            title="TP cabang yang belum punya minggu dibagikan berurutan ke minggu tema"><i className="bi bi-distribute-horizontal me-1"></i>Bagi TP ke minggu</button>}
+        </div>
         <div className="card-body">
           <div className="table-responsive">
             <table className="table table-sm align-top pt-minggu mb-0">
-              <thead><tr><th style={{ minWidth: 150 }}>Minggu</th>{KOLOM_MINGGU.map(([k, l, b]) => <th key={k} style={{ minWidth: 190 }}>{l}<div className="small fw-normal text-muted">{b}</div></th>)}</tr></thead>
+              <thead><tr><th style={{ minWidth: 150 }}>Minggu</th>{KOLOM_MINGGU.map(([k, l, b]) => <th key={k} style={{ minWidth: 190 }}>{l}<div className="small fw-normal text-muted">{b}</div></th>)}
+                <th style={{ minWidth: 220 }}>TP/IKTP dicapai<div className="small fw-normal text-muted">Kurikulum nasional (pelaporan)</div></th></tr></thead>
               <tbody>
                 {p.minggu.map((m, i) => (
                   <tr key={m.ke}>
                     <td><div className="small fw-semibold mb-1">Minggu {m.ke}</div><input className="form-control form-control-sm" maxLength={80} aria-label={`Judul minggu ${m.ke}`} placeholder="mis. Aku" readOnly={!bisa} value={m.judul} onChange={(e) => ubahMinggu(i, "judul", e.target.value)} /></td>
                     {KOLOM_MINGGU.map(([k, l]) => <td key={k}><Teks label={`${l} minggu ${m.ke}`} bisa={bisa} baris={3} nilai={m[k]} ubah={(v) => ubahMinggu(i, k, v)} /></td>)}
+                    <td data-tp-minggu={m.ke}>
+                      <div className="d-flex flex-wrap gap-1">
+                        {(m.tp || []).map((t) => (
+                          <span key={t} className="badge text-bg-light border fw-normal text-wrap text-start">{namaTp(t)}
+                            {bisa && <button type="button" className="btn-close ms-1" style={{ fontSize: ".5rem" }} aria-label="Lepas TP dari minggu" onClick={() => ubahMinggu(i, "tp", m.tp.filter((x) => x !== t))}></button>}</span>
+                        ))}
+                        {!(m.tp || []).length && <span className="small text-muted">{tpCabang.length ? "Belum ada TP" : "Tautkan TP ke cabang mapel dulu"}</span>}
+                      </div>
+                      {bisa && tpCabang.length > 0 && (
+                        <select className="form-select form-select-sm mt-1" aria-label={`Tambah TP minggu ${m.ke}`} value="" onChange={(e) => e.target.value && ubahMinggu(i, "tp", [...(m.tp || []), e.target.value])}>
+                          <option value="">+ Tambah TP…</option>
+                          {tpCabang.filter(({ t }) => !(m.tp || []).includes(t)).map(({ t, mapel }) => <option key={t} value={t}>{mapel}: {namaTp(t).slice(0, 90)}</option>)}
+                        </select>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

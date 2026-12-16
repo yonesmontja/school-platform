@@ -7,7 +7,7 @@ import { PESAN_PULIH, bacaPulih, hapusPulih, simpanPulih } from "@/app/lib/pulih
 
 const getToken = () => localStorage.getItem("token");
 import {
-  DIMENSI, FRASA_POSITIF, FRASA_BIMBINGAN, MODE_KALKULASI, JENIS_DOKUMEN, AI_MODES, PREDIKAT, CATATAN_DEFAULT, CATATAN_P5_DEFAULT, num, rata, todayYmd, tanggalPanjang, formatNomorWA, labelKelasResmi, mapelBerlaku, hitungRapor, arsipRapor, raporDariArsip, susunPesanWA, RAPOR_CSS, PREVIEW_CSS, cssKakiRapor, KopIdentitas, TandaTangan, HalamanBerkop, Sampul, Biodata, Akademik, RaporP5, TAMPILAN_KOKURIKULER,
+  DIMENSI, FRASA_POSITIF, FRASA_BIMBINGAN, MODE_KALKULASI, JENIS_DOKUMEN, AI_MODES, PREDIKAT, CATATAN_DEFAULT, CATATAN_P5_DEFAULT, num, rata, todayYmd, tanggalPanjang, formatNomorWA, labelKelasResmi, mapelBerlaku, hitungRapor, arsipRapor, raporDariArsip, susunPesanWA, RAPOR_CSS, PREVIEW_CSS, cssKakiRapor, KopIdentitas, TandaTangan, HalamanBerkop, Sampul, Biodata, Akademik, RaporP5, RaporPbpm, TAMPILAN_KOKURIKULER,
 } from "@/components/rapor/raporDokumen";
 import { API_URL } from "@/app/lib/config";
 import { ttdDataUrl } from "@/app/lib/ttd";
@@ -206,6 +206,10 @@ export default function CetakRaporPage() {
   // Semester tanpa kokurikuler: pengaturan semester "tidak dipakai" (bukan hanya rapor yang sedang tampil)
   const tanpaKokurikuler = tampilanTampil === "tidak" || (!rapor?.dariArsip && tampilanKokurikuler === "tidak");
   useEffect(() => { if (tanpaKokurikuler && jenisDokumen === "p5") setJenisDokumen("lengkap"); }, [tanpaKokurikuler, jenisDokumen]);
+  // Halaman Perjalanan Tema PBPM (UR-43): menurut pengaturan semester, atau pengaturan saat terbit bila dari arsip
+  const tampilkanPbpm = rapor?.dariArsip ? rapor.meta?.tampilkan_pbpm !== false : pengaturan?.tampilkan_pbpm !== false;
+  const temaPbpm = useMemo(() => (tampilkanPbpm ? rapor?.pbpm || [] : []), [tampilkanPbpm, rapor]);
+  useEffect(() => { if (rapor && !temaPbpm.length && jenisDokumen === "pbpm") setJenisDokumen("lengkap"); }, [rapor, temaPbpm.length, jenisDokumen]);
   // Cuplikan rapor seluruh rombel (nilai per mapel seperti tercetak) untuk diterbitkan
   const susunKiriman = () => (data?.students || []).map((s) => {
     const r = hitungRapor(data, s.id_siswa, modeKalkulasi, bobot);
@@ -214,7 +218,7 @@ export default function CetakRaporPage() {
       rata_umum: r && r.rataUmum !== "-" ? Number(r.rataUmum) : null,
       mapel: (r?.mapelRows || []).map((m) => ({ nama: m.nama, kkm: m.kkm, nilai: m.nilai })),
       // Arsip rapor final: isi rapor seperti tercetak beserta pengaturan semester saat terbit
-      arsip: arsipRapor(r, { tanggal: tanggalRapor, mode_kalkulasi: modeKalkulasi, bobot: modeKalkulasi === "3" ? bobot : null, tampilan_kokurikuler: tampilanKokurikuler }),
+      arsip: arsipRapor(r, { tanggal: tanggalRapor, mode_kalkulasi: modeKalkulasi, bobot: modeKalkulasi === "3" ? bobot : null, tampilan_kokurikuler: tampilanKokurikuler, tampilkan_pbpm: pengaturan?.tampilkan_pbpm !== false }),
     };
   });
   const wa = useMemo(() => (rapor ? susunPesanWA(rapor) : null), [rapor]);
@@ -233,10 +237,12 @@ export default function CetakRaporPage() {
     if (!rapor) return [];
     const list = [];
     if (jenisDokumen === "lengkap") list.push({ key: "sampul", jenis: "sampul" }, { key: "biodata", jenis: "biodata" });
-    if (jenisDokumen !== "p5") list.push({ key: "akademik", jenis: "akademik" });
-    if (jenisDokumen !== "akademik" && !tanpaKokurikuler) rapor.proyek.forEach((p, i) => list.push({ key: p.id_proyek, jenis: "p5", proyek: p, urutan: i + 1 }));
+    if (jenisDokumen === "lengkap" || jenisDokumen === "akademik") list.push({ key: "akademik", jenis: "akademik" });
+    // Perjalanan Tema PBPM: satu halaman per tema, sesudah capaian akademik
+    if (jenisDokumen === "lengkap" || jenisDokumen === "pbpm") temaPbpm.forEach((t) => list.push({ key: `pbpm-${t.id_peta}`, jenis: "pbpm", tema: t }));
+    if ((jenisDokumen === "lengkap" || jenisDokumen === "p5") && !tanpaKokurikuler) rapor.proyek.forEach((p, i) => list.push({ key: p.id_proyek, jenis: "p5", proyek: p, urutan: i + 1 }));
     return list;
-  }, [rapor, jenisDokumen, tanpaKokurikuler]);
+  }, [rapor, jenisDokumen, tanpaKokurikuler, temaPbpm]);
 
   const siswaList = data?.students || [];
   const idxSiswa = siswaList.findIndex((s) => s.id_siswa === filters.id_siswa);
@@ -408,7 +414,7 @@ export default function CetakRaporPage() {
             <div className="col-12 col-sm-6 col-lg-3">
               <label className="form-label fw-semibold small mb-1">Jenis Dokumen</label>
               <select className="form-select" value={jenisDokumen} onChange={(e) => setJenisDokumen(e.target.value)}>
-                {JENIS_DOKUMEN.filter((j) => !(tanpaKokurikuler && j.value === "p5")).map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}
+                {JENIS_DOKUMEN.filter((j) => !(tanpaKokurikuler && j.value === "p5") && !(j.value === "pbpm" && !temaPbpm.length)).map((j) => <option key={j.value} value={j.value}>{j.label}</option>)}
               </select>
             </div>
             <div className="col-12 col-lg-9">
@@ -536,6 +542,7 @@ export default function CetakRaporPage() {
                 if (h.jenis === "sampul") return <Sampul key={h.key} r={rapor} pecah={pecah} />;
                 if (h.jenis === "biodata") return <Biodata key={h.key} r={rapor} tanggal={tglTampil} pecah={pecah} />;
                 if (h.jenis === "akademik") return <Akademik key={h.key} r={rapor} tanggal={tglTampil} pecah={pecah} />;
+                if (h.jenis === "pbpm") return <RaporPbpm key={h.key} r={rapor} tema={h.tema} tanggal={tglTampil} pecah={pecah} />;
                 return <RaporP5 key={h.key} r={rapor} proyek={h.proyek} urutan={h.urutan} tanggal={tglTampil} pecah={pecah} tampilan={tampilanTampil} />;
               })}
               {halaman.length === 0 && <div className="text-center text-muted py-5">Tidak ada halaman untuk jenis dokumen ini.</div>}

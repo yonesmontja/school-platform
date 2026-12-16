@@ -115,6 +115,8 @@ export const BAGIAN = [
       "Promes menampilkan daftar sesi yang belum tertaut TP; tekan tanggalnya untuk langsung membuka detail sesi itu di Jadwal. Sesi remedial individual dari Tindak Lanjut tidak dihitung di Promes.",
       "High Level dipakai bersama oleh Peta Tema dan Materi. High Level baru bisa ditambahkan kepala sekolah/admin langsung dari pilihan High Level di Peta Tema.",
       "Sesi dari Peta Tema \"terima jadi\": menggeser satu rangkaian sesi tema di Jadwal ikut mengubah pola tema dan dihitung sebagai perubahan (maks. 3 kali sebelum dikunci kepala sekolah).",
+      "Tiap minggu tema mencatat TP/IKTP yang dicapai (hanya TP dari cabang spider web; tombol Bagi TP ke minggu membaginya otomatis). Tombol Keselarasan PBPM ↔ Nasional di daftar tema memetakan tema ke TP dan elemen CP kurikulum nasional untuk laporan ke dinas (PDF/Excel).",
+      "Karya dan portofolio siswa tertaut sendiri ke tema yang sedang berjalan pada tanggalnya. Rapor memuat halaman Perjalanan Tema PBPM (realita, imajinasi, makna, produk anak tanpa peringkat) di samping format nasional; halaman ini bisa dimatikan di Pengaturan Rapor Semester. Orang tua melihatnya di tab Tema PBPM pada portal.",
     ],
   },
   {

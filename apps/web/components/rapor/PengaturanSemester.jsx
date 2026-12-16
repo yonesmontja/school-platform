@@ -25,7 +25,7 @@ export default function PengaturanSemester({ idPeriode, pengaturan, bolehUbah, o
   const bisaAtur = bolehUbah && !p.tertutup;
 
   const mulai = () => {
-    setForm({ tanggal_rapor: p.tanggal_rapor || "", mode_kalkulasi: p.mode_kalkulasi, bobot: { ...BOBOT_BAWAAN, ...(p.bobot || {}) }, tampilan_kokurikuler: p.tampilan_kokurikuler, nomor_sk: p.nomor_sk || "", alasan: "" });
+    setForm({ tanggal_rapor: p.tanggal_rapor || "", mode_kalkulasi: p.mode_kalkulasi, bobot: { ...BOBOT_BAWAAN, ...(p.bobot || {}) }, tampilan_kokurikuler: p.tampilan_kokurikuler, nomor_sk: p.nomor_sk || "", tampilkan_pbpm: p.tampilkan_pbpm !== false, alasan: "" });
     setBuka(true);
   };
   const simpan = async () => {
@@ -67,6 +67,7 @@ export default function PengaturanSemester({ idPeriode, pengaturan, bolehUbah, o
             <div className="col-12 col-md-3"><div className="text-muted">Tanggal rapor</div><div className="fw-semibold" data-tanggal-rapor>{p.tanggal_rapor ? tanggalPanjang(p.tanggal_rapor) : "Belum ditetapkan"}</div></div>
             <div className="col-12 col-md-4"><div className="text-muted">Kalkulasi akademik</div><div className="fw-semibold">{mode?.label}</div><div className="text-muted" style={{ fontSize: ".75rem" }}>{mode?.info}</div></div>
             <div className="col-12 col-md-5"><div className="text-muted">Tampilan kokurikuler</div><div className="fw-semibold">{tampilan?.label}</div></div>
+            <div className="col-12 col-md-7"><div className="text-muted">Perjalanan Tema PBPM</div><div className="fw-semibold" data-tampilkan-pbpm>{p.tampilkan_pbpm !== false ? "Ditampilkan sesudah capaian akademik (satu halaman per tema)" : "Tidak ditampilkan di rapor"}</div></div>
             <div className="col-12"><div className="text-muted">Nomor SK Kepala Sekolah</div><div className="fw-semibold" data-nomor-sk>{p.nomor_sk || <span className="text-muted fw-normal">Belum diisi (kaki halaman rapor tanpa nomor SK)</span>}</div></div>
             {p.mode_kalkulasi === "3" && p.bobot && (
               <div className="col-12"><span className="text-muted">Bobot: </span>{DIMENSI.map((d) => <span key={d.key} className="badge text-bg-light border me-1">{d.label} {p.bobot[d.key]}</span>)}</div>
@@ -98,6 +99,12 @@ export default function PengaturanSemester({ idPeriode, pengaturan, bolehUbah, o
             <select id="aturKoku" className="form-select form-select-sm" value={form.tampilan_kokurikuler} onChange={(e) => setForm((f) => ({ ...f, tampilan_kokurikuler: e.target.value }))}>
               {TAMPILAN_SEMESTER.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
+          </div>
+          <div className="col-12">
+            <div className="form-check form-switch small">
+              <input id="aturPbpm" type="checkbox" className="form-check-input" checked={form.tampilkan_pbpm} onChange={(e) => setForm((f) => ({ ...f, tampilkan_pbpm: e.target.checked }))} />
+              <label className="form-check-label" htmlFor="aturPbpm">Tampilkan halaman <b>Perjalanan Tema PBPM</b> (realita, imajinasi, makna, produk anak tanpa peringkat) di rapor sekolah</label>
+            </div>
           </div>
           <div className="col-12">
             <label className="form-label small mb-0" htmlFor="aturSk">Nomor SK Kepala Sekolah tentang rapor semester ini</label>
