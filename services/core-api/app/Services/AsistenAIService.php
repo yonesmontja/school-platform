@@ -135,6 +135,20 @@ class AsistenAIService
         return $pesan;
     }
 
+    /** Input tool_use kosong ({}) menjadi array PHP kosong setelah didekode; kembalikan ke objek agar tidak terkirim sebagai []. */
+    private static function objekInput(array $pesan): array
+    {
+        foreach ($pesan as &$m) {
+            if (!is_array($m['content'] ?? null)) continue;
+            foreach ($m['content'] as &$b) {
+                if (($b['type'] ?? null) === 'tool_use' && ($b['input'] ?? []) === []) $b['input'] = new \stdClass;
+            }
+            unset($b);
+        }
+        unset($m);
+        return $pesan;
+    }
+
     /**
      * Kirim ke Claude; bila Claude memanggil alat, jalankan lalu kirim hasilnya sampai ada jawaban akhir.
      * Hasil: ['teks', 'giliran' (pesan baru giliran ini), 'model', 'usage', 'biaya', 'terpotong', 'alat'] atau null (lihat galat()).
@@ -165,7 +179,7 @@ class AsistenAIService
                     'model' => self::MODEL[$mode],
                     'max_tokens' => 16000,
                     'system' => $this->system(),
-                    'messages' => [...$pesan, ...$giliran],
+                    'messages' => self::objekInput([...$pesan, ...$giliran]),
                     'cache_control' => ['type' => 'ephemeral'],
                     'thinking' => ['type' => 'adaptive'],
                     'output_config' => ['effort' => self::EFFORT[$mode]],

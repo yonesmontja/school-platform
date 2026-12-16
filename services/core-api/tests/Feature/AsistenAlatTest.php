@@ -22,6 +22,7 @@ class AsistenAlatTest extends TestCase
     use RefreshDatabase, MembuatDataSekolah;
 
     private array $terkirim = [];
+    private array $mentah = [];
     /** Antrean respons tiruan; kosong = jawaban teks biasa. */
     private array $antrean = [];
 
@@ -34,6 +35,7 @@ class AsistenAlatTest extends TestCase
         MasterIndikator::create(['id_indikator' => 'IND-1', 'id_materi' => 'MTR-T', 'deskripsi' => 'Membandingkan pecahan', 'urutan' => 1]);
         Http::fake(['api.anthropic.com/*' => function (HttpRequest $r) {
             $this->terkirim[] = $r->data();
+            $this->mentah[] = $r->body();
             $konten = array_shift($this->antrean) ?? [['type' => 'text', 'text' => 'Siswa-01 perlu pendampingan membaca.']];
             $alat = collect($konten)->contains('type', 'tool_use');
             return Http::response(['model' => 'claude-sonnet-5-5', 'stop_reason' => $alat ? 'tool_use' : 'end_turn', 'content' => $konten,
@@ -132,6 +134,12 @@ class AsistenAlatTest extends TestCase
         $this->assertCount(\App\Services\AsistenAIService::MAKS_PANGGILAN, $this->terkirim);
         $this->assertSame(['type' => 'none'], end($this->terkirim)['tool_choice']);
         $this->assertArrayNotHasKey('tool_choice', $this->terkirim[0]);
+        // Input alat kosong dikirim ulang sebagai objek {}, bukan [] (API menolak [])
+        $this->assertStringContainsString('"name":"daftar_akses","input":{}', end($this->mentah));
+        $this->assertStringNotContainsString('"input":[]', end($this->mentah));
+        // Giliran berikutnya (dari riwayat tersimpan jsonb) juga tetap {}
+        $this->postJson('/api/asisten/kirim', ['pesan' => 'Lanjut', 'model' => 'SONNET', 'id_percakapan' => $r->json('percakapan.id')])->assertOk();
+        $this->assertStringNotContainsString('"input":[]', end($this->mentah));
         $this->assertStringContainsString('Selesai.', $r->json('pesan.1.isi'));
         // Biaya dijumlahkan dari semua panggilan: 6 × (100×2 + 50×10) / 1 juta
         $this->assertEqualsWithDelta(0.0042, $r->json('pesan.1.biaya_usd'), 0.00001);
