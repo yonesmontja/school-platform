@@ -212,8 +212,8 @@ U = [
  ("UR-40","D","22","P1","Semua pengguna","Sebagai pengguna HP, saya memasang SAPrapor sebagai aplikasi Android.","APK Trusted Web Activity diunduh langsung; ikon dari logo sekolah.","Android","Tersedia"),
  ("UR-41","N","25","P3","Admin","Sebagai admin, saya mengintegrasikan tes pihak ketiga (QTI, webhook, LTI 1.3).","Vendor dipilih sekolah.","—","Gap (belum mulai; vendor belum diputuskan)"),
  ("UR-42","N","20","P2","Aplikasi luar","Sebagai aplikasi luar, saya merender Scene JSON menjadi MP4 lewat API.","Kunci API; peta Natural Earth; suara Azure.","API Render","Parsial (berjalan)"),
- ("UR-43","3, 11","Usulan","P1","Wali kelas, Kepala sekolah","Sebagai wali kelas, saya ingin rapor/portofolio menampilkan perjalanan tema PBPM anak (realita, imajinasi, makna, produk) di samping format nasional.","Bagian PBPM di rapor sekolah & portal; produk anak per tema tertaut Peta Tema.","Rapor; Portofolio; Peta Tema","Usulan (perlu keputusan)"),
- ("UR-44","3, 12","Usulan","P1","Kepala sekolah, Operator","Sebagai kepala sekolah, saya ingin pemetaan otomatis capaian tema PBPM ke CP/TP nasional untuk laporan dinas.","Setiap minggu tema menandai TP/IKTP nasional yang dicapai; laporan keselarasan PBPM ↔ CP.","Peta Tema; IKTP","Usulan (perlu keputusan)"),
+ ("UR-43","3, 11","—","P1","Wali kelas, Kepala sekolah","Sebagai wali kelas, saya ingin rapor/portofolio menampilkan perjalanan tema PBPM anak (realita, imajinasi, makna, produk) di samping format nasional.","Bagian PBPM di rapor sekolah & portal; produk anak per tema tertaut Peta Tema.","Rapor; Portal; Portofolio; Peta Tema","Tersedia"),
+ ("UR-44","3, 12","—","P1","Kepala sekolah, Operator","Sebagai kepala sekolah, saya ingin pemetaan otomatis capaian tema PBPM ke CP/TP nasional untuk laporan dinas.","Setiap minggu tema menandai TP/IKTP nasional yang dicapai; laporan keselarasan PBPM ↔ CP.","Peta Tema; Keselarasan PBPM ↔ Nasional","Tersedia"),
 ]
 tabel(ws, 4, ["ID", "Blok FBD", "Roadmap", "Prio", "Peran", "Kebutuhan pengguna (user story)", "Kriteria penerimaan", "Modul/halaman", "Status"],
       U, [8, 9, 11, 6, 24, 70, 62, 30, 26], "URS", BIRU)
@@ -308,8 +308,8 @@ ws = lembar("12_Backlog_Gap", "Celah & Pekerjaan Lanjutan", "Butir USULAN perlu 
 B = [
  ("GAP-01","Pelaporan dinas","Ekspor e-Rapor format resmi","Menunggu berkas format nilai dari operator","UR-24","Menunggu input"),
  ("GAP-02","PBPM","Peta Tema belum dipakai (0 peta tema tercatat)","Sosialisasi & pengisian peta tema per kelas oleh kepala sekolah","UR-01","Siap dipakai"),
- ("GAP-03","PBPM","Bagian PBPM di rapor/portofolio (realita, imajinasi, makna, produk)","Rancang bersama kepala sekolah","UR-43","Usulan"),
- ("GAP-04","PBPM ↔ nasional","Pemetaan tema PBPM ke CP/TP nasional untuk laporan dinas","Rancang bersama wakakur","UR-44","Usulan"),
+ ("GAP-03","PBPM","Bagian PBPM di rapor/portofolio (realita, imajinasi, makna, produk)","Selesai 16 Des 2026","UR-43","Tersedia"),
+ ("GAP-04","PBPM ↔ nasional","Pemetaan tema PBPM ke CP/TP nasional untuk laporan dinas","Selesai 16 Des 2026","UR-44","Tersedia"),
  ("GAP-05","Keuangan","Pembayaran daring (payment gateway) & rekening sekolah","Keputusan Midtrans/Xendit","UR-31","Menunggu keputusan"),
  ("GAP-06","Integrasi","Tes pihak ketiga (QTI, webhook, LTI 1.3)","Pilih vendor","UR-41","Belum mulai"),
  ("GAP-07","Operasional","Peringatan WA pemantau uptime","Isi Fonnte & no_wa_admin","NFR-06","Menunggu konfigurasi"),
