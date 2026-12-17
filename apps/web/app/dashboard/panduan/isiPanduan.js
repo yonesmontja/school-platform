@@ -280,6 +280,8 @@ export const BAGIAN = [
       "Tekan Jadikan… di bawah jawaban untuk memakainya sebagai bahan draf soal di Bank Soal, ATP, modul ajar, atau peta tema. Jawaban disimpan sekali ke notebook pribadi Asisten AI (Pustaka Dokumen → Notebook riset), lalu halaman tujuan terbuka dengan bahan itu terpilih. Draf yang jadi tetap Anda periksa, diajukan, dan disetujui kepala sekolah seperti biasa.",
       "Lewat menu ⋮ di daftar percakapan, sematkan percakapan penting, ganti judulnya, atau hapus.",
       "Kepala sekolah dan admin membuka tab Pemakaian & kuota untuk menyalakan atau mematikan asisten, mengatur kuota biaya per akun per bulan, dan melihat jumlah pertanyaan serta biaya tiap pengguna.",
+      "Akses MCP (data SAPrapor di Claude Code atau claude.ai): di tab Pemakaian & kuota, kepala sekolah atau admin memilih satu pengguna lalu menekan Tunjuk & buat token. Salin token yang tampil sekali itu ke pengguna tersebut.",
+      "Pengguna MCP di Claude Code menjalankan perintah claude mcp add yang ditampilkan. Di claude.ai, buka Settings → Connectors → Add custom connector, lalu tempel URL rahasia yang ditampilkan. Setelah itu Claude bisa membaca daftar kelas, ringkasan kelas, ketuntasan IKTP, dan peta tema dengan hak akses pengguna itu.",
     ],
     tips: [
       "Percakapan hanya bisa dibaca pemiliknya. Kepala sekolah dan admin hanya melihat jumlah pemakaian dan biayanya, dan Log Aktivitas hanya mencatat bahwa Anda memakai asisten, tanpa isinya.",
@@ -287,6 +289,8 @@ export const BAGIAN = [
       "Asisten bisa membaca sendiri data SAPrapor sesuai hak akses Anda: ringkasan kelas (kehadiran, nilai, mapel di bawah KKM), ketuntasan IKTP per mapel, dan peta tema. Wali kelas melihat seluruh kelasnya; guru mapel hanya mapel yang ia ampu. Tanda Data SAPrapor di atas jawaban menunjukkan data mana yang dibaca. Asisten hanya membaca data, tidak mengubahnya.",
       "Nama siswa dikirim ke Claude sebagai Siswa-01, Siswa-02, dan seterusnya, termasuk nama yang Anda ketik di pertanyaan. Di layar Anda dan di berkas yang Anda unduh, nama itu tampil kembali sebagai nama asli. Catatan yang disimpan lewat Jadikan… tetap memakai Siswa-01 dan seterusnya karena dikirim lagi ke AI.",
       "Asisten memahami kurikulum PBPM sekolah ini. Jawaban AI tetap perlu Anda periksa sebelum dipakai.",
+      "MCP hanya untuk satu pengguna dan hanya membaca data. Membuat token baru atau menunjuk orang lain langsung membatalkan token lama; Cabut akses menghentikannya sama sekali. Simpan token seperti kata sandi.",
+      "Lewat MCP, nama siswa selalu tampil sebagai Siswa-01, Siswa-02, dan seterusnya, dengan samaran yang sama di setiap percakapan. Pengguna MCP bisa menekan unduh kamus samaran di bawah kotak pesan Asisten AI untuk mencocokkannya dengan nama asli. Biaya Claude di Claude Code atau claude.ai ditanggung akun Claude pengguna itu, bukan kuota sekolah.",
     ],
   },
   {

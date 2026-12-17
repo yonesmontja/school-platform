@@ -97,6 +97,11 @@ Route::prefix('v1')->group(function () {
 // Callback OAuth Canva (E3): dibuka peramban dari Canva tanpa token login; dikenali lewat state sekali pakai
 Route::get('/video-belajar/canva/kembali', [CanvaController::class, 'kembali'])->middleware('throttle:20,1');
 
+// Server MCP SAPrapor (Asisten AI Tahap D): satu pengguna yang ditunjuk, token sendiri (bukan login Sanctum).
+// Claude Code: header Authorization: Bearer <token>; connector claude.ai: URL rahasia /mcp/<token>.
+Route::match(['GET', 'POST', 'DELETE'], '/mcp/{token?}', [\App\Http\Controllers\Api\McpController::class, 'tangani'])
+    ->where('token', 'smcp_[A-Za-z0-9]{40}')->middleware('throttle:60,1');
+
 // Pemantau uptime (mis. UptimeRobot) dan healthcheck Docker: API hidup dan database terjangkau
 Route::get('/health', function () {
     try {
@@ -1033,6 +1038,13 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::get('/{id}', 'show')->whereNumber('id');
             Route::put('/{id}', 'update')->whereNumber('id');
             Route::delete('/{id}', 'destroy')->whereNumber('id');
+        });
+        // Akses MCP SAPrapor (Tahap D): kepala sekolah/admin menunjuk satu pengguna; pengguna itu mengunduh kamus samaran
+        Route::prefix('asisten/mcp')->controller(\App\Http\Controllers\Api\McpController::class)->group(function () {
+            Route::get('/', 'status')->middleware('role:admin,kepsek');
+            Route::post('/', 'tunjuk')->middleware('role:admin,kepsek');
+            Route::delete('/', 'cabut')->middleware('role:admin,kepsek');
+            Route::get('/kamus', 'kamus');
         });
         // Prota & Promes (Fase 20): rencana dari ATP, realisasi dari jadwal
         Route::prefix('program-ajar')->group(function () {

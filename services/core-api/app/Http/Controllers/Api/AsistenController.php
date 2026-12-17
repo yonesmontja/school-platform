@@ -58,6 +58,7 @@ class AsistenController extends Controller
             'kuota' => $this->kuota($request),
             'aktif' => (bool) ($s?->asisten_aktif ?? true),
             'siap' => (bool) AsistenAIService::apiKey(),
+            'mcp_saya' => \App\Models\AsistenMcp::where('id_user', $request->user()->id)->exists(),
             'maks_percakapan' => AsistenPercakapan::MAKS_PER_AKUN,
             'simpan_hari' => AsistenPercakapan::SIMPAN_HARI,
         ]);

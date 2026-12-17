@@ -1,6 +1,6 @@
 // Asisten AI (roadmap baris 43, Tahap A): guru mengobrol dengan Claude (respons ditiru karena API e2e tidak punya key),
 // jawaban Markdown tampil sebagai tabel/daftar yang aman, dan kepala sekolah membuka tab Pemakaian & kuota tanpa isi percakapan.
-const { test, expect } = require("../bantu");
+const { test, expect, API } = require("../bantu");
 
 test.describe.configure({ timeout: 120000 });
 
@@ -107,4 +107,40 @@ test("kepala sekolah melihat pemakaian & kuota, tanpa isi percakapan", async ({ 
   await page.getByRole("button", { name: "Pemakaian & kuota" }).click();
   await expect(page.getByLabel("Kuota per akun per bulan (USD)")).toBeVisible();
   await expect(page.getByText("Isi percakapan bersifat pribadi")).toBeVisible();
+});
+
+test("kepala sekolah menunjuk pengguna MCP, tokennya bisa dipakai lalu dicabut", async ({ page, masuk }) => {
+  await masuk("kepsek");
+  await page.goto("/dashboard/asisten");
+  await page.getByRole("button", { name: "Pemakaian & kuota" }).click();
+  const kartu = page.locator("[data-akses-mcp]");
+  await expect(kartu).toContainText("Akses MCP");
+  await kartu.getByLabel("Pengguna MCP").selectOption({ label: await kartu.getByLabel("Pengguna MCP").locator("option", { hasText: "(guru)" }).first().textContent() });
+  await kartu.getByRole("button", { name: /buat token/i }).click();
+  await page.locator(".swal2-confirm").click(); // konfirmasi
+  await expect(page.getByRole("heading", { name: "Token MCP dibuat" })).toBeVisible();
+  const token = await page.locator("#mcpToken").inputValue();
+  expect(token).toMatch(/^smcp_[A-Za-z0-9]{40}$/);
+  await expect(page.locator("#mcpPerintah")).toHaveValue(new RegExp(`claude mcp add --transport http saprapor https?://.+/api/mcp --header "Authorization: Bearer ${token}"`));
+  await expect(page.locator("#mcpUrl")).toHaveValue(new RegExp(`/api/mcp/${token}$`));
+
+  // Klien MCP (seperti Claude Code) memakai token itu: daftar alat & panggil alat baca-saja
+  // Langsung ke API tes (page.request tidak melewati pengalihan /api milik halaman)
+  const rpc = (body, url = "/api/mcp") => page.request.post(API + url, { data: { jsonrpc: "2.0", ...body }, headers: url === "/api/mcp" ? { Authorization: `Bearer ${token}` } : {} });
+  const resInit = await rpc({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "1" } } });
+  const init = await resInit.json().catch(async () => ({ mentah: resInit.status() + " " + (await resInit.text()).slice(0, 300) }));
+  expect(resInit.status() + " " + JSON.stringify(init)).toContain("serverInfo");
+  expect(init.result.serverInfo.name).toBe("saprapor");
+  const alat = await (await rpc({ id: 2, method: "tools/list" })).json();
+  expect(alat.result.tools.map((t) => t.name)).toEqual(["daftar_akses", "ringkasan_kelas", "ketuntasan_iktp", "peta_tema"]);
+  const akses = await (await rpc({ id: 3, method: "tools/call", params: { name: "daftar_akses", arguments: {} } }, `/api/mcp/${token}`)).json();
+  expect(akses.result.isError).toBe(false);
+  expect(JSON.parse(akses.result.content[0].text).kelas.length).toBeGreaterThan(0);
+
+  await page.locator(".swal2-confirm").click();
+  await expect(kartu.locator("[data-mcp-status]")).toContainText("1 panggilan");
+  await kartu.getByRole("button", { name: "Cabut akses" }).click();
+  await page.locator(".swal2-confirm").click();
+  await expect(kartu).toContainText("Belum ada pengguna MCP.");
+  expect((await rpc({ id: 4, method: "tools/list" })).status()).toBe(401);
 });

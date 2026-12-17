@@ -222,7 +222,78 @@ function Pemakaian() {
           )}
         </div></div>
       </div>
+      <div className="col-12"><AksesMcp /></div>
     </div>
+  );
+}
+
+async function unduhKamus() {
+  const res = await fetch(`${API_URL}/asisten/mcp/kamus`, { headers: authHeaders(false) });
+  if (!res.ok) return Swal.fire("Gagal", "Kamus samaran tidak bisa diunduh.", "error");
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: "kamus-samaran-mcp.csv" });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/** Tahap D: kepala sekolah/admin menunjuk SATU pengguna server MCP SAPrapor (Claude Code / connector claude.ai). */
+function AksesMcp() {
+  const [d, setD] = useState(null);
+  const [pilih, setPilih] = useState("");
+  const muat = useCallback(() => minta("GET", "/asisten/mcp").then((r) => { setD(r); setPilih(String(r.data?.id_user || "")); })
+    .catch((e) => Swal.fire("Gagal memuat", e.message, "error")), []);
+  useEffect(() => { muat(); }, [muat]);
+  const alamat = typeof window !== "undefined" ? `${window.location.origin}${API_URL.startsWith("http") ? new URL(API_URL).pathname : API_URL}/mcp` : "/api/mcp";
+
+  const buatToken = async () => {
+    const calon = d.calon.find((c) => String(c.id) === pilih);
+    if (!calon) return;
+    const ok = await Swal.fire({ icon: "question", title: `Buat token MCP untuk ${calon.name}?`, showCancelButton: true, confirmButtonText: "Buat token", cancelButtonText: "Batal",
+      text: d.data ? "Token lama tidak berlaku lagi. Hanya satu pengguna yang bisa memakai MCP." : "Token ditampilkan sekali; simpan di tempat aman." });
+    if (!ok.isConfirmed) return;
+    try {
+      const r = await minta("POST", "/asisten/mcp", { id_user: Number(pilih) });
+      const perintah = `claude mcp add --transport http saprapor ${alamat} --header "Authorization: Bearer ${r.token}"`;
+      const baris = (label, isi, id) => `<label class="form-label small fw-semibold mt-2 mb-1" for="${id}">${label}</label>`
+        + `<textarea id="${id}" class="form-control form-control-sm font-monospace" rows="2" readonly onclick="this.select()">${escHtml(isi)}</textarea>`;
+      await Swal.fire({ icon: "success", title: "Token MCP dibuat", width: 720, confirmButtonText: "Sudah saya simpan",
+        html: `<div class="text-start small"><p class="mb-1">Salin sekarang: token <b>tidak ditampilkan lagi</b>. Siapa pun yang memegangnya bisa membaca data dengan hak akses ${escHtml(calon.name)}.</p>`
+          + baris("Claude Code (terminal)", perintah, "mcpPerintah")
+          + baris("claude.ai → Settings → Connectors → Add custom connector → URL", `${alamat}/${r.token}`, "mcpUrl")
+          + baris("Token saja", r.token, "mcpToken") + "</div>" });
+      muat();
+    } catch (e) { Swal.fire("Gagal", e.message, "error"); }
+  };
+  const cabut = async () => {
+    const ok = await Swal.fire({ icon: "warning", title: "Cabut akses MCP?", text: "Claude Code / claude.ai tidak bisa lagi membaca data SAPrapor sampai token baru dibuat.",
+      showCancelButton: true, confirmButtonText: "Cabut", cancelButtonText: "Batal", confirmButtonColor: "#dc3545" });
+    if (!ok.isConfirmed) return;
+    try { await minta("DELETE", "/asisten/mcp"); muat(); } catch (e) { Swal.fire("Gagal", e.message, "error"); }
+  };
+
+  if (!d) return null;
+  return (
+    <div className="card" data-akses-mcp><div className="card-body">
+      <h3 className="h6"><i className="bi bi-plug me-1"></i>Akses MCP: data SAPrapor di Claude Code / claude.ai</h3>
+      <p className="small text-body-secondary mb-2">Satu pengguna yang ditunjuk bisa membaca data SAPrapor (daftar kelas, ringkasan kelas, ketuntasan IKTP, peta tema) dari Claude Code atau
+        claude.ai, dengan hak aksesnya sendiri. Hanya membaca; nama siswa selalu disamarkan Siswa-01, Siswa-02, … Biaya Claude ditanggung akun Claude pengguna itu, bukan kuota sekolah.</p>
+      {d.data ? (
+        <div className="alert alert-light border small py-2" data-mcp-status>
+          <b>{d.data.nama}</b> <span className="badge text-bg-light border">{d.data.peran}</span> · token <code>{d.data.awalan}…</code> dibuat {jam(d.data.dibuat)}
+          {" · "}{d.data.jumlah_panggilan} panggilan{d.data.terakhir_dipakai ? `, terakhir ${jam(d.data.terakhir_dipakai)}` : ", belum dipakai"} · {d.data.jumlah_samaran} siswa tersamar
+        </div>
+      ) : <div className="small text-body-secondary mb-2">Belum ada pengguna MCP.</div>}
+      <div className="d-flex flex-wrap gap-2 align-items-center">
+        <select className="form-select form-select-sm w-auto" value={pilih} onChange={(e) => setPilih(e.target.value)} aria-label="Pengguna MCP">
+          <option value="">Pilih pengguna…</option>
+          {d.calon.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.role})</option>)}
+        </select>
+        <button type="button" className="btn btn-sm btn-primary" onClick={buatToken} disabled={!pilih}><i className="bi bi-key me-1"></i>{d.data ? "Buat token baru" : "Tunjuk & buat token"}</button>
+        {d.data && <button type="button" className="btn btn-sm btn-outline-danger" onClick={cabut}>Cabut akses</button>}
+      </div>
+    </div></div>
   );
 }
 
@@ -462,6 +533,10 @@ export default function AsistenAI() {
                           {kirim ? <span className="spinner-border spinner-border-sm me-1"></span> : <i className="bi bi-send me-1"></i>}Kirim</button>
                       </div>
                       <div className="form-text mt-1"><i className="bi bi-shield-lock me-1"></i>Percakapan hanya bisa dibaca Anda. Asisten boleh membaca data kelas & mapel sesuai hak akses Anda; nama siswa dikirim sebagai Siswa-01, Siswa-02, … dan dikembalikan ke nama asli hanya di layar ini. Jawaban AI tetap perlu Anda periksa.</div>
+                      {info?.mcp_saya && (
+                        <div className="form-text" data-mcp-saya><i className="bi bi-plug me-1"></i>Anda pengguna MCP SAPrapor (Claude Code / claude.ai). Di sana nama siswa tampil sebagai samaran;{" "}
+                          <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={unduhKamus}>unduh kamus samaran</button> untuk mencocokkannya.</div>
+                      )}
                     </div>
                   </>
                 )}
