@@ -12,8 +12,9 @@ import {
  * @param {Function} ubah     (anakBaru) => void
  * @param {number}   total    jumlah simpul seluruh spider web (batas MAKS_SIMPUL)
  * @param {string[]|null} tpCabang  TP cabang (pohon mapel) atau null (pohon konsep)
+ * @param {Function|null} perdalam  (path) => void: "Perdalam dengan AI" (path [] = cabang); null = tombol nonaktif
  */
-export default function PohonSimpul({ anak = [], ubah, bisa, warna, namaCabang, total, tpCabang = null, namaTp }) {
+export default function PohonSimpul({ anak = [], ubah, bisa, warna, namaCabang, total, tpCabang = null, namaTp, perdalam = null }) {
   const [lipat, setLipat] = useState(() => new Set());
   const alihLipat = (id) => setLipat((s) => { const b = new Set(s); if (b.has(id)) b.delete(id); else b.add(id); return b; });
 
@@ -37,6 +38,8 @@ export default function PohonSimpul({ anak = [], ubah, bisa, warna, namaCabang, 
             <div className="btn-group btn-group-sm flex-shrink-0" role="group" aria-label={`Aksi ${nama}`}>
               <button type="button" className="btn btn-light" title="Tambah anak" aria-label={`Tambah anak di bawah ${nama}`} disabled={!bisaTambahAnak(anak, path, total)}
                 onClick={() => { ubah(tambahAnak(anak, path)); setLipat((x) => { const b = new Set(x); b.delete(s.id); return b; }); }}><i className="bi bi-node-plus"></i></button>
+              <button type="button" className="btn btn-light text-primary" title="Perdalam dengan AI" aria-label={`Perdalam ${nama} dengan AI`}
+                disabled={!perdalam || !s.label || layer >= MAKS_LAYER} onClick={() => perdalam(path)}><i className="bi bi-stars"></i></button>
               <button type="button" className="btn btn-light" title="Naik" aria-label={`Naikkan ${nama}`} disabled={i === 0} onClick={() => ubah(geserSimpul(anak, path, -1))}><i className="bi bi-arrow-up"></i></button>
               <button type="button" className="btn btn-light" title="Turun" aria-label={`Turunkan ${nama}`} disabled={i === daftar.length - 1} onClick={() => ubah(geserSimpul(anak, path, 1))}><i className="bi bi-arrow-down"></i></button>
               <button type="button" className="btn btn-light" title="Naikkan tingkat (keluar dari induknya)" aria-label={`Naikkan tingkat ${nama}`} disabled={!bisaNaik(anak, path)} onClick={() => ubah(naikTingkat(anak, path))}><i className="bi bi-text-indent-right"></i></button>
@@ -76,9 +79,14 @@ export default function PohonSimpul({ anak = [], ubah, bisa, warna, namaCabang, 
     <div className="pt-pohon-wrap mt-2" data-pohon={namaCabang}>
       {anak.length > 0 && <ul className="list-unstyled pt-pohon mb-1">{baris(anak, [])}</ul>}
       {bisa && (
-        <button type="button" className="btn btn-sm btn-link p-0 small" disabled={!bisaTambahAnak(anak, [], total)}
-          aria-label={`Tambah sub-cabang ${namaCabang}`} onClick={() => ubah(tambahAnak(anak, []))}>
-          <i className="bi bi-diagram-3 me-1"></i>Tambah sub-cabang (layer 2 dari {MAKS_LAYER})</button>
+        <div className="d-flex flex-wrap gap-3">
+          <button type="button" className="btn btn-sm btn-link p-0 small" disabled={!bisaTambahAnak(anak, [], total)}
+            aria-label={`Tambah sub-cabang ${namaCabang}`} onClick={() => ubah(tambahAnak(anak, []))}>
+            <i className="bi bi-diagram-3 me-1"></i>Tambah sub-cabang (layer 2 dari {MAKS_LAYER})</button>
+          <button type="button" className="btn btn-sm btn-link p-0 small" disabled={!perdalam}
+            aria-label={`Perdalam ${namaCabang} dengan AI`} onClick={() => perdalam([])}>
+            <i className="bi bi-stars me-1"></i>Perdalam cabang dengan AI</button>
+        </div>
       )}
     </div>
   );

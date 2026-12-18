@@ -217,7 +217,10 @@ class PetaTemaController extends Controller
             'konteks_lokal' => 'nullable|string|max:2000',
             'catatan' => 'nullable|string|max:1500',
             'id_catatan_notebook' => 'nullable|integer|required_if:bagian,catatan',
+            'kedalaman' => 'nullable|integer|min:1|max:' . PetaTema::MAKS_LAYER,
         ]);
+        // Layer di bawah tema yang disusun AI pada bagian "semua" (1 = cabang saja)
+        $kedalaman = (int) ($request->kedalaman ?: 2);
         if ($request->bagian === 'catatan') return $this->konversiCatatan($request, $peta, $ai);
         $jaring = PetaTema::normalJaring($request->input('jaring', $peta->jaring));
         $idMapel = collect($request->input('mapel', []))->merge(collect($jaring['mapel'])->pluck('id_mapel'))->filter()->unique()->values();
@@ -249,7 +252,7 @@ class PetaTemaController extends Controller
         ], fn($v) => $v !== null && $v !== '' && $v !== []);
 
         $dariNotebook = NotebookCatatan::pasang($ai, $request->id_catatan_notebook, $request->user());
-        $mentah = $ai->susunPetaTema($konteks, $request->bagian, $request->ai_mode);
+        $mentah = $ai->susunPetaTema($konteks, $request->bagian, $request->ai_mode, $kedalaman);
         if ($mentah === null) return response()->json(['message' => $ai->galat()], 422);
 
         // Cabang mapel dari AI: hanya mapel yang diminta, TP harus milik mapel itu; kalibrasi mempertahankan id cabang lama
@@ -262,7 +265,7 @@ class PetaTemaController extends Controller
                 'kalibrasi' => $c['kalibrasi'] ?? '',
                 'tp' => collect(is_array($c['tp'] ?? null) ? $c['tp'] : [])->filter(fn($t) => collect($tpMapel[$c['id_mapel']] ?? [])->contains('id_indikator', $t))->values()->all(),
                 // Layer di bawah cabang (sub-cabang dst.) tidak disentuh kalibrasi
-                'anak' => $request->bagian === 'kalibrasi' ? ($lama[$c['id_mapel']]['anak'] ?? []) : [],
+                'anak' => $request->bagian === 'kalibrasi' ? ($lama[$c['id_mapel']]['anak'] ?? []) : $this->anakAi($c['anak'] ?? [], $kedalaman),
                 // Parameter jadwal cabang lama tetap
                 ...collect($lama[$c['id_mapel']] ?? [])->only(['jp_minggu', 'frekuensi', 'hari'])->all(),
             ]);
@@ -273,7 +276,8 @@ class PetaTemaController extends Controller
             $hasil = ['jaring' => PetaTema::normalJaring(['kategori' => $jaring['kategori'], 'mapel' => $cabang->values()->all(), 'konsep' => $jaring['konsep']])];
         } else {
             $hasil = [
-                'jaring' => PetaTema::normalJaring(['kategori' => $mentah['kategori'] ?? $jaring['kategori'], 'mapel' => $cabang->values()->all(), 'konsep' => $mentah['konsep'] ?? []]),
+                'jaring' => PetaTema::normalJaring(['kategori' => $mentah['kategori'] ?? $jaring['kategori'], 'mapel' => $cabang->values()->all(), 'konsep' => collect(is_array($mentah['konsep'] ?? null) ? $mentah['konsep'] : [])
+                    ->filter(fn($k) => is_array($k))->map(fn($k) => ['anak' => $this->anakAi($k['anak'] ?? [], $kedalaman)] + $k)->values()->all()]),
                 'minggu' => PetaTema::normalMinggu($mentah['minggu'] ?? [], $peta->jumlah_minggu),
             ];
         }
@@ -284,7 +288,89 @@ class PetaTemaController extends Controller
         $hasil += ['id_kategori' => $cocok?->id_kategori, 'kategori_saran' => $cocok ? null : ($saran ?: null)];
         return response()->json(['success' => true, 'message' => ($request->bagian === 'kalibrasi'
             ? 'Kalibrasi tiap mata pelajaran siap. Periksa, ubah bila perlu, lalu Simpan.'
-            : 'Draf peta tema siap. Periksa jaring, konsep, dan peta mingguan, ubah bila perlu, lalu Simpan.') . $dariNotebook] + $hasil);
+            : 'Draf peta tema siap' . ($kedalaman > 1 ? ' (' . max(PetaTema::kedalaman($hasil['jaring']['mapel']), PetaTema::kedalaman($hasil['jaring']['konsep'])) . ' layer)' : '')
+                . '. Periksa jaring, konsep, dan peta mingguan, ubah bila perlu, lalu Simpan.') . $dariNotebook] + $hasil);
+    }
+
+    /**
+     * "Perdalam dengan AI": anak bertingkat untuk satu simpul (cabang mapel/konsep atau simpul di bawahnya) dari formulir
+     * yang belum disimpan. cara "tambah" melengkapi anak yang ada, "ganti" menyusun ulang. Hasil = daftar anak baru simpul itu.
+     */
+    public function perdalamAI(Request $request, string $id, PerangkatAjarAIService $ai)
+    {
+        $peta = PetaTema::with('kelas')->findOrFail($id);
+        $this->cekPengubah($request, $peta);
+        $request->validate([
+            'ai_mode' => ['required', Rule::in(SoalAIService::MODES)],
+            'jaring' => 'required|array',
+            'pohon' => ['required', Rule::in(['mapel', 'konsep'])],
+            'cabang' => 'required|string|max:40',
+            'path' => 'present|array|max:' . (PetaTema::MAKS_LAYER - 1),
+            'path.*' => 'integer|min:0|max:' . (PetaTema::MAKS_ANAK - 1),
+            'cara' => ['required', Rule::in(['tambah', 'ganti'])],
+            'kedalaman' => 'nullable|integer|min:1|max:' . (PetaTema::MAKS_LAYER - 1),
+            'catatan' => 'nullable|string|max:1000',
+        ]);
+        $jaring = PetaTema::normalJaring($request->jaring);
+        $daftar = $jaring[$request->pohon];
+        $cabang = collect($daftar)->firstWhere('id', $request->cabang);
+        if (!$cabang) return response()->json(['message' => 'Cabang tidak ditemukan. Simpan dulu, lalu coba lagi.'], 422);
+
+        // Jalur dari cabang (layer 1) ke simpul yang diperdalam
+        $simpul = $cabang;
+        $jalur = [$request->pohon === 'mapel' ? $cabang['nama'] : $cabang['label']];
+        foreach ($request->path as $i) {
+            $simpul = $simpul['anak'][$i] ?? null;
+            if (!$simpul) return response()->json(['message' => 'Simpul tidak ditemukan. Simpan dulu, lalu coba lagi.'], 422);
+            $jalur[] = $simpul['label'];
+        }
+        $layerSimpul = count($request->path) + 1;
+        $sisaLayer = PetaTema::MAKS_LAYER - $layerSimpul;
+        if ($sisaLayer < 1) return response()->json(['message' => 'Simpul ini sudah di layer terdalam (' . PetaTema::MAKS_LAYER . ').'], 422);
+        $kedalaman = min($sisaLayer, (int) ($request->kedalaman ?: 1));
+        $ada = $simpul['anak'] ?? [];
+        $tambah = $request->cara === 'tambah';
+        $maksAnak = $tambah ? PetaTema::MAKS_ANAK - count($ada) : PetaTema::MAKS_ANAK;
+        if ($maksAnak < 1) return response()->json(['message' => 'Simpul ini sudah punya ' . PetaTema::MAKS_ANAK . ' anak. Pilih Ganti untuk menyusun ulang.'], 422);
+        $sisaSimpul = PetaTema::MAKS_SIMPUL - PetaTema::hitungSimpul($daftar) + ($tambah ? 0 : PetaTema::hitungSimpul($ada));
+        if ($sisaSimpul < 1) return response()->json(['message' => 'Spider web ini sudah ' . PetaTema::MAKS_SIMPUL . ' simpul. Hapus beberapa simpul dulu.'], 422);
+
+        $tpSah = $request->pohon === 'mapel' ? $cabang['tp'] : null;
+        $tpDetail = $tpSah && $cabang['id_mapel'] ? collect($this->tpPerMapel([$cabang['id_mapel']], $peta->id_kelas)[$cabang['id_mapel']] ?? [])
+            ->whereIn('id_indikator', $tpSah)->map(fn($t) => ['id_indikator' => $t['id_indikator'], 'deskripsi' => $t['deskripsi']])->values()->all() : [];
+        $konteks = array_filter([
+            'tema' => $peta->judul, 'kategori' => $jaring['kategori'] ?: null,
+            'kelas' => $peta->kelas?->nama_kelas, 'fase' => $peta->fase, 'konteks_lokal' => $peta->konteks_lokal,
+            'pohon' => $request->pohon === 'mapel' ? 'spider web mata pelajaran' : 'spider web konsep',
+            'cabang' => $request->pohon === 'mapel'
+                ? array_filter(['mapel' => $cabang['nama'], 'kalibrasi' => $cabang['kalibrasi'], 'tp' => $tpDetail])
+                : array_filter(['konsep' => $cabang['label'], 'detail' => $cabang['detail']]),
+            'jalur' => $jalur,
+            'simpul' => array_filter(['label' => $jalur[count($jalur) - 1], 'detail' => $simpul['detail'] ?? ($simpul['kalibrasi'] ?? '')]),
+            'anak_yang_sudah_ada' => collect($ada)->pluck('label')->all(),
+            'cara' => $request->cara, 'layer_anak' => $layerSimpul + 1, 'kedalaman' => $kedalaman,
+            'maks_anak' => $maksAnak, 'maks_simpul' => min($sisaSimpul, 60),
+            'catatan' => $request->catatan,
+        ], fn($v) => $v !== null && $v !== '' && $v !== []);
+
+        $mentah = $ai->perdalamSimpul($konteks, $request->ai_mode);
+        if ($mentah === null) return response()->json(['message' => $ai->galat()], 422);
+        $sisa = $sisaSimpul;
+        $baru = array_slice(PetaTema::normalAnak($mentah, $layerSimpul + 1, $tpSah, $sisa, $layerSimpul + $kedalaman), 0, $maksAnak);
+        if (!$baru) return response()->json(['message' => 'AI tidak menghasilkan simpul baru. Coba lagi atau tambahkan catatan.'], 422);
+        $anak = $tambah ? [...$ada, ...$baru] : $baru;
+        return response()->json([
+            'success' => true, 'anak' => $anak, 'ditambah' => PetaTema::hitungSimpul($baru),
+            'message' => PetaTema::hitungSimpul($baru) . ' simpul ' . ($tambah ? 'ditambahkan di bawah' : 'menggantikan isi') . " «{$jalur[count($jalur) - 1]}». Periksa, ubah bila perlu, lalu Simpan.",
+        ]);
+    }
+
+    /** Anak dari AI dipotong sampai layer pilihan (cabang = layer 1); batas jumlah & TP dirapikan normalJaring. */
+    private function anakAi($anak, int $kedalaman, int $layer = 2): array
+    {
+        if ($layer > $kedalaman || !is_array($anak)) return [];
+        return collect($anak)->filter(fn($a) => is_array($a))
+            ->map(fn($a) => ['anak' => $this->anakAi($a['anak'] ?? [], $kedalaman, $layer + 1)] + $a)->values()->all();
     }
 
     /**

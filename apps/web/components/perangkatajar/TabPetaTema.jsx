@@ -12,7 +12,7 @@ import Pengisi from "@/components/dashboard/Pengisi";
 import PolaJadwalTema, { CekKeselarasan, FREKUENSI, HARI_SLOT, jpDariSlot, targetJp } from "./PolaJadwalTema";
 import KeselarasanNasional from "./KeselarasanNasional";
 import PohonSimpul from "./PohonSimpul";
-import { MAKS_LAYER, MAKS_SIMPUL, layerJaring, pangkasTp, totalSimpul } from "./pohonJaring";
+import { MAKS_ANAK, MAKS_LAYER, MAKS_SIMPUL, ambil, layerJaring, pangkasTp, totalSimpul, ubahSimpul } from "./pohonJaring";
 
 const HARI = [["senin", "Senin"], ["selasa", "Selasa"], ["rabu", "Rabu"], ["kamis", "Kamis"], ["jumat", "Jumat"], ["sabtu", "Sabtu"]];
 const KOLOM_MINGGU = [
@@ -22,6 +22,9 @@ const KOLOM_MINGGU = [
   ["produk", "Produk anak", "Tanpa peringkat"],
 ];
 const idAcak = () => Math.random().toString(36).slice(2, 10);
+// Pilihan kedalaman spider web dari AI: layer di bawah tema (cabang = layer 1)
+const KEDALAMAN = [[1, "1 layer: cabang saja"], [2, "2 layer: cabang + sub-cabang"], [3, "3 layer: + rincian kegiatan"], [4, "4 layer: + butir (bahan, langkah, pertanyaan)"]];
+const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const mingguKosong = (ke) => ({ ke, judul: "", realita: "", imajinasi: "", makna: "", produk: "", tp: [] });
 
 /**
@@ -416,7 +419,10 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
         + `${p.jaring.mapel.length || p.jaring.konsep.length ? " <b>Jaring (termasuk layer di bawah cabang) & peta mingguan sekarang akan diganti</b> (belum tersimpan sampai Anda menekan Simpan)." : ""}</div>`
         + `<div class="text-start fw-semibold small mt-3 mb-1">Mata pelajaran yang menjadi cabang</div><div class="text-start d-flex flex-wrap gap-2" id="aiMapel">`
         + mapelRef.map((m) => `<label class="form-check-label small border rounded px-2 py-1"><input type="checkbox" class="form-check-input me-1" value="${m.id_mapel}"${terpilih.has(m.id_mapel) ? " checked" : ""}>${m.nama_mapel.replace(/</g, "&lt;")}</label>`).join("")
-        + `</div><textarea id="aiKonteks" class="form-control mt-3" rows="2" placeholder="Konteks lokal (opsional), mis. anak dari suku Dani dan Mee, kampung dekat kebun sagu">${(p.konteks_lokal || "").replace(/</g, "&lt;")}</textarea>`
+        + `</div><div id="aiKedalamanWrap" class="text-start mt-3"><label class="small fw-semibold" for="aiKedalaman">Kedalaman spider web</label>`
+        + `<select id="aiKedalaman" class="form-select form-select-sm">${KEDALAMAN.map(([n, l]) => `<option value="${n}"${n === 2 ? " selected" : ""}>${l}</option>`).join("")}</select>`
+        + `<div class="form-text">Layer di bawah tema yang disusun AI untuk tiap cabang mapel dan konsep. Satu simpul bisa diperdalam lagi nanti.</div></div>`
+        + `<textarea id="aiKonteks" class="form-control mt-3" rows="2" placeholder="Konteks lokal (opsional), mis. anak dari suku Dani dan Mee, kampung dekat kebun sagu">${(p.konteks_lokal || "").replace(/</g, "&lt;")}</textarea>`
         + `<textarea id="aiCatatan" class="form-control mt-2" rows="2" placeholder="Catatan untuk AI (opsional), mis. tonjolkan kerja sama dan bahasa ibu"></textarea>${pilihMode()}` + pilihanNotebookHtml(notebook)
         + (notebook.length ? `<div id="aiCaraCatatan" class="text-start small mt-2" style="display:none">`
           + `<label class="form-check"><input class="form-check-input" type="radio" name="aiCara" value="ikuti" checked> <span class="form-check-label"><b>Ikuti isi catatan</b>: spider web, layer, konsep, dan peta mingguan dipindahkan apa adanya (centang mapel di atas diabaikan)</span></label>`
@@ -425,8 +431,14 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
       didOpen: () => {
         const pilih = document.getElementById("aiNotebook"), cara = document.getElementById("aiCaraCatatan");
         if (!pilih || !cara) return;
-        const sesuai = () => { cara.style.display = pilih.value ? "" : "none"; };
+        // Ikuti isi catatan: kedalaman mengikuti catatan, pilihan kedalaman disembunyikan
+        const sesuai = () => {
+          cara.style.display = pilih.value ? "" : "none";
+          const ikuti = !!pilih.value && document.querySelector("input[name=aiCara]:checked")?.value === "ikuti";
+          document.getElementById("aiKedalamanWrap").style.display = ikuti ? "none" : "";
+        };
         pilih.addEventListener("change", sesuai);
+        cara.addEventListener("change", sesuai);
         sesuai();
       },
       preConfirm: () => {
@@ -434,7 +446,7 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
         const ikuti = !!notebookDipilih && document.querySelector("input[name=aiCara]:checked")?.value === "ikuti";
         const mapel = [...document.querySelectorAll("#aiMapel input:checked")].map((x) => x.value);
         if (!ikuti && !mapel.length) { Swal.showValidationMessage("Centang minimal satu mata pelajaran."); return false; }
-        return { mapel, ikuti, konteks: document.getElementById("aiKonteks").value, catatan: document.getElementById("aiCatatan").value, mode: document.getElementById("aiMode").value, notebook: notebookDipilih };
+        return { mapel, ikuti, kedalaman: Number(document.getElementById("aiKedalaman").value), konteks: document.getElementById("aiKonteks").value, catatan: document.getElementById("aiCatatan").value, mode: document.getElementById("aiMode").value, notebook: notebookDipilih };
       },
     });
     if (!r.isConfirmed) return;
@@ -447,7 +459,43 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
     // Cabang yang dicentang tapi belum ada ikut dikirim agar AI mengisinya
     const nama = Object.fromEntries(mapelRef.map((m) => [m.id_mapel, m.nama_mapel]));
     const jaring = { ...p.jaring, mapel: r.value.mapel.map((idm) => p.jaring.mapel.find((c) => c.id_mapel === idm) || { id: idAcak(), id_mapel: idm, nama: nama[idm], kalibrasi: "", tp: [] }) };
-    jalankanAi("semua", { ai_mode: r.value.mode, mapel: r.value.mapel, catatan: r.value.catatan || null, konteks_lokal: r.value.konteks || null, jaring, id_catatan_notebook: r.value.notebook }, "AI sedang menyusun peta tema…");
+    jalankanAi("semua", { ai_mode: r.value.mode, kedalaman: r.value.kedalaman, mapel: r.value.mapel, catatan: r.value.catatan || null, konteks_lokal: r.value.konteks || null, jaring, id_catatan_notebook: r.value.notebook }, "AI sedang menyusun peta tema…");
+  };
+  // "Perdalam dengan AI" satu simpul: path [] = cabang itu sendiri (anak mulai layer 2)
+  const perdalamAi = async (jenis, i, path) => {
+    const c = p.jaring[jenis][i];
+    const simpul = path.length ? ambil(c.anak || [], path) : c;
+    const nama = path.length ? simpul.label : (jenis === "mapel" ? c.nama : c.label);
+    const layer = path.length + 1;
+    const sisaLayer = MAKS_LAYER - layer;
+    const ada = (simpul.anak || []).length;
+    const r = await Swal.fire({
+      title: "Perdalam dengan AI",
+      width: 560,
+      html: `<div class="text-start small">AI menyusun simpul di bawah <b>${esc(nama)}</b> (layer ${layer}) sesuai tema, cabang${jenis === "mapel" ? ", kalibrasi, dan TP cabang" : ""}.`
+        + ` Hasilnya belum tersimpan sampai Anda menekan Simpan.</div>`
+        + `<div class="text-start small mt-3" id="aiCaraPerdalam">`
+        + `<label class="form-check"><input class="form-check-input" type="radio" name="aiCaraP" value="tambah" checked${ada >= MAKS_ANAK ? " disabled" : ""}> <span class="form-check-label"><b>Tambah</b>: lengkapi anak yang sudah ada (${ada}/${MAKS_ANAK})</span></label>`
+        + `<label class="form-check"><input class="form-check-input" type="radio" name="aiCaraP" value="ganti"${ada >= MAKS_ANAK ? " checked" : ""}${ada ? "" : " disabled"}> <span class="form-check-label"><b>Ganti</b>: susun ulang anak simpul ini${ada ? ` (${ada} anak lama beserta layer di bawahnya dihapus)` : ""}</span></label></div>`
+        + `<div class="text-start mt-2"><label class="small fw-semibold" for="aiKedalamanP">Kedalaman</label><select id="aiKedalamanP" class="form-select form-select-sm">`
+        + Array.from({ length: sisaLayer }, (_, k) => `<option value="${k + 1}">${k + 1} layer di bawahnya (sampai layer ${layer + k + 1})</option>`).join("") + `</select></div>`
+        + `<textarea id="aiCatatanP" class="form-control mt-2" rows="2" placeholder="Catatan untuk AI (opsional), mis. pakai permainan tradisional"></textarea>${pilihMode()}`,
+      showCancelButton: true, confirmButtonText: "Perdalam", cancelButtonText: "Batal",
+      preConfirm: () => ({ cara: document.querySelector("input[name=aiCaraP]:checked")?.value || "tambah", kedalaman: Number(document.getElementById("aiKedalamanP").value),
+        catatan: document.getElementById("aiCatatanP").value, mode: document.getElementById("aiMode").value }),
+    });
+    if (!r.isConfirmed) return;
+    simpanAiMode(r.value.mode);
+    setProses("ai");
+    Swal.fire({ title: `AI sedang memperdalam «${nama}»…`, html: "Biasanya 10–40 detik.", allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
+    try {
+      const h = await minta("POST", `/perangkat-ajar/tema/${id}/perdalam-ai`, { ai_mode: r.value.mode, jaring: p.jaring, pohon: jenis, cabang: c.id, path,
+        cara: r.value.cara, kedalaman: r.value.kedalaman, catatan: r.value.catatan || null });
+      ubahCabang(jenis, i, { anak: path.length ? ubahSimpul(c.anak || [], path, { anak: h.anak }) : h.anak });
+      setPakaiAi(r.value.mode);
+      Swal.fire({ toast: true, position: "top-end", icon: "success", title: h.message, showConfirmButton: false, timer: 3500 });
+    } catch (err) { Swal.fire("AI belum berhasil", err.message, "warning"); }
+    finally { setProses(null); }
   };
   konversiRef.current = () => konversiAwal && jalankanAi("catatan", { ai_mode: konversiAwal.mode, id_catatan_notebook: konversiAwal.idCatatan }, "AI sedang memindahkan isi catatan menjadi peta tema…");
   const kalibrasiAi = async () => {
@@ -702,7 +750,8 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
                       </div>
                     )}
                     <PohonSimpul anak={c.anak || []} bisa={bisa} warna={warna} namaCabang={c.nama} total={totalSimpul(p.jaring.mapel)}
-                      tpCabang={c.tp || []} namaTp={namaTp} ubah={(anak) => ubahCabang("mapel", i, { anak })} />
+                      tpCabang={c.tp || []} namaTp={namaTp} ubah={(anak) => ubahCabang("mapel", i, { anak })}
+                      perdalam={proses ? null : (path) => perdalamAi("mapel", i, path)} />
                   </div>
                 );
               })}
@@ -740,7 +789,8 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
                   </div>
                   <Teks label={`Rincian ${c.label}`} bisa={bisa} nilai={c.detail} ubah={(v) => ubahCabang("konsep", i, { detail: v })} placeholder="Rincian, mis. jumlah pemain, waktu, wasit, skor" />
                   <PohonSimpul anak={c.anak || []} bisa={bisa} warna={WARNA_CABANG[i % WARNA_CABANG.length]} namaCabang={c.label || `konsep ${i + 1}`}
-                    total={totalSimpul(p.jaring.konsep)} ubah={(anak) => ubahCabang("konsep", i, { anak })} />
+                    total={totalSimpul(p.jaring.konsep)} ubah={(anak) => ubahCabang("konsep", i, { anak })}
+                    perdalam={proses || !c.label ? null : (path) => perdalamAi("konsep", i, path)} />
                 </div>
               ))}
               {bisa && p.jaring.konsep.length < 12 && (

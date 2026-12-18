@@ -148,6 +148,58 @@ class PetaTemaTest extends TestCase
         $this->assertSame(['- L2', '  - L3', '    - L4'], PetaTema::kerangka(PetaTema::find($id)->jaring['mapel'][0]['anak']));
     }
 
+    public function test_susun_ai_berlapis_sesuai_kedalaman_dan_perdalam_satu_simpul(): void
+    {
+        $s = $this->sekolah;
+        $id = $this->sebagai($s->kepsek)->postJson('/api/perangkat-ajar/tema', ['judul' => 'Main Bola', 'id_kelas' => 'KLS-A', 'jumlah_minggu' => 1])
+            ->assertCreated()->json('data.id_peta');
+        $dalam = ['label' => 'Skor', 'detail' => 'hitung gol', 'tp' => ['IND-1', 'IND-PALSU'], 'anak' => [['label' => 'Papan skor', 'anak' => [['label' => 'Terlalu dalam']]]]];
+
+        // Kedalaman 3: anak sampai layer 3, lebih dalam dipotong; TP simpul hanya dari TP cabang
+        $this->gemini(
+            ['kategori' => 'HOBI', 'mapel' => [['id_mapel' => 'MPL-A', 'kalibrasi' => 'Hitung skor', 'tp' => ['IND-1'], 'anak' => [$dalam]]],
+                'konsep' => [['label' => 'Aturan', 'detail' => 'wasit', 'anak' => [['label' => 'Pelanggaran', 'anak' => [['label' => 'Kartu', 'anak' => [['label' => 'Buang']]]]]]]],
+                'minggu' => [['ke' => 1, 'judul' => 'Aku']]],
+            ['anak' => [['label' => 'Gol bunuh diri', 'detail' => 'tetap dihitung', 'tp' => ['IND-1', 'IND-PALSU'], 'anak' => [['label' => 'Contoh', 'anak' => [['label' => 'Terlalu dalam']]]]],
+                ['label' => '']]],
+            ['anak' => [['label' => 'Pengganti']]],
+        );
+        $r = $this->postJson("/api/perangkat-ajar/tema/{$id}/ai", ['ai_mode' => 'GEMINI', 'bagian' => 'semua', 'mapel' => ['MPL-A'], 'kedalaman' => 3])
+            ->assertOk()->assertJsonPath('message', fn($m) => str_contains($m, '(3 layer)'));
+        $jaring = $r->json('jaring');
+        $l2 = $jaring['mapel'][0]['anak'][0];
+        $this->assertSame(['IND-1'], $l2['tp']);
+        $this->assertSame('Papan skor', $l2['anak'][0]['label']);
+        $this->assertSame([], $l2['anak'][0]['anak']); // layer 4 dibuang karena kedalaman 3
+        $this->assertSame([], $jaring['konsep'][0]['anak'][0]['anak'][0]['anak']);
+        Http::assertSent(fn($req) => str_contains($req->body(), 'BERLAPIS sampai layer 3'));
+
+        // Perdalam simpul "Skor" (layer 2) 2 layer: anak baru ditambahkan setelah yang ada, sampai layer 4
+        $cabang = $jaring['mapel'][0]['id'];
+        $tambah = $this->postJson("/api/perangkat-ajar/tema/{$id}/perdalam-ai", ['ai_mode' => 'GEMINI', 'jaring' => $jaring, 'pohon' => 'mapel',
+            'cabang' => $cabang, 'path' => [0], 'cara' => 'tambah', 'kedalaman' => 2])->assertOk()->json();
+        $this->assertSame(['Papan skor', 'Gol bunuh diri'], array_column($tambah['anak'], 'label'));
+        $this->assertSame(['IND-1'], $tambah['anak'][1]['tp']);
+        $this->assertSame('Contoh', $tambah['anak'][1]['anak'][0]['label']);
+        $this->assertSame([], $tambah['anak'][1]['anak'][0]['anak']); // simpul layer 2 + 2 layer = sampai layer 4
+        $this->assertSame(2, $tambah['ditambah']);
+        Http::assertSent(fn($req) => str_contains($req->body(), 'Main Bola') && str_contains($req->body(), 'Papan skor'));
+
+        // Ganti: anak lama diganti seluruhnya
+        $ganti = $this->postJson("/api/perangkat-ajar/tema/{$id}/perdalam-ai", ['ai_mode' => 'GEMINI', 'jaring' => $jaring, 'pohon' => 'mapel',
+            'cabang' => $cabang, 'path' => [0], 'cara' => 'ganti'])->assertOk()->json('anak');
+        $this->assertSame(['Pengganti'], array_column($ganti, 'label'));
+
+        // Batas: simpul di layer 4 tidak bisa diperdalam; cabang tak dikenal; guru tidak boleh
+        $jaring['mapel'][0]['anak'][0]['anak'][0]['anak'] = [['id' => 'l4', 'label' => 'Butir']];
+        $this->postJson("/api/perangkat-ajar/tema/{$id}/perdalam-ai", ['ai_mode' => 'GEMINI', 'jaring' => $jaring, 'pohon' => 'mapel',
+            'cabang' => $cabang, 'path' => [0, 0, 0], 'cara' => 'tambah'])->assertStatus(422)->assertJsonPath('message', 'Simpul ini sudah di layer terdalam (4).');
+        $this->postJson("/api/perangkat-ajar/tema/{$id}/perdalam-ai", ['ai_mode' => 'GEMINI', 'jaring' => $jaring, 'pohon' => 'konsep',
+            'cabang' => $cabang, 'path' => [], 'cara' => 'tambah'])->assertStatus(422);
+        $this->sebagai($s->guruA)->postJson("/api/perangkat-ajar/tema/{$id}/perdalam-ai", ['ai_mode' => 'GEMINI', 'jaring' => $jaring, 'pohon' => 'mapel',
+            'cabang' => $cabang, 'path' => [], 'cara' => 'tambah'])->assertForbidden();
+    }
+
     public function test_jadikan_peta_tema_dari_catatan_asisten_dipindahkan_apa_adanya(): void
     {
         $s = $this->sekolah;

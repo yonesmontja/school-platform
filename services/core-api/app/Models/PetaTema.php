@@ -82,10 +82,12 @@ class PetaTema extends Model
      * Anak bertingkat sebuah simpul spider web (layer 2..MAKS_LAYER; cabang = layer 1): [{id, label, detail, tp?, anak}].
      * $tpSah: TP cabang induk (pohon mapel), simpul dalam hanya boleh menandai TP itu; null = pohon konsep (tanpa TP).
      * $sisa: jatah simpul yang masih boleh dibuat di jaring ini (dikurangi per simpul).
+     * $maksLayer: layer terdalam yang diterima (bawaan MAKS_LAYER), mis. untuk kedalaman pilihan pada susunan AI.
      */
-    public static function normalAnak($anak, int $layer, ?array $tpSah, int &$sisa): array
+    public static function normalAnak($anak, int $layer, ?array $tpSah, int &$sisa, ?int $maksLayer = null): array
     {
-        if ($layer > self::MAKS_LAYER || !is_array($anak)) return [];
+        $maksLayer = min(self::MAKS_LAYER, $maksLayer ?? self::MAKS_LAYER);
+        if ($layer > $maksLayer || !is_array($anak)) return [];
         $hasil = [];
         foreach ($anak as $a) {
             if (count($hasil) >= self::MAKS_ANAK || $sisa <= 0) break;
@@ -98,10 +100,16 @@ class PetaTema extends Model
                 $tp = array_values(array_unique(array_filter(array_map(fn($t) => self::teks($t, 50), is_array($a['tp'] ?? null) ? $a['tp'] : []))));
                 $s['tp'] = array_values(array_intersect($tp, $tpSah));
             }
-            $s['anak'] = self::normalAnak($a['anak'] ?? [], $layer + 1, $tpSah, $sisa);
+            $s['anak'] = self::normalAnak($a['anak'] ?? [], $layer + 1, $tpSah, $sisa, $maksLayer);
             $hasil[] = $s;
         }
         return $hasil;
+    }
+
+    /** Jumlah simpul sebuah daftar (setiap simpul beserta seluruh keturunannya). */
+    public static function hitungSimpul(array $daftar): int
+    {
+        return collect($daftar)->sum(fn($s) => 1 + self::hitungSimpul(is_array($s['anak'] ?? null) ? $s['anak'] : []));
     }
 
     /** Kedalaman layer terdalam sebuah daftar cabang (cabang tanpa anak = 1). */

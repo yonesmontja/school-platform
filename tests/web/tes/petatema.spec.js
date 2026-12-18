@@ -68,6 +68,29 @@ test("kepala sekolah menyusun peta tema, slot pola dari rekomendasi, ekspor, men
   await expect(editor.getByRole("figure", { name: "Spider web mata pelajaran" }).locator('g[data-layer="3"]')).toHaveCount(0);
   await editor.getByLabel("Tampilkan layer spider web mata pelajaran").selectOption("4");
 
+  // Perdalam dengan AI (respons ditiru; e2e tanpa key AI): anak baru ditambahkan di bawah simpul "Ukuran lapangan"
+  let dikirim = null;
+  await page.route(/\/perangkat-ajar\/tema\/[^/]+\/perdalam-ai$/, (route) => {
+    dikirim = route.request().postDataJSON();
+    return route.fulfill({ json: { success: true, ditambah: 2, message: "2 simpul ditambahkan di bawah «Ukuran lapangan».",
+      anak: [{ id: "pd1", label: "Panjang & lebar", detail: "ukur dengan langkah kaki", tp: [], anak: [{ id: "pd2", label: "Satuan langkah", detail: "", tp: [], anak: [] }] }] } });
+  });
+  await pohon.getByRole("button", { name: "Perdalam Ukuran lapangan dengan AI" }).click();
+  const dialogP = page.locator(".swal2-popup");
+  await expect(dialogP).toContainText("Perdalam dengan AI");
+  await page.locator("#aiKedalamanP").selectOption("2");
+  await page.locator(".swal2-confirm").click();
+  await expect(pohon.getByLabel("Label layer 3 Matematika 2.1")).toHaveValue("Panjang & lebar");
+  await expect(pohon.getByLabel("Label layer 4 Matematika 2.1.1")).toHaveValue("Satuan langkah");
+  expect(dikirim).toMatchObject({ pohon: "mapel", path: [1], cara: "tambah", kedalaman: 2 });
+  // Simpul layer 4 tidak bisa diperdalam lagi
+  await expect(pohon.getByRole("button", { name: "Perdalam Satuan langkah dengan AI" })).toBeDisabled();
+
+  // Susun dengan AI menawarkan kedalaman spider web (bawaan 2 layer)
+  await editor.getByRole("button", { name: "Susun dengan AI" }).click();
+  await expect(page.locator("#aiKedalaman")).toHaveValue("2");
+  await page.locator(".swal2-cancel").click();
+
   // Diagram ikut berubah langsung
   // Kategori diisi setelah isian lain: bila diketik saat editor baru terbuka, bisa tertimpa data yang selesai dimuat
   // High Level (dulu "Kategori pusat"): pilih "+ High Level baru…" lalu ketik namanya

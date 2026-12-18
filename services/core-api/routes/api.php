@@ -1098,6 +1098,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::put('/tema/{id}', [PetaTemaController::class, 'simpan']);
             Route::delete('/tema/{id}', [PetaTemaController::class, 'destroy']);
             Route::post('/tema/{id}/ai', [PetaTemaController::class, 'susunAI']);
+            Route::post('/tema/{id}/perdalam-ai', [PetaTemaController::class, 'perdalamAI']);
             Route::get('/tema/{id}/pola-jadwal', [PetaTemaController::class, 'polaJadwal']);
             Route::post('/tema/{id}/pola-ai', [PetaTemaController::class, 'polaAI']);
             Route::post('/tema/{id}/slot', [PetaTemaController::class, 'slot']);
