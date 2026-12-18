@@ -4,16 +4,38 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { minta } from "@/components/banksoal/api";
 import { API_URL, authHeaders } from "@/app/lib/akses";
+import PanduanPenilaian from "@/components/dokumenTeknis/PanduanPenilaian";
 import "./dokumen-teknis.css";
 
 const tanggal = (iso) => (iso ? new Date(iso).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }) : "-");
 const angka = (n) => Number(n || 0).toLocaleString("id-ID");
 
 /**
- * Dokumen Teknis SAPrapor (khusus Admin): naskah bergaya tesis yang isinya dibaca dari repo
- * (services/core-api/resources/dokumen-teknis), lengkap dengan diagram dan data yang dihitung dari sistem berjalan.
+ * Dokumen Teknis SAPrapor (khusus Admin): tab Naskah (bergaya tesis, dari repo) dan tab Panduan Penilaian (Excel).
  */
 export default function DokumenTeknis() {
+  const [tab, setTab] = useState("naskah");
+  return (
+    <>
+      <ul className="nav nav-tabs px-3 pt-2" role="tablist">
+        {[["naskah", "bi-journal-richtext", "Naskah teknis"], ["penilaian", "bi-file-earmark-spreadsheet", "Panduan Penilaian (Excel)"]].map(([k, ikon, label]) => (
+          <li className="nav-item" key={k} role="presentation">
+            <button type="button" role="tab" aria-selected={tab === k} className={`nav-link ${tab === k ? "active fw-semibold" : ""}`} onClick={() => setTab(k)} data-tab-dt={k}>
+              <i className={`bi ${ikon} me-1`}></i>{label}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {tab === "naskah" ? <NaskahTeknis /> : <PanduanPenilaian />}
+    </>
+  );
+}
+
+/**
+ * Naskah bergaya tesis yang isinya dibaca dari repo (services/core-api/resources/dokumen-teknis),
+ * lengkap dengan diagram dan data yang dihitung dari sistem berjalan.
+ */
+function NaskahTeknis() {
   const [data, setData] = useState(null);
   const [galat, setGalat] = useState("");
   const [cari, setCari] = useState("");

@@ -299,6 +299,12 @@ PROMPT;
         ];
     }
 
+    /** Kamus heuristik dan kata negasinya, untuk dokumen penjelasan penilaian (Dokumen Teknis). */
+    public function kamusHeuristik(): array
+    {
+        return ['kata' => $this->getHeuristicDictionary(), 'negasi' => self::NEGASI];
+    }
+
     private function clamp(float $value): float
     {
         return round(max(-5, min(5, $value)), 2);

@@ -691,6 +691,8 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         // Dokumen Teknis (konsep, analisis, perancangan, implementasi, pengujian) dari resources/dokumen-teknis
         Route::get('/dokumen-teknis', [DokumenTeknisController::class, 'index']);
         Route::get('/dokumen-teknis/pdf', [DokumenTeknisController::class, 'pdf'])->middleware('throttle:6,1');
+        // Panduan Penilaian STNKM (Excel): parameter berlaku + data telusur satu rombel yang dianonimkan
+        Route::get('/dokumen-teknis/penilaian', [\App\Http\Controllers\Api\DokumenPenilaianController::class, 'index']);
 
         Route::apiResource('/students', StudentController::class)->only(['store', 'update', 'destroy']);
         Route::post('/keluarga/{jenis}', [KeluargaController::class, 'store'])->whereIn('jenis', ['ortu', 'wali']);

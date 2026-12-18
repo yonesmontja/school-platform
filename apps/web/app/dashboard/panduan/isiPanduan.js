@@ -1285,9 +1285,11 @@ export const BAGIAN = [
       "Baca dari sampul sampai lampiran: konsep dan model STNKM, analisis kebutuhan dengan diagram use case, perancangan (arsitektur, ERD, diagram urutan dan aktivitas), implementasi, pengujian, dan penutup.",
       "Pakai daftar isi di samping untuk melompat ke bab atau subbab; kotak Cari bagian menyaring daftar isi.",
       "Tekan Cetak / PDF untuk menyimpan naskah lengkap: sampul di halaman pertama dan setiap bab mulai di halaman baru.",
+      "Untuk menjelaskan penilaian kepada pihak luar (mis. pembanding dari sekolah lain), buka tab Panduan Penilaian (Excel), pilih semester dan rombel yang ditelusuri, lalu tekan Unduh Excel. Buku kerjanya berisi alur, parameter yang berlaku, rumus R1–R17, penjelasan nilai negatif/positif jurnal, SOP per peran, simulasi, data telusur rombel, fitur pendukung, dan lembar perbandingan dengan SIS.",
     ],
     tips: [
       "Isi dokumen berasal dari repo, jadi ikut berubah setiap kali aplikasi diperbarui. Statistik, daftar endpoint, tabel basis data, dan daftar tes dihitung dari sistem yang sedang berjalan.",
+      "Panduan Penilaian (Excel) memakai rumus Excel hidup: sheet 9 Telusur Rapor menghitung ulang nilai rapor dari data mentah dan kolom Cocok? membandingkannya dengan angka aplikasi. Nama siswa dan guru disamarkan (Siswa-01, Guru-01) dan narasi jurnal tidak disertakan, jadi berkasnya aman dibagikan.",
       "Diagram digambar ulang otomatis mengikuti mode terang atau gelap.",
     ],
   },
