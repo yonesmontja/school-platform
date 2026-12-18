@@ -158,6 +158,7 @@ services:
       - /app/.next
   # Situs uji coba demo.saprapor.com (infra/demo): kode sama, basis data & penyimpanan terpisah, kunci aplikasi
   # sendiri (infra/demo/demo.env), jaringan 'demo' terpisah sehingga web-demo hanya bisa menjangkau core-api-demo.
+  # Tunnel: hostname demo.saprapor.com → http://host.docker.internal:3006 (port web-demo).
   # Disiapkan sekali dengan infra/demo/siapkan-demo.sh; diaktifkan/diakhiri dari halaman Uji Coba di situs asli.
   core-api-demo:
     profiles: ["demo"]
@@ -201,6 +202,9 @@ services:
       - core-api-demo
     networks:
       - demo
+    # Tunnel Cloudflare (remote-managed) menuju demo.saprapor.com → http://host.docker.internal:3006
+    ports:
+      - "127.0.0.1:3006:3000"
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -211,9 +215,6 @@ services:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     depends_on:
       - web
-    networks:
-      - default
-      - demo
   ai-engine:
     build: ../services/ai-engine
     container_name: school_ai_engine
