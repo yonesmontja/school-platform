@@ -11,3 +11,6 @@ __pycache__/
 
 # graphify (graf pengetahuan lokal)
 graphify-out/
+
+# Situs uji coba: kunci rahasia (dibuat infra/demo/siapkan-demo.sh)
+infra/demo/demo.env

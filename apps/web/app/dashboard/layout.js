@@ -15,6 +15,8 @@ import { catatAktivitas, pasangPelacakOutput } from "@/app/lib/logAktivitas";
 import { hapusSalinanOffline, jumlahAntrean, kirimAntrean } from "@/app/lib/antrean";
 import PencarianGlobal from "@/components/PencarianGlobal";
 import PitaDarurat from "@/components/pengumuman/PitaDarurat";
+import PitaUjiCoba from "@/components/PitaUjiCoba";
+import { useSitusDemo } from "@/app/lib/situsDemo";
 
 const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", icon: "bi-speedometer2" };
 const PORTAL_ITEM = { href: "/dashboard/portal", label: "Portal Siswa", icon: "bi-house-heart" };
@@ -152,6 +154,8 @@ const MENU_GROUPS = [
       { href: "/dashboard/dokumentasi-api", label: "Dokumentasi API", icon: "bi-braces", peran: ["admin"] },
       { href: "/dashboard/dokumen-teknis", label: "Dokumen Teknis", icon: "bi-journal-richtext", peran: ["admin", "khusus"] },
       { href: "/dashboard/api-render", label: "API Render", icon: "bi-broadcast", peran: ["admin"] },
+      // Situs uji coba demo.saprapor.com dikendalikan dari situs asli (tidak tampil di situs demo itu sendiri)
+      { href: "/dashboard/uji-coba", label: "Uji Coba (Demo)", icon: "bi-flask", peran: ["admin"], asliSaja: true },
       PANDUAN_ITEM,
     ],
   },
@@ -234,7 +238,11 @@ export default function DashboardLayout({ children }) {
   const homeItem = isPortal ? PORTAL_ITEM : isOperator ? ADMINISTRASI_ITEM : DASHBOARD_ITEM;
   // Item teratas di luar grup: beranda, dan untuk staf juga "Perlu Tindakan"
   const itemAtas = useMemo(() => (isPortal ? [PORTAL_ITEM] : isOperator ? [NOTIF_ITEM, PENGUMUMAN_ITEM] : ["admin", "kepsek", "guru"].includes(role) ? [DASHBOARD_ITEM, HARI_INI_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM] : [DASHBOARD_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM]), [isPortal, isOperator, role]);
-  const menuGroups = useMemo(() => menuUntuk(role, user), [role, user]);
+  const situsDemo = useSitusDemo();
+  const diDemo = !!situsDemo?.demo;
+  const menuGroups = useMemo(() => menuUntuk(role, user)
+    .map((g) => ({ ...g, items: g.items.filter((it) => !(it.asliSaja && diDemo)) }))
+    .filter((g) => g.items.length), [role, user, diDemo]);
   // Pencarian global (Ctrl+K): menu + data sekolah sesuai hak akses
   const [cariBuka, setCariBuka] = useState(false);
   const menuDatar = useMemo(() => [
@@ -642,6 +650,7 @@ export default function DashboardLayout({ children }) {
         <div className="app-content">
           <div className="container-fluid">
             <PitaOffline />
+            <PitaUjiCoba />
             <PitaDarurat portal={isPortal} />
             {PENINJAU.includes(user?.role) && (
               <div className="alert alert-secondary d-flex align-items-center gap-2 py-2 px-3 small mb-3" role="status">

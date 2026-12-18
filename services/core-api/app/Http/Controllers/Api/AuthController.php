@@ -55,6 +55,11 @@ class AuthController extends Controller
             $this->peringatkanAdmin($identitas, $request->ip());
             throw ValidationException::withMessages(['login' => ['Email/username atau kata sandi salah.']]);
         }
+        // Situs uji coba: belum diaktifkan atau masa uji sudah berakhir
+        if ($tolak = \App\Services\SitusDemo::tolakLogin($user)) {
+            $this->catatLogin($user, 'LOGIN_GAGAL', 'Login ditolak: ' . $tolak, $identitas);
+            throw ValidationException::withMessages(['login' => [$tolak]]);
+        }
         if (!$user->aktif) {
             $this->catatLogin($user, 'LOGIN_GAGAL', 'Login ditolak: akun nonaktif', $identitas);
             throw ValidationException::withMessages(['login' => ['Akun Anda dinonaktifkan. Hubungi admin sekolah.']]);
@@ -67,6 +72,7 @@ class AuthController extends Controller
             $user->tokens()->where('created_at', '<', now()->subMinutes($menit))->delete();
         }
         $user->forceFill(['login_terakhir' => now()])->save();
+        \App\Services\SitusDemo::catatLogin($user);
         $token = $user->createToken('auth_token')->plainTextToken;
         $this->catatLogin($user, 'LOGIN', 'Masuk ke aplikasi', $identitas);
 

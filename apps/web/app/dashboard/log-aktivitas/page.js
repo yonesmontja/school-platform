@@ -233,8 +233,19 @@ export default function LogAktivitasPage() {
   const [diperbarui, setDiperbarui] = useState(null);
 
   useEffect(() => {
-    setUser(bacaUser());
+    const u = bacaUser();
+    setUser(u);
     try { const t = localStorage.getItem("log_tampilan"); if (t) setTampilan(t); } catch (e) { /* abaikan */ }
+    // Tautan "Perubahan Anda" (banner situs uji coba): ?saya=1 → perubahan data akun ini sejak 30 hari terakhir
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("saya") && u?.id) {
+      setFilter((f) => ({ ...f, user_id: String(u.id) }));
+      setKategori(["DATA"]);
+      setPreset("30");
+      setRentang({ dari: mundur(29), sampai: mundur(0) });
+    } else if (qs.get("user_id")) {
+      setFilter((f) => ({ ...f, user_id: qs.get("user_id") }));
+    }
     ambil("/log-aktivitas/opsi").then(setOpsi).catch(() => {});
   }, []);
   useEffect(() => { try { localStorage.setItem("log_tampilan", tampilan); } catch (e) { /* abaikan */ } }, [tampilan]);

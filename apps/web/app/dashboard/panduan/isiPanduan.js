@@ -1294,6 +1294,22 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "uji-coba", kelompok: "pengelola", judul: "Uji Coba (Demo) untuk pihak luar", icon: "bi-flask", peran: ["admin"],
+    href: "/dashboard/uji-coba",
+    langkah: [
+      "Buka Akun & Sistem → Uji Coba (Demo). Halaman ini mengendalikan situs terpisah demo.saprapor.com untuk penguji dari luar sekolah (mis. supervisor Test & Ukur).",
+      "Isi lama uji coba (bawaan 168 jam = 7×24 jam) dan batas permintaan AI per hari, lalu tekan Aktifkan & buat sandi. Data situs uji coba dikembalikan ke salinan awal dan sandi baru dibuat untuk akun penguji (catrina, peran Admin) serta akun contoh kepala sekolah, wali kelas, guru, dan orang tua.",
+      "Sandi hanya tampil sekali. Salin pesan siap kirim di kartu hijau dan kirimkan kepada penguji.",
+      "Hitungan waktu dimulai saat akun penguji pertama kali masuk. Saat waktunya habis, semua yang diinput penguji dihapus otomatis dan akunnya dinonaktifkan; status berubah menjadi Selesai.",
+      "Selama berjalan, halaman ini menampilkan sisa waktu dan jumlah perubahan data oleh akun uji coba. Tekan Perpanjang untuk menambah jam, atau Akhiri sekarang untuk menghapus data uji coba lebih awal.",
+    ],
+    tips: [
+      "Data di situs uji coba adalah salinan data sekolah yang disamarkan: nama siswa, orang tua, dan guru diganti nama rekaan; NISN, nomor WA, alamat, foto, tanda tangan, cap, catatan BK/UKS, dan berkas pribadi tidak ikut. Nilai, jurnal, jadwal, materi, dan pengaturan penilaian tetap sama sehingga perhitungannya bisa ditelusuri.",
+      "Di situs uji coba WhatsApp dan email tidak dikirim, server MCP dan beranda publik tidak ada, dan AI dibatasi per hari. Penguji melihat pita MODE UJI COBA dengan hitung mundur dan tautan Perubahan Anda ke Log Aktivitas.",
+      "Untuk menyegarkan salinan data dengan data terbaru, pengelola teknis menjalankan infra/demo/siapkan-demo.sh, lalu aktifkan ulang dari halaman ini.",
+    ],
+  },
+  {
     id: "backup", kelompok: "pengelola", judul: "Backup dan pemulihan data", icon: "bi-hdd-stack",
     peran: ["admin"],
     langkah: [

@@ -62,4 +62,13 @@ docker compose restart core-api scheduler
 echo "== Perbarui layanan render video (templat & suara)"
 docker compose up -d --build --force-recreate video-render
 
+# Situs uji coba (bila sudah disiapkan dengan demo/siapkan-demo.sh): templat & basis data demo ikut dimigrasi,
+# wadahnya memakai build web & kode terbaru. Data penguji yang sedang berjalan tidak diubah selain migrasi.
+if docker ps -a --format '{{.Names}}' | grep -qx school_core_api_demo; then
+  echo "== Perbarui situs uji coba (demo.saprapor.com)"
+  docker exec -e DB_DATABASE=school_platform_demo_awal school_core_api php artisan migrate --force
+  docker compose --profile demo up -d --build --force-recreate core-api-demo web-demo
+  docker exec school_core_api_demo php artisan migrate --force
+fi
+
 echo "== Selesai. Situs publik memakai versi terbaru."

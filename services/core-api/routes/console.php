@@ -69,3 +69,7 @@ Artisan::command('mapel-gabungan:selaraskan {--mapel= : id_mapel gabungan (koson
     }
 })->purpose('Salin dan selaraskan materi serta nilai mapel gabungan (PJOK) dari materi yang dicentang');
 Schedule::command('mapel-gabungan:selaraskan')->dailyAt('01:30')->timezone(config('app.zona_sekolah'))->withoutOverlapping();
+
+// Situs uji coba demo.saprapor.com: uji coba yang lewat 7×24 jam sejak login pertama penguji diakhiri otomatis
+// (basis data demo dibuat ulang dari templat = semua data penguji terhapus, akun dinonaktifkan)
+Schedule::command('demo:periksa')->everyMinute()->withoutOverlapping()->when(fn () => !\App\Services\SitusDemo::aktif());

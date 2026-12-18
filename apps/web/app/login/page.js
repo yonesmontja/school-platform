@@ -1,6 +1,7 @@
 // app/login/page.js
 'use client';
 
+import PitaUjiCoba from "@/components/PitaUjiCoba";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -58,6 +59,8 @@ export default function LoginPage() {
           <img className="masuk-ikon" src="/api/ikon-aplikasi/icon-192.png" alt="" width="40" height="40" />
           <span>SAPrapor</span>
         </div>
+
+        <PitaUjiCoba halamanMasuk />
 
         <div className="card masuk-kartu">
           <div className="card-body">

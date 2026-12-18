@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi();
         // Audit trail: setiap tindakan yang mengubah data dicatat ke Log Aktivitas
         $middleware->appendToGroup('api', \App\Http\Middleware\CatatAktivitas::class);
+        // Situs uji coba (demo.saprapor.com): MCP ditutup, API ditolak setelah masa uji berakhir
+        $middleware->prependToGroup('api', \App\Http\Middleware\GerbangDemo::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

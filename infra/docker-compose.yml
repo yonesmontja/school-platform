@@ -42,6 +42,8 @@ services:
       - ../services/core-api:/var/www/html
       # vendor di volume Docker: membaca ribuan file vendor lewat bind mount Windows membuat tiap request ~4 detik
       - core_api_vendor:/var/www/html/vendor
+      # Penyimpanan situs uji coba: dikosongkan/dipulihkan saat uji coba diaktifkan ulang atau diakhiri
+      - demo_storage:/demo-storage
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/api/health') === false ? 1 : 0);"]
       interval: 60s
@@ -85,6 +87,9 @@ services:
       FILESYSTEM_DISK: local
       # Tes e2e berjalan kapan saja; pesan akses WA di situs asli tetap dibatasi jam efektif
       AKSES_WA_SELALU_BUKA: "true"
+      # Situs uji coba: tes e2e tidak boleh menyentuh basis data demo yang sungguhan
+      DEMO_DB_DATABASE: school_platform_demo_e2e
+      DEMO_STORAGE: /tmp/demo-storage-e2e
       # artisan serve melayani beberapa permintaan sekaligus (satu halaman memanggil 5–10 API)
       PHP_CLI_SERVER_WORKERS: "6"
     depends_on:
@@ -110,6 +115,7 @@ services:
     volumes:
       - ../services/core-api:/var/www/html
       - core_api_vendor:/var/www/html/vendor
+      - demo_storage:/demo-storage
 
   # Situs publik (lewat tunnel): build produksi. Perubahan kode baru tampil setelah diterbitkan
   # ulang (infra/terbitkan.sh), jadi pengguna tidak melihat pekerjaan yang belum selesai.
@@ -150,6 +156,52 @@ services:
       - ../apps/web:/app
       - /app/node_modules
       - /app/.next
+  # Situs uji coba demo.saprapor.com (infra/demo): kode sama, basis data & penyimpanan terpisah, kunci aplikasi
+  # sendiri (infra/demo/demo.env), jaringan 'demo' terpisah sehingga web-demo hanya bisa menjangkau core-api-demo.
+  # Disiapkan sekali dengan infra/demo/siapkan-demo.sh; diaktifkan/diakhiri dari halaman Uji Coba di situs asli.
+  core-api-demo:
+    profiles: ["demo"]
+    build: ../services/core-api
+    container_name: school_core_api_demo
+    restart: unless-stopped
+    env_file:
+      - ../services/core-api/.env
+      # APP_KEY situs uji coba (dibuat siapkan-demo.sh; tidak di git)
+      - path: ./demo/demo.env
+        required: false
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di infra/.env}
+      DB_DATABASE: school_platform_demo
+      SITUS_DEMO: "true"
+      APP_URL: https://demo.saprapor.com
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      BROADCAST_CONNECTION: log
+      RENDER_SECRET: ""
+      PHP_CLI_SERVER_WORKERS: "3"
+    depends_on:
+      - db
+    volumes:
+      - ../services/core-api:/var/www/html
+      - core_api_vendor:/var/www/html/vendor
+      - demo_storage:/var/www/html/storage
+    networks:
+      default: {}
+      demo:
+        aliases: [core-api]
+
+  web-demo:
+    profiles: ["demo"]
+    image: infra-web
+    container_name: school_web_demo
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://core-api:8000
+    depends_on:
+      - core-api-demo
+    networks:
+      - demo
+
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: school_cloudflared
@@ -159,6 +211,9 @@ services:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     depends_on:
       - web
+    networks:
+      - default
+      - demo
   ai-engine:
     build: ../services/ai-engine
     container_name: school_ai_engine
@@ -199,6 +254,11 @@ services:
       # Salinan kedua di luar laptop, mis. BACKUP_SALINAN_DIR=C:/Users/<nama>/My Drive/EduRapor-backup
       - ${BACKUP_SALINAN_DIR:-../backups/.salinan-nonaktif}:/salinan
 
+networks:
+  default: {}
+  demo: {}
+
 volumes:
   pgdata:
   core_api_vendor:
+  demo_storage:

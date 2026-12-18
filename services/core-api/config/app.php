@@ -69,6 +69,13 @@ return [
 
     // Zona waktu sekolah untuk aturan "hari ini" (notifikasi, jadwal, presensi); data tanggal/jam disimpan dalam waktu lokal
     'zona_sekolah' => env('ZONA_SEKOLAH', 'Asia/Jayapura'),
+
+    // Situs uji coba (demo.saprapor.com): true hanya di wadah core-api-demo. Lihat App\Services\SitusDemo.
+    'situs_demo' => (bool) env('SITUS_DEMO', false),
+    // Volume penyimpanan situs demo yang dipasang di wadah situs asli (untuk mengosongkannya saat uji coba diulang)
+    'demo_storage' => env('DEMO_STORAGE', '/demo-storage'),
+    // Alamat situs demo yang ditampilkan ke admin
+    'demo_url' => env('DEMO_URL', 'https://demo.saprapor.com'),
     // Alamat publik situs (lewat tunnel) yang diperiksa pemantau uptime (situs:pantau)
     'url_publik' => env('APP_URL_PUBLIK', 'https://web.saprapor.com'),
     // Pesan akses WhatsApp hanya bisa disiapkan pada jam efektif; true hanya untuk API tes e2e (jamnya tidak bisa dibekukan)

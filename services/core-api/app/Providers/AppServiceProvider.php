@@ -43,6 +43,12 @@ class AppServiceProvider extends ServiceProvider
         // memanggil belasan endpoint, jadi longgar untuk pemakaian wajar tapi menahan banjir permintaan.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(300)->by($request->user()?->id ? 'user:' . $request->user()->id : 'ip:' . $request->ip()));
 
+        // Situs uji coba (demo.saprapor.com): HTTP keluar hanya ke penyedia AI (dengan batas harian); WhatsApp,
+        // layanan suara/video, Canva, dan lainnya ditolak sebelum terkirim
+        if (\App\Services\SitusDemo::aktif()) {
+            \Illuminate\Support\Facades\Http::globalMiddleware(\App\Services\SitusDemo::penjagaHttp());
+        }
+
         // Audit trail: setiap tambah/ubah/hapus model aplikasi direkam (kecuali log itu sendiri)
         foreach (['created' => 'TAMBAH', 'updated' => 'UBAH', 'deleted' => 'HAPUS'] as $event => $aksi) {
             Event::listen("eloquent.{$event}: *", function (string $nama, array $data) use ($aksi) {

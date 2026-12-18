@@ -121,6 +121,8 @@ Route::get('/sekolah-publik', [SchoolSettingController::class, 'publik'])->middl
 Route::get('/pengumuman-publik', [\App\Http\Controllers\Api\PengumumanController::class, 'publik'])->middleware('throttle:60,1');
 // Ikon aplikasi (favicon/PWA): logo sekolah bila diaktifkan admin, selain itu dialihkan ke ikon bawaan
 Route::get('/ikon-aplikasi/{nama}', [SchoolSettingController::class, 'ikon'])->where('nama', '[a-z0-9-]+(\.png)?');
+// Situs uji coba (demo.saprapor.com): status & hitung mundur untuk banner (publik; di situs asli menjawab demo=false)
+Route::get('/demo/status', [\App\Http\Controllers\Api\UjiCobaController::class, 'status'])->middleware('throttle:120,1');
 
 // SPMB tanpa login (Fase 26 Tahap B): formulir daring; status/perbaikan/berkas/daftar ulang memakai nomor + kode akses
 Route::prefix('spmb')->group(function () {
@@ -693,6 +695,13 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/dokumen-teknis/pdf', [DokumenTeknisController::class, 'pdf'])->middleware('throttle:6,1');
         // Panduan Penilaian STNKM (Excel): parameter berlaku + data telusur satu rombel yang dianonimkan
         Route::get('/dokumen-teknis/penilaian', [\App\Http\Controllers\Api\DokumenPenilaianController::class, 'index']);
+        // Situs uji coba demo.saprapor.com (Admin, situs asli): status, aktifkan/ulang (sandi sekali tampil), perpanjang, akhiri
+        Route::prefix('uji-coba')->controller(\App\Http\Controllers\Api\UjiCobaController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/aktifkan', 'aktifkan')->middleware('throttle:6,1');
+            Route::post('/perpanjang', 'perpanjang');
+            Route::post('/akhiri', 'akhiri')->middleware('throttle:6,1');
+        });
 
         Route::apiResource('/students', StudentController::class)->only(['store', 'update', 'destroy']);
         Route::post('/keluarga/{jenis}', [KeluargaController::class, 'store'])->whereIn('jenis', ['ortu', 'wali']);

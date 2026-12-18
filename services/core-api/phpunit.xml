@@ -32,6 +32,12 @@
         <!-- Container Docker membawa DB_DATABASE sebagai variabel server; ikut ditimpa -->
         <server name="DB_CONNECTION" value="pgsql" force="true"/>
         <server name="DB_DATABASE" value="school_platform_test" force="true"/>
+        <!-- Situs uji coba: tes memakai basis data demo & templatnya sendiri, jangan pernah yang asli -->
+        <env name="DEMO_DB_DATABASE" value="school_platform_demo_uji" force="true"/>
+        <server name="DEMO_DB_DATABASE" value="school_platform_demo_uji" force="true"/>
+        <env name="SITUS_DEMO" value="false" force="true"/>
+        <server name="SITUS_DEMO" value="false" force="true"/>
+        <env name="DEMO_STORAGE" value="/tmp/demo-storage-uji" force="true"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

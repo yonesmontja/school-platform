@@ -63,6 +63,7 @@ const ATURAN_HALAMAN = [
   { awalan: "/dashboard/pengguna", peran: ["admin"] },
   { awalan: "/dashboard/dokumentasi-api", peran: ["admin"] },
   { awalan: "/dashboard/dokumen-teknis", peran: ["admin", KHUSUS] },
+  { awalan: "/dashboard/uji-coba", peran: ["admin"] },
   { awalan: "/dashboard/pemakaian", peran: ["admin", "kepsek"] },
   { awalan: "/dashboard/pengaturan", peran: ["admin"] },
   // Tanda Tangan Digital: milik sendiri (kepala sekolah & guru), kelola status/PIN/stempel (admin & kepala sekolah)
