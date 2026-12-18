@@ -8,7 +8,8 @@ use Illuminate\Support\Str;
 
 /**
  * Peta Tema (spider web) kurikulum Pengkajian Budaya Papua dan Modernisasi (PBPM): satu tema lintas mapel per kelas.
- * - jaring: {kategori, mapel: [{id, id_mapel, nama, kalibrasi, tp[]}], konsep: [{id, label, detail}]}
+ * - jaring: {kategori, mapel: [{id, id_mapel, nama, kalibrasi, tp[], anak[]}], konsep: [{id, label, detail, anak[]}]}
+ *   anak = simpul bertingkat [{id, label, detail, tp? (pohon mapel: hanya TP cabangnya), anak[]}] sampai MAKS_LAYER.
  * - minggu: [{ke, judul, realita, imajinasi, makna, produk}] sebanyak jumlah_minggu
  * - pola: {senin..sabtu: teks kegiatan}
  * - pola_slot: {menit_jp, jam_masuk, jam_pulang, slot: [{id, hari 1..6, mulai, selesai, id_mapel|null, kegiatan, ulang}]}
@@ -21,6 +22,9 @@ class PetaTema extends Model
     public const HARI = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
     public const KOLOM_MINGGU = ['judul', 'realita', 'imajinasi', 'makna', 'produk'];
     public const MAKS_CABANG = 12;
+    public const MAKS_LAYER = 4;    // tema → cabang (layer 1) → sub-cabang → rincian → butir (layer 4)
+    public const MAKS_ANAK = 8;     // anak per simpul
+    public const MAKS_SIMPUL = 200; // simpul per spider web (mapel atau konsep), cabang termasuk
     public const MAKS_MINGGU = 12;
     public const MODE_LOKAL = 'LOKAL'; // rekomendasi pola mingguan tanpa AI
     public const BATAS_PERUBAHAN = 3;
@@ -74,12 +78,61 @@ class PetaTema extends Model
         return is_scalar($v) ? mb_substr(trim((string) $v), 0, $maks) : '';
     }
 
+    /**
+     * Anak bertingkat sebuah simpul spider web (layer 2..MAKS_LAYER; cabang = layer 1): [{id, label, detail, tp?, anak}].
+     * $tpSah: TP cabang induk (pohon mapel), simpul dalam hanya boleh menandai TP itu; null = pohon konsep (tanpa TP).
+     * $sisa: jatah simpul yang masih boleh dibuat di jaring ini (dikurangi per simpul).
+     */
+    public static function normalAnak($anak, int $layer, ?array $tpSah, int &$sisa): array
+    {
+        if ($layer > self::MAKS_LAYER || !is_array($anak)) return [];
+        $hasil = [];
+        foreach ($anak as $a) {
+            if (count($hasil) >= self::MAKS_ANAK || $sisa <= 0) break;
+            if (!is_array($a)) continue;
+            $label = self::teks($a['label'] ?? $a['nama'] ?? '', 80);
+            if ($label === '') continue;
+            $sisa--;
+            $s = ['id' => self::teks($a['id'] ?? '', 40) ?: Str::lower(Str::random(8)), 'label' => $label, 'detail' => self::teks($a['detail'] ?? '', 400)];
+            if ($tpSah !== null) {
+                $tp = array_values(array_unique(array_filter(array_map(fn($t) => self::teks($t, 50), is_array($a['tp'] ?? null) ? $a['tp'] : []))));
+                $s['tp'] = array_values(array_intersect($tp, $tpSah));
+            }
+            $s['anak'] = self::normalAnak($a['anak'] ?? [], $layer + 1, $tpSah, $sisa);
+            $hasil[] = $s;
+        }
+        return $hasil;
+    }
+
+    /** Kedalaman layer terdalam sebuah daftar cabang (cabang tanpa anak = 1). */
+    public static function kedalaman(array $cabang): int
+    {
+        return collect($cabang)->map(fn($c) => 1 + self::kedalaman($c['anak'] ?? []))->max() ?? 0;
+    }
+
+    /** Kerangka berjenjang sebagai teks ("- label: detail" menjorok) untuk AI & alat Asisten. */
+    public static function kerangka(array $anak, int $tingkat = 0): array
+    {
+        $baris = [];
+        foreach ($anak as $a) {
+            $baris[] = str_repeat('  ', $tingkat) . '- ' . trim(($a['label'] ?? '') . (($a['detail'] ?? '') !== '' ? ': ' . $a['detail'] : ''));
+            array_push($baris, ...self::kerangka($a['anak'] ?? [], $tingkat + 1));
+        }
+        return $baris;
+    }
+
     /** Rapikan jaring dari formulir/AI: batasi panjang & jumlah, beri id stabil, buang cabang kosong. */
     public static function normalJaring($jaring): array
     {
         $jaring = is_array($jaring) ? $jaring : [];
+        $sisaMapel = self::MAKS_SIMPUL;
+        $sisaKonsep = self::MAKS_SIMPUL;
         $mapel = collect(is_array($jaring['mapel'] ?? null) ? $jaring['mapel'] : [])->filter(fn($c) => is_array($c))
-            ->map(fn($c) => [
+            ->filter(fn($c) => self::teks($c['nama'] ?? '', 80) !== '')->take(self::MAKS_CABANG)
+            ->map(function ($c) use (&$sisaMapel) {
+                $sisaMapel--;
+                $tp = array_values(array_unique(array_filter(array_map(fn($t) => self::teks($t, 50), is_array($c['tp'] ?? null) ? $c['tp'] : []))));
+                return [
                 'id' => self::teks($c['id'] ?? '', 40) ?: Str::lower(Str::random(8)),
                 'id_mapel' => self::teks($c['id_mapel'] ?? '', 50) ?: null,
                 'nama' => self::teks($c['nama'] ?? '', 80),
@@ -88,14 +141,22 @@ class PetaTema extends Model
                 'jp_minggu' => max(0, min(40, (int) ($c['jp_minggu'] ?? 0))),
                 'frekuensi' => in_array($c['frekuensi'] ?? null, self::FREKUENSI, true) ? $c['frekuensi'] : 'PILIH',
                 'hari' => array_values(array_unique(array_filter(array_map('intval', is_array($c['hari'] ?? null) ? $c['hari'] : []), fn($h) => $h >= 1 && $h <= 6))),
-                'tp' => array_values(array_unique(array_filter(array_map(fn($t) => self::teks($t, 50), is_array($c['tp'] ?? null) ? $c['tp'] : [])))),
-            ])->filter(fn($c) => $c['nama'] !== '')->take(self::MAKS_CABANG)->values()->all();
+                'tp' => $tp,
+                // Layer 2..4 di bawah cabang mapel; TP simpul dalam hanya dari TP cabang ini
+                'anak' => self::normalAnak($c['anak'] ?? [], 2, $tp, $sisaMapel),
+            ];
+            })->values()->all();
         $konsep = collect(is_array($jaring['konsep'] ?? null) ? $jaring['konsep'] : [])->filter(fn($c) => is_array($c))
-            ->map(fn($c) => [
-                'id' => self::teks($c['id'] ?? '', 40) ?: Str::lower(Str::random(8)),
-                'label' => self::teks($c['label'] ?? '', 60),
-                'detail' => self::teks($c['detail'] ?? '', 400),
-            ])->filter(fn($c) => $c['label'] !== '')->take(self::MAKS_CABANG)->values()->all();
+            ->filter(fn($c) => self::teks($c['label'] ?? '', 60) !== '')->take(self::MAKS_CABANG)
+            ->map(function ($c) use (&$sisaKonsep) {
+                $sisaKonsep--;
+                return [
+                    'id' => self::teks($c['id'] ?? '', 40) ?: Str::lower(Str::random(8)),
+                    'label' => self::teks($c['label'] ?? '', 60),
+                    'detail' => self::teks($c['detail'] ?? '', 400),
+                    'anak' => self::normalAnak($c['anak'] ?? [], 2, null, $sisaKonsep),
+                ];
+            })->values()->all();
         return ['kategori' => self::teks($jaring['kategori'] ?? '', 40), 'mapel' => $mapel, 'konsep' => $konsep];
     }
 

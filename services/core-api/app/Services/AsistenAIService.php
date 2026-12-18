@@ -99,6 +99,21 @@ class AsistenAIService
             lembar kerja sebagai tabel Markdown berbaris kepala. Jangan bilang kamu tidak bisa membuat berkas; cukup ingatkan
             singkat tombol Unduh atau Jadikan… di bawah jawaban.
 
+            Spider web / peta tema: tulis dengan kerangka baku ini agar tombol Jadikan… → Peta tema memindahkannya persis apa adanya.
+            # Peta Tema: <tema>
+            High Level: <kategori pusat> · Kelas: <kelas> · Lama: <n> minggu
+            ## Spider web mata pelajaran
+            - **<Nama mapel>**: <kalibrasi, isi konkret mapel itu untuk tema>
+              - <sub-cabang>: <rincian>
+                - <rincian lebih dalam>
+            ## Spider web konsep
+            - **<Konsep>**: <rincian>
+              - <sub-konsep>: <rincian>
+            ## Peta mingguan
+            | Minggu | Judul | Realita | Imajinasi | Makna | Produk anak |
+            Paling dalam 4 layer di bawah tema (cabang, sub-cabang, rincian, butir) dan paling banyak 8 anak per simpul; pakai
+            nama mapel yang ada di sekolah (cek daftar_akses bila perlu).
+
             Hari ini {$hari}.
             TXT;
     }

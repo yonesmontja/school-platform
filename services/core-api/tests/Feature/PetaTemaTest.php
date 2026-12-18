@@ -107,6 +107,94 @@ class PetaTemaTest extends TestCase
         $this->assertSame($s->admin->id, PetaTema::find($baru)->diinput_oleh);
     }
 
+    public function test_spider_web_berlapis_dinormalkan_dan_kalibrasi_mempertahankan_layer(): void
+    {
+        $s = $this->sekolah;
+        // Rantai 5 tingkat di bawah cabang: layer 2..6 → hanya sampai layer 4 yang disimpan
+        $rantai = ['label' => 'L2', 'tp' => ['IND-1', 'IND-PALSU'], 'anak' => [['label' => 'L3', 'anak' => [['label' => 'L4', 'anak' => [['label' => 'L5', 'anak' => [['label' => 'L6']]]]]]]]];
+        $banyak = array_map(fn($i) => ['label' => "Sub {$i}"], range(1, 10));
+        $id = $this->sebagai($s->kepsek)->postJson('/api/perangkat-ajar/tema', ['judul' => 'Main Bola', 'id_kelas' => 'KLS-A',
+            'jaring' => [
+                'mapel' => [['id_mapel' => 'MPL-A', 'nama' => 'Matematika', 'tp' => ['IND-1'], 'anak' => [$rantai, ['label' => '', 'anak' => [['label' => 'yatim']]]]],
+                    ['id_mapel' => 'MPL-B', 'nama' => 'IPA', 'anak' => $banyak]],
+                'konsep' => [['label' => 'Aturan', 'anak' => [['label' => 'Wasit', 'tp' => ['IND-1'], 'anak' => [['label' => 'Kartu kuning']]]]]],
+            ]])->assertCreated()->json('data.id_peta');
+        $j = PetaTema::find($id)->jaring;
+        $l2 = $j['mapel'][0]['anak'][0];
+        $this->assertSame('L2', $l2['label']);
+        $this->assertSame(['IND-1'], $l2['tp']); // TP simpul hanya dari TP cabang
+        $this->assertSame('L4', $l2['anak'][0]['anak'][0]['label']);
+        $this->assertSame([], $l2['anak'][0]['anak'][0]['anak']); // layer 5 dibuang
+        $this->assertCount(1, $j['mapel'][0]['anak']); // simpul tanpa label dibuang beserta anaknya
+        $this->assertCount(PetaTema::MAKS_ANAK, $j['mapel'][1]['anak']);
+        $this->assertSame([], $j['mapel'][1]['anak'][0]['tp']); // IPA tanpa TP → simpul tanpa TP
+        $this->assertArrayNotHasKey('tp', $j['konsep'][0]['anak'][0]); // pohon konsep tanpa TP
+        $this->assertSame('Kartu kuning', $j['konsep'][0]['anak'][0]['anak'][0]['label']);
+        $this->assertSame(4, PetaTema::kedalaman($j['mapel']));
+
+        // TP dilepas dari cabang → TP simpul di bawahnya ikut lepas
+        $jaring = $j;
+        $jaring['mapel'][0]['tp'] = [];
+        $this->putJson("/api/perangkat-ajar/tema/{$id}", ['jaring' => $jaring])->assertOk()->assertJsonPath('data.jaring.mapel.0.anak.0.tp', []);
+
+        // Kalibrasi AI hanya mengganti teks kalibrasi; layer di bawah cabang tetap
+        $this->gemini(['mapel' => [['id_mapel' => 'MPL-A', 'kalibrasi' => 'Mengukur lapangan', 'tp' => []]]]);
+        $kal = $this->postJson("/api/perangkat-ajar/tema/{$id}/ai", ['ai_mode' => 'GEMINI', 'bagian' => 'kalibrasi'])->assertOk()->json('jaring');
+        $this->assertSame('Mengukur lapangan', $kal['mapel'][0]['kalibrasi']);
+        $this->assertSame('L2', $kal['mapel'][0]['anak'][0]['label']);
+        $this->assertCount(PetaTema::MAKS_ANAK, $kal['mapel'][1]['anak']);
+
+        // Alat Asisten/MCP membaca layer sebagai kerangka berjenjang
+        $this->assertSame(['- L2', '  - L3', '    - L4'], PetaTema::kerangka(PetaTema::find($id)->jaring['mapel'][0]['anak']));
+    }
+
+    public function test_jadikan_peta_tema_dari_catatan_asisten_dipindahkan_apa_adanya(): void
+    {
+        $s = $this->sekolah;
+        $nb = \App\Models\Notebook::create(['judul' => 'Asisten AI', 'dibuat_oleh' => $s->kepsek->id]);
+        $isi = "# Peta Tema: Kebun Mama\nHigh Level: ALAM · Kelas: 4 · Lama: 4 minggu\n## Spider web mata pelajaran\n- **Matematika**: menghitung hasil panen\n"
+            . "  - Mengukur bedeng: panjang & lebar\n    - Meteran tali\n- **Bahasa Papua**: nama tanaman dalam bahasa ibu\n## Peta mingguan\n"
+            . "| Minggu | Judul |\n|---|---|\n| Minggu 1 | Kebunku |\n| Minggu 4 | Panen |";
+        $c = \App\Models\NotebookCatatan::create(['id_notebook' => $nb->id_notebook, 'jenis' => 'ASISTEN', 'judul' => 'Spider web tema Kebun Mama kelas 4', 'isi' => $isi, 'dibuat_oleh' => $s->kepsek->id]);
+
+        // Guru tidak menyusun peta tema; catatan orang lain tidak bisa dipakai
+        $this->sebagai($s->guruA)->getJson("/api/perangkat-ajar/tema/dari-catatan/{$c->id}")->assertForbidden();
+        $this->sebagai($s->admin)->getJson("/api/perangkat-ajar/tema/dari-catatan/{$c->id}")->assertNotFound()->assertJsonPath("message", "Catatan Notebook tidak ditemukan atau bukan milik Anda.");
+
+        // Saran isian tanpa AI: tema dari judul Markdown, 4 minggu, kelas 4 → 4A
+        $this->sebagai($s->kepsek)->getJson("/api/perangkat-ajar/tema/dari-catatan/{$c->id}")->assertOk()
+            ->assertJsonPath('data.judul', 'Kebun Mama')->assertJsonPath('data.jumlah_minggu', 4)->assertJsonPath('data.id_kelas', 'KLS-A');
+        $id = $this->postJson('/api/perangkat-ajar/tema', ['judul' => 'Kebun Mama', 'id_kelas' => 'KLS-A', 'jumlah_minggu' => 2])->assertCreated()->json('data.id_peta');
+
+        $this->postJson("/api/perangkat-ajar/tema/{$id}/ai", ['ai_mode' => 'GEMINI', 'bagian' => 'catatan'])->assertUnprocessable();
+        $this->gemini(['judul' => 'Kebun Mama', 'kategori' => 'ALAM',
+            'mapel' => [
+                ['id_mapel' => 'MPL-A', 'nama' => 'Matematika', 'kalibrasi' => 'menghitung hasil panen', 'tp' => ['IND-1', 'IND-PALSU'],
+                    'anak' => [['label' => 'Mengukur bedeng', 'detail' => 'panjang & lebar', 'tp' => ['IND-1'], 'anak' => [['label' => 'Meteran tali']]]]],
+                ['id_mapel' => null, 'nama' => 'Bahasa Papua', 'kalibrasi' => 'nama tanaman dalam bahasa ibu', 'tp' => ['IND-1']],
+            ],
+            'konsep' => [],
+            'minggu' => [['ke' => 1, 'judul' => 'Kebunku'], ['ke' => 2], ['ke' => 3], ['ke' => 4, 'judul' => 'Panen']]]);
+        $r = $this->postJson("/api/perangkat-ajar/tema/{$id}/ai", ['ai_mode' => 'GEMINI', 'bagian' => 'catatan', 'id_catatan_notebook' => $c->id])->assertOk()->json();
+        $this->assertSame(['Matematika', 'Bahasa Papua'], array_column($r['jaring']['mapel'], 'nama'));
+        $this->assertSame(['IND-1'], $r['jaring']['mapel'][0]['tp']);
+        $this->assertSame('Meteran tali', $r['jaring']['mapel'][0]['anak'][0]['anak'][0]['label']);
+        $this->assertNull($r['jaring']['mapel'][1]['id_mapel']); // mapel di luar sekolah tetap jadi cabang, ditandai
+        $this->assertSame([], $r['jaring']['mapel'][1]['tp']);
+        $this->assertSame(['Bahasa Papua'], $r['mapel_luar']);
+        $this->assertSame(4, $r['jumlah_minggu']);
+        $this->assertCount(4, $r['minggu']);
+        $this->assertSame('Panen', $r['minggu'][3]['judul']);
+        $this->assertStringContainsString('Bahasa Papua', $r['message']);
+        // Isi catatan dikirim ke AI sebagai bahan salinan, bukan rujukan
+        Http::assertSent(fn($req) => str_contains(json_encode($req->data()), 'Meteran tali') && str_contains(json_encode($req->data()), 'MENYALIN'));
+
+        // Disimpan apa adanya (cabang tanpa mapel tetap ada)
+        $this->putJson("/api/perangkat-ajar/tema/{$id}", ['jaring' => $r['jaring'], 'minggu' => $r['minggu'], 'jumlah_minggu' => 4, 'sumber' => 'AI', 'ai_mode' => 'GEMINI'])
+            ->assertOk()->assertJsonPath('data.jumlah_minggu', 4)->assertJsonPath('data.jaring.mapel.1.nama', 'Bahasa Papua')
+            ->assertJsonPath('data.jaring.mapel.0.anak.0.tp', ['IND-1']);
+    }
+
     public function test_high_level_peta_tema_menjadi_high_level_materi_kelas_itu(): void
     {
         $s = $this->sekolah;

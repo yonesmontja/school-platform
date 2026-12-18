@@ -221,13 +221,17 @@ class AsistenAlat
                 'mulai' => $t->tanggal_mulai?->toDateString(), 'jumlah_minggu' => $t->jumlah_minggu,
                 'konteks_lokal' => $t->konteks_lokal,
                 'pendekatan' => $t->pendekatan,
-                'konsep' => collect($t->jaring['konsep'] ?? [])->map(fn($k) => trim(($k['label'] ?? '') . ': ' . ($k['detail'] ?? ''), ': '))->values(),
-                'cabang_mapel' => collect($t->jaring['mapel'] ?? [])->map(fn($m) => [
+                'konsep' => collect($t->jaring['konsep'] ?? [])->map(fn($k) => array_filter([
+                    'konsep' => trim(($k['label'] ?? '') . ': ' . ($k['detail'] ?? ''), ': '),
+                    'layer_bawah' => PetaTema::kerangka($k['anak'] ?? []), // sub-cabang bertingkat (daftar menjorok)
+                ]))->values(),
+                'cabang_mapel' => collect($t->jaring['mapel'] ?? [])->map(fn($m) => array_filter([
                     'mapel' => $m['nama'] ?? $m['id_mapel'] ?? null,
                     'kalibrasi' => $m['kalibrasi'] ?? null,
                     'jp_minggu' => $m['jp_minggu'] ?? null,
-                    'tp' => collect($m['tp'] ?? [])->map(fn($id) => $namaTp[$id] ?? $id)->values(),
-                ])->values(),
+                    'tp' => collect($m['tp'] ?? [])->map(fn($id) => $namaTp[$id] ?? $id)->values()->all(),
+                    'layer_bawah' => PetaTema::kerangka($m['anak'] ?? []),
+                ], fn($v) => $v !== null && $v !== []))->values(),
                 'minggu' => collect($t->minggu ?? [])->map(fn($w) => collect($w)->only(['ke', ...PetaTema::KOLOM_MINGGU])->all()
                     + ['tp' => collect($w['tp'] ?? [])->map(fn($id) => $namaTp[$id] ?? $id)->values()->all()])->values(),
             ])->values(),

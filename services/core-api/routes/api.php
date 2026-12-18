@@ -1091,6 +1091,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::get('/tema/high-level', [PetaTemaController::class, 'highLevel']);
             Route::post('/tema/high-level', [PetaTemaController::class, 'tambahHighLevel']);
             Route::get('/tema/keselarasan-nasional', [PetaTemaController::class, 'keselarasanNasional']);
+            Route::get('/tema/dari-catatan/{idCatatan}', [PetaTemaController::class, 'saranCatatan'])->whereNumber('idCatatan');
             Route::get('/tema', [PetaTemaController::class, 'index']);
             Route::post('/tema', [PetaTemaController::class, 'simpan']);
             Route::get('/tema/{id}', [PetaTemaController::class, 'show']);

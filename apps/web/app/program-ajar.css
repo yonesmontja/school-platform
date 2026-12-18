@@ -81,8 +81,17 @@
 /* ===== Peta Tema / spider web PBPM (Perangkat Ajar) ===== */
 .pt-diagram { background: #fff; border: 1px solid var(--tblr-border-color, #dce1e7); border-radius: 8px; padding: 6px; }
 .pt-diagram svg { display: block; width: 100%; height: auto; }
-.pt-cabang-list { display: flex; flex-direction: column; gap: 8px; max-height: 640px; overflow-y: auto; padding-right: 2px; }
+.pt-diagram.asli { overflow: auto; max-height: 85vh; border: 1px solid var(--tblr-border-color, #dce1e7); border-radius: 6px; }
+.pt-diagram.asli svg { width: auto; max-width: none; }
+.pt-cabang-list { display: flex; flex-direction: column; gap: 8px; max-height: 880px; overflow-y: auto; padding-right: 2px; }
 .pt-cabang { border: 1px solid var(--tblr-border-color, #dce1e7); border-left: 4px solid #206bc4; border-radius: 6px; padding: 8px; background: var(--tblr-bg-surface, #fff); }
+/* Spider web berlapis: pohon sub-cabang di bawah cabang */
+.pt-pohon { display: flex; flex-direction: column; gap: 6px; }
+.pt-pohon .pt-pohon { margin-top: 6px; }
+.pt-simpul { border-left: 2px dashed #206bc4; padding-left: 8px; }
+.pt-simpul .pt-simpul-isi { padding-left: 22px; }
+.pt-simpul .btn-group .btn { padding: 0.1rem 0.35rem; }
+.pt-diagram-opsi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pt-tp { max-width: 100%; line-height: 1.3; }
 .pt-tp-pilih { max-height: 220px; overflow-y: auto; }
 .pt-minggu td, .pt-minggu th { vertical-align: top; }

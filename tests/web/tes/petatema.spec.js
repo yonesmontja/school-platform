@@ -34,7 +34,7 @@ test("kepala sekolah menyusun peta tema, slot pola dari rekomendasi, ekspor, men
   await editor.locator("#ptMulaiE").fill("2031-03-03");
 
   await editor.getByRole("button", { name: "Tambah konsep" }).click();
-  await editor.getByLabel("Konsep 1").fill("Aturan Permainan");
+  await editor.getByLabel("Konsep 1", { exact: true }).fill("Aturan Permainan");
   await editor.getByLabel("Rincian Aturan Permainan").fill("Jumlah pemain, waktu, wasit, skor");
 
   await editor.getByLabel("Judul minggu 1").fill("Aku");
@@ -44,6 +44,29 @@ test("kepala sekolah menyusun peta tema, slot pola dari rekomendasi, ekspor, men
   // UR-44: TP cabang dibagikan ke minggu tema (TP/IKTP yang dicapai, untuk pelaporan kurikulum nasional)
   await editor.getByRole("button", { name: "Bagi TP ke minggu" }).click();
   await expect(editor.locator('[data-tp-minggu="1"]')).toContainText(/pembilang dan penyebut/);
+
+  // Spider web berlapis: sub-cabang (layer 2) & rincian (layer 3) di bawah cabang Matematika; TP simpul hanya dari TP cabang
+  const pohon = editor.locator('[data-pohon="Matematika"]');
+  await pohon.getByRole("button", { name: "Tambah sub-cabang Matematika" }).click();
+  await pohon.getByLabel("Label layer 2 Matematika 1").fill("Skor pertandingan");
+  await pohon.getByRole("button", { name: "Tambah anak di bawah Skor pertandingan" }).click();
+  await pohon.getByLabel("Label layer 3 Matematika 1.1").fill("Pecahan waktu babak");
+  await pohon.getByLabel("Rincian layer 3 Matematika 1.1").fill("Setengah dan seperempat waktu main");
+  await pohon.getByLabel("Tandai TP Pecahan waktu babak").selectOption({ index: 1 });
+  await expect(pohon.locator('li[data-layer="3"]')).toContainText(/pembilang dan penyebut/);
+  await pohon.getByRole("button", { name: "Tambah sub-cabang Matematika" }).click();
+  await pohon.getByLabel("Label layer 2 Matematika 2").fill("Ukuran lapangan");
+  // Rincian dipindah: naikkan tingkat lalu turunkan kembali
+  await pohon.getByRole("button", { name: "Naikkan tingkat Pecahan waktu babak" }).click();
+  await expect(pohon.locator('li[data-layer="3"]')).toHaveCount(0);
+  await pohon.getByRole("button", { name: "Turunkan tingkat Pecahan waktu babak" }).click();
+  await expect(pohon.locator('li[data-layer="3"]')).toHaveCount(1);
+  await expect(editor.locator('[data-ringkas-jaring="mapel"]')).toContainText("3 layer");
+  // Diagram berlapis + pilihan tampilkan sampai layer n
+  await expect(editor.getByRole("figure", { name: "Spider web mata pelajaran" }).locator('g[data-layer="3"]')).not.toHaveCount(0);
+  await editor.getByLabel("Tampilkan layer spider web mata pelajaran").selectOption("2");
+  await expect(editor.getByRole("figure", { name: "Spider web mata pelajaran" }).locator('g[data-layer="3"]')).toHaveCount(0);
+  await editor.getByLabel("Tampilkan layer spider web mata pelajaran").selectOption("4");
 
   // Diagram ikut berubah langsung
   // Kategori diisi setelah isian lain: bila diketik saat editor baru terbuka, bisa tertimpa data yang selesai dimuat
@@ -90,6 +113,9 @@ test("kepala sekolah menyusun peta tema, slot pola dari rekomendasi, ekspor, men
   await expect(jendela.locator("body")).toContainText("Peta Tema Pembelajaran", { timeout: 20_000 });
   await expect(jendela.locator("body")).toContainText("Realita (yang dialami anak)");
   await expect(jendela.locator(".diagram svg")).toHaveCount(2);
+  // Dokumen resmi: rincian layer sebagai kerangka bernomor
+  await expect(jendela.locator("body")).toContainText("1.1.1");
+  await expect(jendela.locator("body")).toContainText("Pecahan waktu babak");
   await jendela.close();
 
   await editor.getByRole("button", { name: "Ekspor" }).click();

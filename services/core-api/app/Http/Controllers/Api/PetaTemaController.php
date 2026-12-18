@@ -209,15 +209,16 @@ class PetaTemaController extends Controller
         $this->cekPengubah($request, $peta);
         $request->validate([
             'ai_mode' => ['required', Rule::in(SoalAIService::MODES)],
-            'bagian' => ['required', Rule::in(['semua', 'kalibrasi'])],
+            'bagian' => ['required', Rule::in(['semua', 'kalibrasi', 'catatan'])],
             'mapel' => 'nullable|array|max:' . PetaTema::MAKS_CABANG,
             'mapel.*' => 'exists:subjects,id_mapel',
             'jaring' => 'nullable|array',
             'judul' => 'nullable|string|max:200',
             'konteks_lokal' => 'nullable|string|max:2000',
             'catatan' => 'nullable|string|max:1500',
-            'id_catatan_notebook' => 'nullable|integer',
+            'id_catatan_notebook' => 'nullable|integer|required_if:bagian,catatan',
         ]);
+        if ($request->bagian === 'catatan') return $this->konversiCatatan($request, $peta, $ai);
         $jaring = PetaTema::normalJaring($request->input('jaring', $peta->jaring));
         $idMapel = collect($request->input('mapel', []))->merge(collect($jaring['mapel'])->pluck('id_mapel'))->filter()->unique()->values();
         if ($idMapel->isEmpty()) return response()->json(['message' => 'Pilih minimal satu mata pelajaran untuk cabang spider web.'], 422);
@@ -260,6 +261,10 @@ class PetaTemaController extends Controller
                 'id_mapel' => $c['id_mapel'], 'nama' => $lama[$c['id_mapel']]['nama'] ?? $nama[$c['id_mapel']],
                 'kalibrasi' => $c['kalibrasi'] ?? '',
                 'tp' => collect(is_array($c['tp'] ?? null) ? $c['tp'] : [])->filter(fn($t) => collect($tpMapel[$c['id_mapel']] ?? [])->contains('id_indikator', $t))->values()->all(),
+                // Layer di bawah cabang (sub-cabang dst.) tidak disentuh kalibrasi
+                'anak' => $request->bagian === 'kalibrasi' ? ($lama[$c['id_mapel']]['anak'] ?? []) : [],
+                // Parameter jadwal cabang lama tetap
+                ...collect($lama[$c['id_mapel']] ?? [])->only(['jp_minggu', 'frekuensi', 'hari'])->all(),
             ]);
         if ($request->bagian === 'kalibrasi') {
             // Cabang lama yang tidak dijawab AI tetap ada
@@ -587,6 +592,102 @@ class PetaTemaController extends Controller
             ->groupBy('id_mapel')->map(fn($g) => $g->map(fn($t) => ['id_indikator' => $t->id_indikator, 'deskripsi' => $t->deskripsi])->all())->all();
     }
 
+    /**
+     * "Ikuti isi catatan": jawaban Asisten AI / catatan Notebook diubah SETIA menjadi peta tema (cabang, layer, konsep,
+     * peta mingguan apa adanya). AI hanya menstrukturkan dan mencocokkan nama mapel/TP ke data sekolah; mapel yang
+     * tidak ada di sekolah tetap menjadi cabang tanpa mapel (ditandai) agar isi catatan tidak hilang.
+     */
+    private function konversiCatatan(Request $request, PetaTema $peta, PerangkatAjarAIService $ai)
+    {
+        $catatan = $this->catatanMilik((int) $request->id_catatan_notebook, $request);
+        $mapel = Subject::orderBy('nama_mapel')->get(['id_mapel', 'nama_mapel']);
+        $tpMapel = $this->tpPerMapel($mapel->pluck('id_mapel')->all(), $peta->id_kelas);
+        $konteks = array_filter([
+            'tema_sekarang' => $peta->judul, 'kelas' => $peta->kelas?->nama_kelas, 'fase' => $peta->fase,
+            'jumlah_minggu_sekarang' => $peta->jumlah_minggu,
+            'maks_layer_di_bawah_tema' => PetaTema::MAKS_LAYER, 'maks_anak_per_simpul' => PetaTema::MAKS_ANAK,
+            'mapel_sekolah' => $mapel->map(fn($m) => [
+                'id_mapel' => $m->id_mapel, 'nama' => $m->nama_mapel,
+                'tp' => collect($tpMapel[$m->id_mapel] ?? [])->take(40)->values()->all(),
+            ])->values()->all(),
+            'high_level_tersedia' => MasterKategoriPenilaian::whereNull('id_mapel')->orderBy('nama_kategori')->pluck('nama_kategori')->all(),
+        ], fn($v) => $v !== null && $v !== '' && $v !== []);
+        $mentah = $ai->konversiPetaTema($konteks, $catatan->keTeks(20000), $request->ai_mode);
+        if ($mentah === null) return response()->json(['message' => $ai->galat()], 422);
+
+        $nama = $mapel->pluck('nama_mapel', 'id_mapel');
+        $luar = [];
+        $cabang = collect($mentah['mapel'])->filter(fn($c) => is_array($c))->map(function ($c) use ($nama, $tpMapel, &$luar) {
+            $id = isset($nama[$c['id_mapel'] ?? '']) ? $c['id_mapel'] : null;
+            if (!$id && trim((string) ($c['nama'] ?? '')) !== '') $luar[] = trim((string) $c['nama']);
+            return [
+                'id_mapel' => $id, 'nama' => $id ? $nama[$id] : ($c['nama'] ?? ''),
+                'kalibrasi' => $c['kalibrasi'] ?? '',
+                'tp' => $id ? collect(is_array($c['tp'] ?? null) ? $c['tp'] : [])->filter(fn($t) => collect($tpMapel[$id] ?? [])->contains('id_indikator', $t))->values()->all() : [],
+                'anak' => $c['anak'] ?? [],
+            ];
+        })->unique(fn($c) => $c['id_mapel'] ?? 'luar:' . mb_strtolower((string) $c['nama']))->values()->all();
+        $jumlah = count(array_filter(is_array($mentah['minggu'] ?? null) ? $mentah['minggu'] : [], 'is_array'));
+        $jumlah = $jumlah ? min(PetaTema::MAKS_MINGGU, $jumlah) : $peta->jumlah_minggu;
+        $jaring = PetaTema::normalJaring(['kategori' => $mentah['kategori'] ?? '', 'mapel' => $cabang, 'konsep' => $mentah['konsep'] ?? []]);
+
+        $saran = trim((string) ($mentah['kategori'] ?? ''));
+        $cocok = $saran !== '' ? MasterKategoriPenilaian::whereNull('id_mapel')->get(['id_kategori', 'nama_kategori'])
+            ->first(fn($k) => mb_strtolower(trim($k->nama_kategori)) === mb_strtolower($saran)) : null;
+        $teksSah = fn($k) => is_string($mentah[$k] ?? null) && trim($mentah[$k]) !== '' ? mb_substr(trim($mentah[$k]), 0, $k === 'judul' ? 200 : 2000) : null;
+        $luar = array_values(array_unique($luar));
+        return response()->json([
+            'success' => true,
+            'message' => "Isi catatan \"{$catatan->judul}\" sudah menjadi peta tema: " . count($jaring['mapel']) . ' cabang mapel, '
+                . count($jaring['konsep']) . " konsep, {$jumlah} minggu, sampai layer " . max(PetaTema::kedalaman($jaring['mapel']), PetaTema::kedalaman($jaring['konsep'])) . '. '
+                . ($luar ? 'Mapel yang tidak ada di sekolah (pilih mapel penggantinya): ' . implode(', ', $luar) . '. ' : '')
+                . 'Periksa, ubah bila perlu, lalu Simpan.',
+            'jaring' => $jaring, 'jumlah_minggu' => $jumlah,
+            'minggu' => PetaTema::normalMinggu($mentah['minggu'] ?? [], $jumlah),
+            'judul' => $teksSah('judul'), 'konteks_lokal' => $teksSah('konteks_lokal'),
+            'mapel_luar' => $luar,
+            'id_kategori' => $cocok?->id_kategori, 'kategori_saran' => $cocok ? null : ($saran ?: null),
+        ]);
+    }
+
+    /** Catatan Notebook milik pengguna ini; selain itu 404 dengan pesan yang bisa dibaca pengguna. */
+    private function catatanMilik(int $id, Request $request): NotebookCatatan
+    {
+        try {
+            return NotebookCatatan::milik($id, $request->user());
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            abort(404, 'Catatan Notebook tidak ditemukan atau bukan milik Anda.');
+        }
+    }
+
+    /**
+     * Saran isian "Peta tema baru dari catatan" (tanpa AI): tema dari judul Markdown pertama, jumlah minggu dari
+     * penyebutan "Minggu n", kelas dari penyebutan "kelas n".
+     */
+    public function saranCatatan(Request $request, int $idCatatan)
+    {
+        abort_unless($this->bolehMenyusun($request), 403, 'Peta tema disusun kepala sekolah atau admin.');
+        $c = $this->catatanMilik($idCatatan, $request);
+        $isi = (string) $c->isi;
+        $judul = null;
+        if (preg_match('/^#{1,3}\s+(.+)$/m', $isi, $m)) {
+            $judul = trim(preg_replace('/^(peta\s+tema|spider\s*web|tema)\s*[:\-–]\s*/iu', '', trim(strip_tags($m[1]), " *_#")));
+        }
+        if (!$judul && preg_match('/tema\s+["“*]*([^"”*\n]{3,80})["”*]/iu', $c->judul . "\n" . $isi, $m)) $judul = trim($m[1]);
+        preg_match_all('/minggu\s*(?:ke[-\s]*)?(\d{1,2})/iu', $isi, $mm);
+        $minggu = collect($mm[1] ?? [])->map(fn($v) => (int) $v)->filter(fn($v) => $v >= 1 && $v <= PetaTema::MAKS_MINGGU)->max();
+        $kelas = null;
+        if (preg_match('/kelas\s+(\d{1,2}|[IVX]{1,4})\b/iu', $c->judul . "\n" . mb_substr($isi, 0, 2000), $m)) {
+            $angka = ['I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4, 'V' => 5, 'VI' => 6][mb_strtoupper($m[1])] ?? (int) $m[1];
+            $kelas = Classes::orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas'])
+                ->first(fn($k) => preg_match('/(^|\D)' . $angka . '(\D|$)/', $k->nama_kelas))?->id_kelas;
+        }
+        return response()->json(['data' => [
+            'id_catatan' => $c->id, 'judul_catatan' => $c->judul, 'jenis' => $c->jenis,
+            'judul' => $judul ? mb_substr($judul, 0, 200) : null, 'jumlah_minggu' => $minggu ?: null, 'id_kelas' => $kelas,
+        ]]);
+    }
+
     /** Cabang mapel harus memakai mapel yang ada; TP yang bukan milik mapel cabang dibuang. */
     private function jaringSah(array $jaring): array
     {
@@ -599,7 +700,8 @@ class PetaTemaController extends Controller
             $c['tp'] = array_values(array_filter($c['tp'], fn($t) => $c['id_mapel'] && ($tpSah[$t] ?? null) === $c['id_mapel']));
             return $c;
         })->all();
-        return $jaring;
+        // Normalkan ulang: TP simpul dalam ikut terpangkas bila TP cabangnya dibuang
+        return PetaTema::normalJaring($jaring);
     }
 
     private function muat(PetaTema $peta): array

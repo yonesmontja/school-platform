@@ -89,16 +89,55 @@ test("jawaban asisten diunduh sebagai Word & Excel dan dijadikan peta tema lewat
   expect(excel.suggestedFilename()).toBe("Spider web Kebun Mama.xlsx");
   expect((await require("fs").promises.readFile(await excel.path())).subarray(0, 2).toString()).toBe("PK");
 
-  // Jadikan… peta tema: jawaban disimpan sekali ke Notebook, lalu Perangkat Ajar dibuka dengan catatan itu
+  // Jadikan… soal: jawaban disimpan sekali ke Notebook. Peta tema hanya untuk kepala sekolah/admin (yang menyusun peta tema).
   await jawab.locator("[data-asisten-jadikan]").click();
-  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("menuitem", { name: "Peta tema" }).click()]);
-  await expect.poll(() => tab.url()).toContain("/dashboard/perangkat-ajar?tab=tema&notebook=990011");
-  await tab.close();
-  await jawab.locator("[data-asisten-jadikan]").click();
-  await expect(page.getByRole("menuitem", { name: "Sudah tersimpan di Notebook" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Peta tema/ })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Soal di Bank Soal" }).click();
   await expect(page.getByRole("dialog", { name: "Jadikan soal" })).toContainText("Catatan Notebook");
   expect(disimpan).toBe(1);
+});
+
+test("kepala sekolah: Jadikan peta tema membuka dialog peta tema baru yang terisi dari catatan Asisten", async ({ page, masuk }) => {
+  await masuk("kepsek");
+  const kini = new Date().toISOString();
+  await page.route(/\/api\/asisten$/, (route) => route.fulfill({ json: {
+    data: [{ id: 777003, judul: "Spider web Kebun Mama", model: "SONNET", disematkan: false, updated_at: kini }],
+    kuota: { batas_usd: 5, terpakai_usd: 0, sisa_usd: 5 }, aktif: true, siap: true, maks_percakapan: 30, simpan_hari: 183,
+  } }));
+  await page.route(/\/api\/asisten\/777003$/, (route) => route.fulfill({ json: { data: {
+    id: 777003, judul: "Spider web Kebun Mama", model: "SONNET", disematkan: false, updated_at: kini,
+    pesan: [{ id: 13, peran: "assistant", isi: JAWABAN, model: "claude-sonnet-5-5", biaya_usd: 0.01, lampiran: [], alat: [], id_catatan_notebook: null, created_at: kini }],
+  } } }));
+  let disimpan = 0;
+  await page.route(/\/api\/asisten\/pesan\/13\/notebook$/, (route) => { disimpan++; return route.fulfill({ json: { data: { id: 990012, judul: "Spider web Kebun Mama", id_notebook: 5 } } }); });
+  // Saran dari catatan ditiru agar tidak bergantung pada catatan Notebook asli
+  await page.route(/\/perangkat-ajar\/tema\/dari-catatan\/990012(\?|$)/, (route) => route.fulfill({ json: { data: {
+    id_catatan: 990012, judul_catatan: "Spider web Kebun Mama", jenis: "ASISTEN", judul: "Kebun Mama", jumlah_minggu: 3, id_kelas: "KLS-E4A",
+  } } }));
+
+  await page.goto("/dashboard/asisten");
+  await page.locator("[data-daftar-percakapan]").getByRole("button", { name: "Spider web Kebun Mama", exact: true }).click();
+  const jawab = page.locator("[data-asisten-pesan='assistant']");
+  await jawab.locator("[data-asisten-jadikan]").click();
+  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("menuitem", { name: "Peta tema (langsung jadi)" }).click()]);
+  await expect.poll(() => tab.url()).toContain("/dashboard/perangkat-ajar?tab=tema&notebook=990012");
+  await tab.close();
+  await jawab.locator("[data-asisten-jadikan]").click();
+  await expect(page.getByRole("menuitem", { name: "Sudah tersimpan di Notebook" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(disimpan).toBe(1);
+
+  // Sesi tes tersimpan per tab, jadi alamat tujuan dibuka di tab ini
+  await page.goto("/dashboard/perangkat-ajar?tab=tema&notebook=990012");
+  const dialog = page.getByRole("dialog", { name: "Peta tema baru dari Asisten AI" });
+  await expect(dialog.locator("[data-dari-catatan='990012']")).toContainText("apa adanya", { timeout: 60_000 });
+  await expect(dialog.locator("#ptJudul")).toHaveValue("Kebun Mama");
+  await expect(dialog.locator("#ptMinggu")).toHaveValue("3");
+  await expect(dialog.getByRole("button", { name: "Buat dari catatan" })).toBeEnabled();
+  // Parameter ?notebook= dibersihkan dari alamat agar muat ulang tidak membuka dialog lagi
+  await expect.poll(() => page.url()).not.toContain("notebook=");
+  await dialog.getByRole("button", { name: "Batal" }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("kepala sekolah melihat pemakaian & kuota, tanpa isi percakapan", async ({ page, masuk }) => {

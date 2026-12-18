@@ -81,7 +81,7 @@ async function unduhXlsx(nama, tabel) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-function Pesan({ m, judul }) {
+function Pesan({ m, judul, bolehTema }) {
   const html = useMemo(() => (m.peran === "assistant" ? markdownKeHtml(m.isi) : ""), [m]);
   const tabel = useMemo(() => (m.peran === "assistant" ? tabelMarkdown(m.isi) : []), [m]);
   const [idCatatan, setIdCatatan] = useState(m.id_catatan_notebook || null);
@@ -109,7 +109,8 @@ function Pesan({ m, judul }) {
       { label: "Soal di Bank Soal", ikon: "bi-patch-question", onClick: ke((id) => setSoal({ id, judul: judul || "Jawaban Asisten AI" })) },
       { label: "ATP", ikon: "bi-diagram-3", onClick: ke(perangkat(null)) },
       { label: "Modul ajar", ikon: "bi-journal-richtext", onClick: ke(perangkat("modul")) },
-      { label: "Peta tema", ikon: "bi-bezier2", onClick: ke(perangkat("tema")) },
+      // Peta tema disusun kepala sekolah/admin: jawaban langsung diubah apa adanya menjadi peta tema baru
+      { label: "Peta tema (langsung jadi)", ikon: "bi-bezier2", tampil: !!bolehTema, onClick: ke(perangkat("tema")) },
       { pemisah: true },
       { label: idCatatan ? "Sudah tersimpan di Notebook" : "Simpan ke Notebook saja", ikon: "bi-journal-bookmark", onClick: ke(() => Swal.fire({ toast: true, position: "top-end", icon: "success",
         title: "Tersimpan di notebook \"Asisten AI\" (menu Pustaka Dokumen → Notebook riset)", showConfirmButton: false, timer: 2500 })) },
@@ -495,7 +496,7 @@ export default function AsistenAI() {
                           </div>
                         </div>
                       )}
-                      {pesan.map((m) => <Pesan key={m.id} m={m} judul={aktif?.judul} />)}
+                      {pesan.map((m) => <Pesan key={m.id} m={m} judul={aktif?.judul} bolehTema={pengelola} />)}
                       {kirim && (
                         <div className="d-flex align-items-center gap-2 text-body-secondary small mb-3" data-asisten-menulis>
                           <span className="spinner-grow spinner-grow-sm text-primary"></span>Asisten sedang menulis… {detik} detik

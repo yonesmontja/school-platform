@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { AI_MODES, STATUS, bacaAiMode, simpanAiMode } from "@/components/banksoal/konstanta";
-import { bacaPilihanNotebook, muatCatatanNotebook, pilihanNotebookHtml } from "@/components/pustaka/bahanNotebook";
+import { bacaPilihanNotebook, catatanDariUrl, muatCatatanNotebook, pilihanNotebookHtml } from "@/components/pustaka/bahanNotebook";
 import { minta } from "@/components/banksoal/api";
 import { MenuAksi, aksiHapus } from "@/components/dashboard/menuAksi";
 import { hapusDariKartu, tombolKartu } from "@/components/dashboard/aksiKartu";
@@ -11,6 +11,8 @@ import { cetakPetaTema, unduhPngPetaTema, unduhWordPetaTema } from "./cetakPetaT
 import Pengisi from "@/components/dashboard/Pengisi";
 import PolaJadwalTema, { CekKeselarasan, FREKUENSI, HARI_SLOT, jpDariSlot, targetJp } from "./PolaJadwalTema";
 import KeselarasanNasional from "./KeselarasanNasional";
+import PohonSimpul from "./PohonSimpul";
+import { MAKS_LAYER, MAKS_SIMPUL, layerJaring, pangkasTp, totalSimpul } from "./pohonJaring";
 
 const HARI = [["senin", "Senin"], ["selasa", "Selasa"], ["rabu", "Rabu"], ["kamis", "Kamis"], ["jumat", "Jumat"], ["sabtu", "Sabtu"]];
 const KOLOM_MINGGU = [
@@ -51,13 +53,25 @@ export default function TabPetaTema({ referensi, akses, statusAwal, temaAwal }) 
   const [buka, setBuka] = useState(temaAwal || null);
   const [baru, setBaru] = useState(false);
   const [selaras, setSelaras] = useState(false);
+  // Dari Asisten AI / Notebook (Jadikan… → Peta tema): langsung buat peta tema baru dari isi catatan itu
+  const [dariCatatan, setDariCatatan] = useState(null);
+  const [konversi, setKonversi] = useState(null);
+  useEffect(() => {
+    const idCatatan = catatanDariUrl();
+    if (!idCatatan) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("notebook");
+    window.history.replaceState(null, "", url.toString());
+    if (bolehSusun(akses)) setDariCatatan(idCatatan);
+    else Swal.fire("Disusun kepala sekolah", "Peta tema disusun dan ditetapkan kepala sekolah atau admin. Jawaban sudah tersimpan di notebook Asisten AI (Pustaka Dokumen → Notebook riset).", "info");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const muat = useCallback(() => {
     minta("GET", `/perangkat-ajar/tema${status ? `?status=${status}` : ""}`).then((r) => setDaftar(r.data)).catch((err) => Swal.fire("Gagal memuat", err.message, "error"));
   }, [status]);
   useEffect(() => { muat(); }, [muat]);
 
-  if (buka) return <EditorTema id={buka} referensi={referensi} akses={akses} onKembali={() => { setBuka(null); muat(); }} />;
+  if (buka) return <EditorTema id={buka} referensi={referensi} akses={akses} konversiAwal={konversi} onKembali={() => { setBuka(null); setKonversi(null); muat(); }} />;
 
   const tetapkan = async (t) => {
     const ok = await Swal.fire({ title: "Tetapkan peta tema ini?", text: "Guru dan wali kelas akan melihatnya; lanjutkan dengan Buat Jadwal di bagian Pola mingguan.", icon: "question", showCancelButton: true, confirmButtonText: "Tetapkan", cancelButtonText: "Batal" });
@@ -128,6 +142,8 @@ export default function TabPetaTema({ referensi, akses, statusAwal, temaAwal }) 
           </div>
         )}
       {baru && <ModalTemaBaru referensi={referensi} onTutup={() => setBaru(false)} onDibuat={(id) => { setBaru(false); setBuka(id); }} />}
+      {dariCatatan && <ModalTemaBaru referensi={referensi} idCatatan={dariCatatan} onTutup={() => setDariCatatan(null)}
+        onDibuat={(id, k) => { setDariCatatan(null); setKonversi(k); setBuka(id); }} />}
     </div>
   );
 }
@@ -163,27 +179,54 @@ function PilihHighLevel({ id, nilai, daftar, bisa, onUbah, onDaftarBaru, saran }
   );
 }
 
-function ModalTemaBaru({ referensi, onTutup, onDibuat }) {
+/**
+ * Peta tema baru. Dengan idCatatan (Jadikan… dari Asisten AI / Notebook): isian disarankan dari catatan, lalu setelah
+ * dibuat isi catatan langsung diubah apa adanya menjadi spider web (onDibuat(id, {idCatatan, mode})).
+ */
+function ModalTemaBaru({ referensi, onTutup, onDibuat, idCatatan = null }) {
   const aktif = referensi.periode.find((p) => p.status_aktif === "AKTIF");
   const [f, setF] = useState({ judul: "", id_kelas: "", id_periode: aktif?.id_periode || "", tanggal_mulai: "", jumlah_minggu: 3, id_kategori: "" });
   const [proses, setProses] = useState(false);
   const [highLevel, setHighLevel] = useState([]);
+  const [catatan, setCatatan] = useState(null);
+  const [mode, setMode] = useState(bacaAiMode());
   useEffect(() => { minta("GET", "/perangkat-ajar/tema/referensi").then((r) => setHighLevel(r.high_level || [])).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!idCatatan) return;
+    minta("GET", `/perangkat-ajar/tema/dari-catatan/${idCatatan}`).then((r) => {
+      setCatatan(r.data);
+      setF((x) => ({ ...x, judul: r.data.judul || x.judul, id_kelas: r.data.id_kelas || x.id_kelas, jumlah_minggu: r.data.jumlah_minggu || x.jumlah_minggu }));
+    }).catch((err) => { Swal.fire("Catatan tidak bisa dibuka", err.message, "error"); onTutup(); });
+  }, [idCatatan]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const simpan = async (e) => {
     e.preventDefault();
     setProses(true);
     try {
       const r = await minta("POST", "/perangkat-ajar/tema", { ...f, id_kelas: f.id_kelas || null, tanggal_mulai: f.tanggal_mulai || null, jumlah_minggu: Number(f.jumlah_minggu) || 3, id_kategori: f.id_kategori || null });
-      onDibuat(r.data.id_peta);
+      if (idCatatan) simpanAiMode(mode);
+      onDibuat(r.data.id_peta, idCatatan ? { idCatatan, mode } : null);
     } catch (err) { Swal.fire("Gagal", err.message, "error"); setProses(false); }
   };
   return (
-    <div className="modal d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-label="Peta tema baru" style={{ background: "rgba(15,23,42,.45)" }}>
+    <div className="modal d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-label={idCatatan ? "Peta tema baru dari Asisten AI" : "Peta tema baru"} style={{ background: "rgba(15,23,42,.45)" }}>
       <div className="modal-dialog modal-dialog-centered">
         <form className="modal-content" onSubmit={simpan}>
-          <div className="modal-header"><h5 className="modal-title"><i className="bi bi-bezier2 me-2"></i>Peta tema baru</h5><button type="button" className="btn-close" aria-label="Tutup" onClick={onTutup}></button></div>
+          <div className="modal-header"><h5 className="modal-title"><i className="bi bi-bezier2 me-2"></i>{idCatatan ? "Peta tema baru dari Asisten AI" : "Peta tema baru"}</h5><button type="button" className="btn-close" aria-label="Tutup" onClick={onTutup}></button></div>
           <div className="modal-body row g-2">
+            {idCatatan && (
+              <div className="col-12">
+                <div className="alert alert-info py-2 small mb-1" data-dari-catatan={idCatatan}>
+                  <i className="bi bi-stars me-1"></i>{catatan ? <>Isi <b>{catatan.judul_catatan}</b> akan dipindahkan <b>apa adanya</b> menjadi spider web
+                    (cabang, layer, konsep, peta mingguan). AI hanya merapikan struktur dan mencocokkan mapel serta TP sekolah; hasilnya
+                    Anda periksa dulu sebelum disimpan.</> : <><span className="spinner-border spinner-border-sm me-1"></span>Membaca catatan…</>}
+                </div>
+                <label className="form-label small fw-semibold mb-0" htmlFor="ptModeAi">Penyedia AI</label>
+                <select id="ptModeAi" className="form-select form-select-sm" value={mode} onChange={(e) => setMode(e.target.value)}>
+                  {AI_MODES.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
+                </select>
+              </div>
+            )}
             <div className="col-12">
               <label className="form-label small fw-semibold" htmlFor="ptJudul">Tema</label>
               <input id="ptJudul" className="form-control" required maxLength={200} placeholder="mis. Aku dan Sukuku, Main Bola, Kebun Sagu" value={f.judul} onChange={(e) => set("judul", e.target.value)} autoFocus />
@@ -213,11 +256,12 @@ function ModalTemaBaru({ referensi, onTutup, onDibuat }) {
             <div className="col-sm-6">
               <label className="form-label small fw-semibold" htmlFor="ptMinggu">Lama (minggu)</label>
               <input id="ptMinggu" type="number" min={1} max={12} className="form-control" value={f.jumlah_minggu} onChange={(e) => set("jumlah_minggu", e.target.value)} />
+              {idCatatan && <div className="form-text">Mengikuti jumlah minggu di catatan bila ada.</div>}
             </div>
           </div>
           <div className="modal-footer">
             <button type="button" className="btn btn-outline-secondary" onClick={onTutup}>Batal</button>
-            <button className="btn btn-primary" disabled={proses}>{proses ? <span className="spinner-border spinner-border-sm me-1"></span> : <i className="bi bi-plus-lg me-1"></i>}Buat peta tema</button>
+            <button className="btn btn-primary" disabled={proses || (idCatatan && !catatan)}>{proses ? <span className="spinner-border spinner-border-sm me-1"></span> : <i className={`bi ${idCatatan ? "bi-stars" : "bi-plus-lg"} me-1`}></i>}{idCatatan ? "Buat dari catatan" : "Buat peta tema"}</button>
           </div>
         </form>
       </div>
@@ -229,12 +273,37 @@ const Teks = ({ label, nilai, ubah, bisa, baris = 2, placeholder, id }) => (
   <textarea id={id} className="form-control form-control-sm" rows={baris} aria-label={label} placeholder={placeholder} value={nilai || ""} readOnly={!bisa} onChange={(e) => ubah(e.target.value)} />
 );
 
-/** Diagram SVG (dibuat jaring.js: sama persis dengan hasil cetak). */
-function Diagram({ svg, label }) {
-  return <div className="pt-diagram" role="figure" aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />;
+/** Diagram SVG (dibuat jaring.js: sama persis dengan hasil cetak). Diagram besar bisa dilihat dalam ukuran asli (digulir). */
+function Diagram({ svg, label, lebar }) {
+  const [asli, setAsli] = useState(false);
+  return (
+    <div className="position-relative">
+      {lebar > 1300 && (
+        <button type="button" className="btn btn-sm btn-light border position-absolute top-0 end-0 m-1" style={{ zIndex: 1 }} onClick={() => setAsli((x) => !x)}
+          aria-pressed={asli} aria-label={`${asli ? "Muatkan" : "Perbesar"} ${label}`}><i className={`bi ${asli ? "bi-arrows-angle-contract" : "bi-arrows-angle-expand"} me-1`}></i>{asli ? "Muat di layar" : "Ukuran asli"}</button>
+      )}
+      <div className={`pt-diagram${asli ? " asli" : ""}`} role="figure" aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />
+    </div>
+  );
 }
 
-function EditorTema({ id, referensi, akses, onKembali }) {
+/** Pilihan tampilan diagram: sampai layer n dan fokus satu cabang (anaknya melingkar di sekeliling cabang itu). */
+function OpsiDiagram({ jenis, cabang, nilai, ubah }) {
+  const label = jenis === "mapel" ? "mata pelajaran" : "konsep";
+  return (
+    <div className="pt-diagram-opsi ms-auto fw-normal">
+      <select className="form-select form-select-sm w-auto" aria-label={`Tampilkan layer spider web ${label}`} value={nilai.sampai} onChange={(e) => ubah({ ...nilai, sampai: Number(e.target.value) })}>
+        {Array.from({ length: MAKS_LAYER }, (_, k) => k + 1).map((n) => <option key={n} value={n}>{n === MAKS_LAYER ? "Semua layer" : `Sampai layer ${n}`}</option>)}
+      </select>
+      <select className="form-select form-select-sm w-auto" style={{ maxWidth: 200 }} aria-label={`Fokus cabang spider web ${label}`} value={nilai.fokus} onChange={(e) => ubah({ ...nilai, fokus: e.target.value })}>
+        <option value="">Semua cabang</option>
+        {cabang.map((c) => <option key={c.id} value={c.id}>Fokus: {c.nama || "tanpa nama"}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
   const [p, setP] = useState(null);
   const [ref, setRef] = useState(null); // mapel + TP untuk kelas peta ini
   const [kotor, setKotor] = useState(false);
@@ -242,6 +311,11 @@ function EditorTema({ id, referensi, akses, onKembali }) {
   const [pakaiAi, setPakaiAi] = useState(null);
   const [tpTerbuka, setTpTerbuka] = useState(null);
   const [saranHl, setSaranHl] = useState(null); // nama High Level usulan AI yang belum ada di master
+  // Tampilan diagram: sampai layer n & fokus satu cabang (tidak mengubah data maupun ekspor)
+  const [tampil, setTampil] = useState({ mapel: { sampai: MAKS_LAYER, fokus: "" }, konsep: { sampai: MAKS_LAYER, fokus: "" } });
+  // Konversi catatan (dari Peta tema baru dari Asisten AI) dijalankan sekali setelah peta & referensi termuat
+  const konversiRef = useRef(null);
+  const sudahKonversi = useRef(false);
 
   const terima = useCallback((d) => { setP(d); setKotor(false); }, []);
   useEffect(() => { minta("GET", `/perangkat-ajar/tema/${id}`).then((r) => terima(r.data)).catch((err) => Swal.fire("Gagal memuat", err.message, "error")); }, [id, terima]);
@@ -256,14 +330,24 @@ function EditorTema({ id, referensi, akses, onKembali }) {
     return () => window.removeEventListener("beforeunload", tahan);
   }, [kotor]);
 
-  const diagram = useMemo(() => (p ? diagramPeta(p) : null), [p]);
+  useEffect(() => {
+    if (!p || !ref || !konversiAwal || sudahKonversi.current) return;
+    sudahKonversi.current = true;
+    konversiRef.current?.();
+  }, [p, ref, konversiAwal]);
+  const diagram = useMemo(() => (p ? {
+    mapel: diagramPeta(p, { sampai: tampil.mapel.sampai, fokusMapel: tampil.mapel.fokus }).mapel,
+    konsep: diagramPeta(p, { sampai: tampil.konsep.sampai, fokusKonsep: tampil.konsep.fokus }).konsep,
+  } : null), [p, tampil]);
   if (!p) return <div className="text-muted small"><span className="spinner-border spinner-border-sm me-2"></span>Memuat peta tema…</div>;
 
   const bisa = bolehSusun(akses);
   const st = statusTema(p.status);
   const ubah = (patch) => { setP((x) => ({ ...x, ...patch })); setKotor(true); };
   const ubahJaring = (patch) => ubah({ jaring: { ...p.jaring, ...patch } });
-  const ubahCabang = (jenis, i, patch) => ubahJaring({ [jenis]: p.jaring[jenis].map((c, j) => (j === i ? { ...c, ...patch } : c)) });
+  // TP yang dilepas dari cabang ikut lepas dari simpul di layer bawahnya
+  const ubahCabang = (jenis, i, patch) => ubahJaring({ [jenis]: p.jaring[jenis].map((c, j) => (j !== i ? c
+    : { ...c, ...patch, ...(jenis === "mapel" && patch.tp ? { anak: pangkasTp(patch.anak ?? c.anak ?? [], patch.tp) } : {}) })) });
   const geser = (jenis, i, arah) => {
     const d = [...p.jaring[jenis]];
     const j = i + arah;
@@ -313,10 +397,12 @@ function EditorTema({ id, referensi, akses, onKembali }) {
     Swal.fire({ title: judulTunggu, html: "Biasanya 20–90 detik.", allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
     try {
       const r = await minta("POST", `/perangkat-ajar/tema/${id}/ai`, { bagian, judul: p.judul, jaring: p.jaring, konteks_lokal: p.konteks_lokal, ...body });
-      ubah({ jaring: r.jaring, ...(r.minggu ? { minggu: r.minggu } : {}), ...(r.id_kategori ? { id_kategori: r.id_kategori } : {}) });
+      ubah({ jaring: r.jaring, ...(r.minggu ? { minggu: r.minggu } : {}), ...(r.id_kategori ? { id_kategori: r.id_kategori } : {}),
+        // Konversi catatan: jumlah minggu & konteks lokal mengikuti catatan
+        ...(r.jumlah_minggu ? { jumlah_minggu: r.jumlah_minggu } : {}), ...(r.konteks_lokal && !p.konteks_lokal ? { konteks_lokal: r.konteks_lokal } : {}) });
       setSaranHl(r.kategori_saran || null);
       setPakaiAi(body.ai_mode);
-      Swal.fire({ icon: "success", title: bagian === "kalibrasi" ? "Kalibrasi siap" : "Draf peta tema siap", text: r.message });
+      Swal.fire({ icon: (r.mapel_luar || []).length ? "warning" : "success", title: bagian === "kalibrasi" ? "Kalibrasi siap" : bagian === "catatan" ? "Catatan sudah menjadi peta tema" : "Draf peta tema siap", text: r.message });
     } catch (err) { Swal.fire("AI belum berhasil", err.message, "warning"); }
     finally { setProses(null); }
   };
@@ -327,25 +413,43 @@ function EditorTema({ id, referensi, akses, onKembali }) {
       title: "Susun peta tema dengan AI",
       width: 640,
       html: `<div class="text-start small">AI menyusun <b>jaring mata pelajaran</b> beserta kalibrasinya, <b>jaring konsep</b>, dan <b>peta mingguan</b> (${p.jumlah_minggu} minggu) untuk tema <b>${p.judul.replace(/</g, "&lt;")}</b>, memakai CP dan TP tiap mapel.`
-        + `${p.jaring.mapel.length || p.jaring.konsep.length ? " <b>Jaring & peta mingguan sekarang akan diganti</b> (belum tersimpan sampai Anda menekan Simpan)." : ""}</div>`
+        + `${p.jaring.mapel.length || p.jaring.konsep.length ? " <b>Jaring (termasuk layer di bawah cabang) & peta mingguan sekarang akan diganti</b> (belum tersimpan sampai Anda menekan Simpan)." : ""}</div>`
         + `<div class="text-start fw-semibold small mt-3 mb-1">Mata pelajaran yang menjadi cabang</div><div class="text-start d-flex flex-wrap gap-2" id="aiMapel">`
         + mapelRef.map((m) => `<label class="form-check-label small border rounded px-2 py-1"><input type="checkbox" class="form-check-input me-1" value="${m.id_mapel}"${terpilih.has(m.id_mapel) ? " checked" : ""}>${m.nama_mapel.replace(/</g, "&lt;")}</label>`).join("")
         + `</div><textarea id="aiKonteks" class="form-control mt-3" rows="2" placeholder="Konteks lokal (opsional), mis. anak dari suku Dani dan Mee, kampung dekat kebun sagu">${(p.konteks_lokal || "").replace(/</g, "&lt;")}</textarea>`
-        + `<textarea id="aiCatatan" class="form-control mt-2" rows="2" placeholder="Catatan untuk AI (opsional), mis. tonjolkan kerja sama dan bahasa ibu"></textarea>${pilihMode()}` + pilihanNotebookHtml(notebook),
+        + `<textarea id="aiCatatan" class="form-control mt-2" rows="2" placeholder="Catatan untuk AI (opsional), mis. tonjolkan kerja sama dan bahasa ibu"></textarea>${pilihMode()}` + pilihanNotebookHtml(notebook)
+        + (notebook.length ? `<div id="aiCaraCatatan" class="text-start small mt-2" style="display:none">`
+          + `<label class="form-check"><input class="form-check-input" type="radio" name="aiCara" value="ikuti" checked> <span class="form-check-label"><b>Ikuti isi catatan</b>: spider web, layer, konsep, dan peta mingguan dipindahkan apa adanya (centang mapel di atas diabaikan)</span></label>`
+          + `<label class="form-check"><input class="form-check-input" type="radio" name="aiCara" value="bahan"> <span class="form-check-label">Pakai sebagai bahan saja: AI menyusun peta baru dengan catatan sebagai rujukan</span></label></div>` : ""),
       showCancelButton: true, confirmButtonText: "Susun", cancelButtonText: "Batal",
+      didOpen: () => {
+        const pilih = document.getElementById("aiNotebook"), cara = document.getElementById("aiCaraCatatan");
+        if (!pilih || !cara) return;
+        const sesuai = () => { cara.style.display = pilih.value ? "" : "none"; };
+        pilih.addEventListener("change", sesuai);
+        sesuai();
+      },
       preConfirm: () => {
+        const notebookDipilih = bacaPilihanNotebook();
+        const ikuti = !!notebookDipilih && document.querySelector("input[name=aiCara]:checked")?.value === "ikuti";
         const mapel = [...document.querySelectorAll("#aiMapel input:checked")].map((x) => x.value);
-        if (!mapel.length) { Swal.showValidationMessage("Centang minimal satu mata pelajaran."); return false; }
-        return { mapel, konteks: document.getElementById("aiKonteks").value, catatan: document.getElementById("aiCatatan").value, mode: document.getElementById("aiMode").value, notebook: bacaPilihanNotebook() };
+        if (!ikuti && !mapel.length) { Swal.showValidationMessage("Centang minimal satu mata pelajaran."); return false; }
+        return { mapel, ikuti, konteks: document.getElementById("aiKonteks").value, catatan: document.getElementById("aiCatatan").value, mode: document.getElementById("aiMode").value, notebook: notebookDipilih };
       },
     });
     if (!r.isConfirmed) return;
+    if (r.value.ikuti) {
+      if (r.value.konteks !== (p.konteks_lokal || "")) ubah({ konteks_lokal: r.value.konteks });
+      jalankanAi("catatan", { ai_mode: r.value.mode, id_catatan_notebook: r.value.notebook }, "AI sedang memindahkan isi catatan…");
+      return;
+    }
     if (r.value.konteks !== (p.konteks_lokal || "")) ubah({ konteks_lokal: r.value.konteks });
     // Cabang yang dicentang tapi belum ada ikut dikirim agar AI mengisinya
     const nama = Object.fromEntries(mapelRef.map((m) => [m.id_mapel, m.nama_mapel]));
     const jaring = { ...p.jaring, mapel: r.value.mapel.map((idm) => p.jaring.mapel.find((c) => c.id_mapel === idm) || { id: idAcak(), id_mapel: idm, nama: nama[idm], kalibrasi: "", tp: [] }) };
     jalankanAi("semua", { ai_mode: r.value.mode, mapel: r.value.mapel, catatan: r.value.catatan || null, konteks_lokal: r.value.konteks || null, jaring, id_catatan_notebook: r.value.notebook }, "AI sedang menyusun peta tema…");
   };
+  konversiRef.current = () => konversiAwal && jalankanAi("catatan", { ai_mode: konversiAwal.mode, id_catatan_notebook: konversiAwal.idCatatan }, "AI sedang memindahkan isi catatan menjadi peta tema…");
   const kalibrasiAi = async () => {
     if (!p.jaring.mapel.length) return Swal.fire("Belum ada cabang", "Tambahkan cabang mata pelajaran dulu, lalu kalibrasi.", "info");
     const r = await Swal.fire({
@@ -528,13 +632,14 @@ function EditorTema({ id, referensi, akses, onKembali }) {
 
       {/* Jaring mapel */}
       <div className="card shadow-sm mb-3">
-        <div className="card-header fw-semibold d-flex align-items-center gap-2">
+        <div className="card-header fw-semibold d-flex flex-wrap align-items-center gap-2">
           <i className="bi bi-bezier2 text-primary"></i>Spider web mata pelajaran
-          <span className="badge text-bg-light border fw-normal">{p.jaring.mapel.length} cabang</span>
+          <span className="badge text-bg-light border fw-normal" data-ringkas-jaring="mapel">{p.jaring.mapel.length} cabang · {totalSimpul(p.jaring.mapel)}/{MAKS_SIMPUL} simpul · {layerJaring(p.jaring.mapel)} layer</span>
+          <OpsiDiagram jenis="mapel" cabang={p.jaring.mapel.map((c) => ({ id: c.id, nama: c.nama }))} nilai={tampil.mapel} ubah={(v) => setTampil((t) => ({ ...t, mapel: v }))} />
         </div>
         <div className="card-body row g-3">
-          <div className="col-xl-7"><Diagram svg={diagram.mapel.svg} label="Spider web mata pelajaran" /></div>
-          <div className="col-xl-5">
+          <div className={layerJaring(p.jaring.mapel) > 1 ? "col-12" : "col-xl-7"}><Diagram svg={diagram.mapel.svg} lebar={diagram.mapel.lebar} label="Spider web mata pelajaran" /></div>
+          <div className={layerJaring(p.jaring.mapel) > 1 ? "col-12" : "col-xl-5"}>
             <div className="pt-cabang-list">
               {p.jaring.mapel.map((c, i) => {
                 const warna = WARNA_CABANG[i % WARNA_CABANG.length];
@@ -596,12 +701,14 @@ function EditorTema({ id, referensi, akses, onKembali }) {
                           })}
                       </div>
                     )}
+                    <PohonSimpul anak={c.anak || []} bisa={bisa} warna={warna} namaCabang={c.nama} total={totalSimpul(p.jaring.mapel)}
+                      tpCabang={c.tp || []} namaTp={namaTp} ubah={(anak) => ubahCabang("mapel", i, { anak })} />
                   </div>
                 );
               })}
               {bisa && p.jaring.mapel.length < 12 && (
                 <button type="button" className="btn btn-sm btn-outline-primary w-100" disabled={!ref}
-                  onClick={() => { const sisa = mapelRef.find((m) => !p.jaring.mapel.some((c) => c.id_mapel === m.id_mapel)); ubahJaring({ mapel: [...p.jaring.mapel, { id: idAcak(), id_mapel: sisa?.id_mapel || null, nama: sisa?.nama_mapel || "Mata pelajaran", kalibrasi: "", tp: [] }] }); }}>
+                  onClick={() => { const sisa = mapelRef.find((m) => !p.jaring.mapel.some((c) => c.id_mapel === m.id_mapel)); ubahJaring({ mapel: [...p.jaring.mapel, { id: idAcak(), id_mapel: sisa?.id_mapel || null, nama: sisa?.nama_mapel || "Mata pelajaran", kalibrasi: "", tp: [], anak: [] }] }); }}>
                   <i className="bi bi-plus-lg me-1"></i>Tambah cabang mata pelajaran
                 </button>
               )}
@@ -612,13 +719,14 @@ function EditorTema({ id, referensi, akses, onKembali }) {
 
       {/* Jaring konsep */}
       <div className="card shadow-sm mb-3">
-        <div className="card-header fw-semibold d-flex align-items-center gap-2">
+        <div className="card-header fw-semibold d-flex flex-wrap align-items-center gap-2">
           <i className="bi bi-diagram-2 text-primary"></i>Spider web konsep
-          <span className="badge text-bg-light border fw-normal">{p.jaring.konsep.length} konsep</span>
+          <span className="badge text-bg-light border fw-normal" data-ringkas-jaring="konsep">{p.jaring.konsep.length} konsep · {totalSimpul(p.jaring.konsep)}/{MAKS_SIMPUL} simpul · {layerJaring(p.jaring.konsep)} layer</span>
+          <OpsiDiagram jenis="konsep" cabang={p.jaring.konsep.map((c) => ({ id: c.id, nama: c.label }))} nilai={tampil.konsep} ubah={(v) => setTampil((t) => ({ ...t, konsep: v }))} />
         </div>
         <div className="card-body row g-3">
-          <div className="col-xl-7"><Diagram svg={diagram.konsep.svg} label="Spider web konsep" /></div>
-          <div className="col-xl-5">
+          <div className={layerJaring(p.jaring.konsep) > 1 ? "col-12" : "col-xl-7"}><Diagram svg={diagram.konsep.svg} lebar={diagram.konsep.lebar} label="Spider web konsep" /></div>
+          <div className={layerJaring(p.jaring.konsep) > 1 ? "col-12" : "col-xl-5"}>
             <div className="pt-cabang-list">
               {p.jaring.konsep.map((c, i) => (
                 <div key={c.id} className="pt-cabang" style={{ borderLeftColor: WARNA_CABANG[i % WARNA_CABANG.length] }}>
@@ -631,10 +739,12 @@ function EditorTema({ id, referensi, akses, onKembali }) {
                     </>}
                   </div>
                   <Teks label={`Rincian ${c.label}`} bisa={bisa} nilai={c.detail} ubah={(v) => ubahCabang("konsep", i, { detail: v })} placeholder="Rincian, mis. jumlah pemain, waktu, wasit, skor" />
+                  <PohonSimpul anak={c.anak || []} bisa={bisa} warna={WARNA_CABANG[i % WARNA_CABANG.length]} namaCabang={c.label || `konsep ${i + 1}`}
+                    total={totalSimpul(p.jaring.konsep)} ubah={(anak) => ubahCabang("konsep", i, { anak })} />
                 </div>
               ))}
               {bisa && p.jaring.konsep.length < 12 && (
-                <button type="button" className="btn btn-sm btn-outline-primary w-100" onClick={() => ubahJaring({ konsep: [...p.jaring.konsep, { id: idAcak(), label: "", detail: "" }] })}>
+                <button type="button" className="btn btn-sm btn-outline-primary w-100" onClick={() => ubahJaring({ konsep: [...p.jaring.konsep, { id: idAcak(), label: "", detail: "", anak: [] }] })}>
                   <i className="bi bi-plus-lg me-1"></i>Tambah konsep
                 </button>
               )}
