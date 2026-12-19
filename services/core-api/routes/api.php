@@ -1009,6 +1009,11 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
             Route::post('/', [DokumenRujukanController::class, 'store'])->middleware('throttle:30,1');
             Route::put('/pengaturan', [DokumenRujukanController::class, 'pengaturan']);
             Route::post('/cari', [DokumenRujukanController::class, 'cari']);
+            // Impor Google Drive (Picker, izin drive.file; token Google tidak disimpan)
+            Route::get('/drive/konfig', [\App\Http\Controllers\Api\DriveDokumenController::class, 'konfig']);
+            Route::put('/drive/konfig', [\App\Http\Controllers\Api\DriveDokumenController::class, 'simpanKonfig']);
+            Route::post('/drive/impor', [\App\Http\Controllers\Api\DriveDokumenController::class, 'impor'])->middleware('throttle:20,1');
+            Route::post('/drive/perbarui', [\App\Http\Controllers\Api\DriveDokumenController::class, 'perbarui'])->middleware('throttle:10,1');
             Route::get('/{id}', [DokumenRujukanController::class, 'show']);
             Route::get('/{id}/unduh', [DokumenRujukanController::class, 'unduh']);
             Route::put('/{id}', [DokumenRujukanController::class, 'update']);

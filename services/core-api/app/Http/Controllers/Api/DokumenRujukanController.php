@@ -155,6 +155,7 @@ class DokumenRujukanController extends Controller
             ['teks' => $teks, 'pesan' => $pesan] = $this->pustaka->teksTautan($request->url_tautan);
         }
         if (!trim((string) $teks) && $request->filled('teks')) $teks = $request->teks; // hasil baca browser
+        if ($d->sumber_tipe !== 'DRIVE') $d->fill(['drive_file_id' => null, 'drive_diubah' => null]); // diganti berkas/tautan: lepas dari Drive
         $d->save();
         $this->pustaka->simpanTeks($d, $teks);
         if ($d->status_teks !== 'TERBACA') {
@@ -213,6 +214,7 @@ class DokumenRujukanController extends Controller
     {
         abort_unless($request->user()->isPengelola(), 403);
         $d = DokumenRujukan::findOrFail($id);
+        abort_if($d->sumber_tipe === 'DRIVE', 422, 'Dokumen ini dari Google Drive: pakai tombol "Perbarui dari Drive".');
         $teks = null;
         $pesan = null;
         if ($d->file_path) {

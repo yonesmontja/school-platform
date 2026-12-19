@@ -10,6 +10,7 @@ import { AI_MODES, bacaAiMode, simpanAiMode } from "@/components/banksoal/konsta
 import { MenuAksi, aksiHapus } from "@/components/dashboard/menuAksi";
 import NotebookDokumen from "@/components/pustaka/NotebookDokumen";
 import { DaftarNotebook } from "@/components/pustaka/NotebookRiset";
+import ImporDrive from "@/components/pustaka/ImporDrive";
 
 const JENIS = [
   { value: "CP", label: "Capaian Pembelajaran" },
@@ -26,6 +27,9 @@ const STATUS = {
   NONAKTIF: { label: "Tidak dipakai", warna: "secondary" },
 };
 const FASE = ["A", "B", "C"];
+// Ikon & keterangan sumber: berkas unggahan, tautan resmi, atau Google Drive
+const ikonSumber = (d) => (d.sumber_tipe === "TAUTAN" ? "bi-link-45deg" : d.sumber_tipe === "DRIVE" ? "bi-google" : "bi-paperclip");
+const bukaLuar = (d) => d.sumber_tipe === "TAUTAN" || d.sumber_tipe === "DRIVE";
 const tanggal = (t) => (t ? new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-");
 const toast = (title, icon = "success") => Swal.fire({ toast: true, position: "top-end", icon, title, showConfirmButton: false, timer: 3500 });
 
@@ -121,7 +125,7 @@ function PustakaDokumen() {
     try { await minta("DELETE", `/dokumen-rujukan/${d.id_dokumen}`); toast("Dokumen dihapus"); setDetail(null); muat(); } catch (e) { Swal.fire("Gagal", e.message, "error"); }
   };
   const unduh = async (d) => {
-    if (d.sumber_tipe === "TAUTAN") return window.open(d.url_tautan, "_blank", "noopener");
+    if (bukaLuar(d)) return d.url_tautan ? window.open(d.url_tautan, "_blank", "noopener") : Swal.fire("Tidak ada tautan", "Buka berkasnya langsung di Google Drive.", "info");
     try {
       const res = await fetch(`${API_URL}/dokumen-rujukan/${d.id_dokumen}/unduh`, { headers: authHeaders(false) });
       if (!res.ok) throw new Error("Berkas tidak bisa diunduh.");
@@ -136,12 +140,12 @@ function PustakaDokumen() {
   const itemMenu = (d) => [
     { label: "Lihat isi & analisis", ikon: "bi-eye", onClick: () => bukaDetail(d) },
     { label: "Notebook AI", ikon: "bi-journal-richtext", onClick: () => setNotebook(d) },
-    { label: d.sumber_tipe === "TAUTAN" ? "Buka tautan" : "Unduh berkas", ikon: d.sumber_tipe === "TAUTAN" ? "bi-box-arrow-up-right" : "bi-download", onClick: () => unduh(d) },
+    { label: d.sumber_tipe === "DRIVE" ? "Buka di Google Drive" : d.sumber_tipe === "TAUTAN" ? "Buka tautan" : "Unduh berkas", ikon: bukaLuar(d) ? "bi-box-arrow-up-right" : "bi-download", onClick: () => unduh(d) },
     { label: "Setujui (dipakai AI)", ikon: "bi-check2-circle", tampil: izin.setujui && d.status === "DIAJUKAN", onClick: () => aksi(d, "setujui") },
     { label: "Kembalikan dengan catatan", ikon: "bi-arrow-return-left", tampil: izin.setujui && d.status === "DIAJUKAN", onClick: () => tolak(d) },
-    { label: "Unggah versi baru", ikon: "bi-arrow-repeat", tampil: izin.langsung_aktif || (izin.unggah && (milik(d) || d.status === "AKTIF")), onClick: () => setForm({ mode: "perbarui", dokumen: d }) },
+    { label: "Unggah versi baru", ikon: "bi-arrow-repeat", tampil: d.sumber_tipe !== "DRIVE" && (izin.langsung_aktif || (izin.unggah && (milik(d) || d.status === "AKTIF"))), onClick: () => setForm({ mode: "perbarui", dokumen: d }) },
     { label: "Ubah keterangan", ikon: "bi-pencil-square", tampil: izin.langsung_aktif || (milik(d) && d.status !== "AKTIF"), onClick: () => setForm({ mode: "ubah", dokumen: d }) },
-    { label: "Baca ulang teks", ikon: "bi-file-earmark-text", tampil: !!izin.langsung_aktif, onClick: () => aksi(d, "baca-ulang") },
+    { label: "Baca ulang teks", ikon: "bi-file-earmark-text", tampil: !!izin.langsung_aktif && d.sumber_tipe !== "DRIVE", onClick: () => aksi(d, "baca-ulang") },
     { label: d.status === "NONAKTIF" ? "Pakai lagi untuk AI" : "Jangan dipakai AI", ikon: d.status === "NONAKTIF" ? "bi-toggle-on" : "bi-toggle-off",
       tampil: !!izin.langsung_aktif && ["AKTIF", "NONAKTIF"].includes(d.status), onClick: () => aksi(d, "aktifkan", { aktif: d.status === "NONAKTIF" }) },
     aksiHapus(() => hapus(d), izin.langsung_aktif || (milik(d) && d.status !== "AKTIF")),
@@ -166,6 +170,7 @@ function PustakaDokumen() {
           <span className="small text-body-secondary">Unggahan guru dipakai AI setelah disetujui kepala sekolah.</span>
         </div></div>
       )}
+      {izin.langsung_aktif && <ImporDrive jenisOpsi={JENIS} onSelesai={muat} />}
       {!izin.unggah && data && <div className="alert alert-light border small"><i className="bi bi-info-circle me-1"></i>Unggah dokumen saat ini hanya untuk admin dan kepala sekolah. Admin bisa mengizinkan guru mengunggah.</div>}
       {izin.unggah && izin.baca_pdf_server === false && <div className="alert alert-light border small py-2"><i className="bi bi-info-circle me-1"></i>Teks PDF dibaca di browser Anda saat diunggah; tautan PDF perlu diunduh lalu diunggah sebagai berkas.</div>}
 
@@ -195,7 +200,7 @@ function PustakaDokumen() {
                     <td className="min-w-0" style={{ maxWidth: 360 }}>
                       <button type="button" className="btn btn-link p-0 fw-semibold text-start text-decoration-none" onClick={() => bukaDetail(d)}>{d.judul}</button>
                       <div className="small text-body-secondary text-truncate">
-                        <i className={`bi ${d.sumber_tipe === "TAUTAN" ? "bi-link-45deg" : "bi-paperclip"} me-1`}></i>
+                        <i className={`bi ${ikonSumber(d)} me-1`} title={d.sumber_tipe === "DRIVE" ? "Dari Google Drive" : undefined}></i>
                         {d.sumber_tipe === "TAUTAN" ? (() => { try { return new URL(d.url_tautan).hostname; } catch { return d.url_tautan; } })() : d.nama_berkas}
                         {d.versi > 1 && <span className="ms-1">· versi {d.versi}</span>}
                       </div>
@@ -279,8 +284,8 @@ function FormDokumen({ form, mapel, izin, onTutup, onSelesai }) {
                   </ul>
                   {f.sumber === "berkas" ? (
                     <div className="mb-3">
-                      <label className="form-label small mb-1" htmlFor="dokBerkas">Berkas (PDF, DOCX, TXT; maks. {MAKS_MB} MB)</label>
-                      <input id="dokBerkas" type="file" className="form-control" accept=".pdf,.docx,.txt,.md" onChange={(e) => { const b = e.target.files?.[0] || null; ubah({ berkas: b, judul: f.judul || (b ? b.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") : "") }); }} />
+                      <label className="form-label small mb-1" htmlFor="dokBerkas">Berkas (PDF, DOCX, XLSX, PPTX, TXT; maks. {MAKS_MB} MB)</label>
+                      <input id="dokBerkas" type="file" className="form-control" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md" onChange={(e) => { const b = e.target.files?.[0] || null; ubah({ berkas: b, judul: f.judul || (b ? b.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") : "") }); }} />
                       <div className="form-text">PDF hasil pindai (foto) belum bisa dibaca; pakai PDF berteks dari situs resmi.</div>
                     </div>
                   ) : (
@@ -341,7 +346,7 @@ function DetailDokumen({ d, izin, milik, onTutup, onBerubah, onSetujui, onTolak,
         <div className="offcanvas-body">
           <dl className="row small log-meta mb-2">
             <dt className="col-4">Mapel / fase</dt><dd className="col-8">{d.mapel?.nama_mapel || "Semua mapel"}{d.fase ? ` · Fase ${d.fase}` : ""}</dd>
-            <dt className="col-4">Sumber</dt><dd className="col-8 text-break">{d.sumber_tipe === "TAUTAN" ? d.url_tautan : `${d.nama_berkas} (${d.ukuran_kb?.toLocaleString("id-ID")} KB)`}</dd>
+            <dt className="col-4">Sumber</dt><dd className="col-8 text-break">{d.sumber_tipe === "TAUTAN" ? d.url_tautan : d.sumber_tipe === "DRIVE" ? `Google Drive: ${d.nama_berkas}${d.drive_diubah ? ` (diubah ${tanggal(d.drive_diubah)})` : ""}` : `${d.nama_berkas} (${d.ukuran_kb?.toLocaleString("id-ID")} KB)`}</dd>
             <dt className="col-4">Diunggah</dt><dd className="col-8">{d.pengunggah?.name || "-"} · {tanggal(d.created_at)}</dd>
             {d.penyetuju && <><dt className="col-4">Disetujui</dt><dd className="col-8">{d.penyetuju.name} · {tanggal(d.disetujui_pada)}</dd></>}
             {d.keterangan && <><dt className="col-4">Keterangan</dt><dd className="col-8">{d.keterangan}</dd></>}
@@ -349,7 +354,7 @@ function DetailDokumen({ d, izin, milik, onTutup, onBerubah, onSetujui, onTolak,
           </dl>
           <div className="d-flex flex-wrap gap-2 mb-3">
             {d.status_teks === "TERBACA" && <button className="btn btn-sm btn-primary" onClick={onNotebook}><i className="bi bi-journal-richtext me-1"></i>Notebook AI</button>}
-            <button className="btn btn-sm btn-outline-secondary" onClick={onUnduh}><i className={`bi ${d.sumber_tipe === "TAUTAN" ? "bi-box-arrow-up-right" : "bi-download"} me-1`}></i>{d.sumber_tipe === "TAUTAN" ? "Buka tautan" : "Unduh"}</button>
+            <button className="btn btn-sm btn-outline-secondary" onClick={onUnduh}><i className={`bi ${bukaLuar(d) ? "bi-box-arrow-up-right" : "bi-download"} me-1`}></i>{d.sumber_tipe === "DRIVE" ? "Buka di Drive" : d.sumber_tipe === "TAUTAN" ? "Buka tautan" : "Unduh"}</button>
             {izin.setujui && d.status === "DIAJUKAN" && <>
               <button className="btn btn-sm btn-success" onClick={onSetujui}><i className="bi bi-check2-circle me-1"></i>Setujui</button>
               <button className="btn btn-sm btn-outline-danger" onClick={onTolak}><i className="bi bi-arrow-return-left me-1"></i>Kembalikan</button>

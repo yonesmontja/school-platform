@@ -244,7 +244,7 @@ export const BAGIAN = [
     href: "/dashboard/pustaka-dokumen",
     langkah: [
       "Buka Perencanaan Ajar → Pustaka Dokumen, lalu tekan Tambah dokumen.",
-      "Pilih Unggah berkas (PDF berteks, DOCX, atau TXT) atau Tautan resmi (halaman/PDF situs pemerintah). Isi judul, jenis (CP, kurikulum, regulasi, panduan), dan bila perlu mapel serta fasenya.",
+      "Pilih Unggah berkas (PDF berteks, DOCX, XLSX, PPTX, atau TXT) atau Tautan resmi (halaman/PDF situs pemerintah). Isi judul, jenis (CP, kurikulum, regulasi, panduan), dan bila perlu mapel serta fasenya.",
       "Admin dan kepala sekolah: dokumen langsung dipakai AI. Guru: dokumen diajukan dan dipakai AI setelah kepala sekolah menyetujuinya (muncul di Perlu Tindakan).",
       "Buka dokumen untuk melihat teks yang dibaca AI, lalu tekan Analisis dengan AI untuk ringkasan isi pokoknya.",
       "Saat AI menyusun CP, ATP, modul ajar, atau soal, bagian dokumen yang relevan ikut dibaca; judul dokumennya disebut di pesan hasil sebagai Rujukan pustaka.",
@@ -255,6 +255,26 @@ export const BAGIAN = [
       "Bila peraturan berubah, buka menu ⋮ → Unggah versi baru. Dokumen lama yang tidak berlaku bisa diatur Jangan dipakai AI.",
       "PDF hasil pindai (foto) belum bisa dibaca; pakai PDF berteks dari situs resmi atau DOCX.",
       "Bagian Uji: bagian dokumen mana yang dibaca AI? menunjukkan kutipan yang akan dibaca AI untuk suatu topik.",
+      "Berkas Excel (XLSX) dan PowerPoint (PPTX) juga bisa diunggah; tiap lembar atau slide dibaca berurutan.",
+    ],
+  },
+  {
+    id: "impor-drive", kelompok: "pengelola", judul: "Impor dokumen dari Google Drive", icon: "bi-google",
+    href: "/dashboard/pustaka-dokumen",
+    langkah: [
+      "Sekali saja oleh admin: buat proyek gratis di console.cloud.google.com, aktifkan Google Drive API dan Google Picker API.",
+      "Di Google Auth Platform: isi layar persetujuan (jenis External, status In production), tambahkan izin …/auth/drive.file, lalu buat OAuth Client ID jenis Web application dengan Authorized JavaScript origins https://web.saprapor.com.",
+      "Buat API key, batasi ke Google Picker API dan ke situs web.saprapor.com/*. Salin juga Project number dari halaman Dasbor proyek.",
+      "Di Pustaka Dokumen tekan Atur Google Drive, isi Client ID, API key, dan nomor proyek, lalu Simpan.",
+      "Admin atau kepala sekolah menekan Impor dari Google Drive, mengizinkan Google, memilih satu atau beberapa berkas, lalu memilih jenis dokumen. Dokumen langsung dipakai AI.",
+      "Bila isi berkas di Drive berubah, tekan Perbarui dari Drive: hanya berkas yang berubah yang diambil ulang (versi naik, ringkasan lama dihapus).",
+    ],
+    tips: [
+      "Yang bisa diimpor: Google Docs, Sheets, Slides, PDF berteks, Word, Excel, PowerPoint, dan teks. Audio dan video belum.",
+      "Aplikasi hanya bisa membuka berkas yang Anda pilih sendiri (izin drive.file), bukan seluruh Drive. Berkas yang dipilih akun Google admin tidak bisa diperbarui dengan akun Google kepala sekolah; pilih ulang lewat Impor bila perlu.",
+      "Izin Google hanya tersimpan di halaman yang terbuka (±1 jam) dan tidak disimpan di server.",
+      "Nama lengkap siswa terdaftar di dalam dokumen otomatis diganti Siswa-01, Siswa-02, … sebelum disimpan dan dibaca AI.",
+      "Peramban perlu mengizinkan jendela pop-up untuk web.saprapor.com agar jendela izin Google muncul.",
     ],
   },
   {

@@ -44,6 +44,14 @@ return [
         'pdf_url' => env('VIDEO_RENDER_PDF_URL', 'http://video-render:9124'),
     ],
 
+    // Impor Google Drive ke Pustaka Dokumen (Google Picker, izin drive.file). Nilai publik (dipakai di browser);
+    // admin juga bisa mengisinya di aplikasi (AdmPengaturan "google_drive"), yang diutamakan.
+    'google_drive' => [
+        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'api_key' => env('GOOGLE_DRIVE_API_KEY'),
+        'app_id' => env('GOOGLE_DRIVE_APP_ID'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -28,9 +28,87 @@ class PustakaDokumenService
         return match (strtolower($ekstensi)) {
             'pdf' => $this->teksPdf($path),
             'docx' => $this->teksDocx($path),
-            'txt', 'md' => @file_get_contents($path) ?: null,
+            'xlsx' => $this->teksXlsx($path),
+            'pptx' => $this->teksPptx($path),
+            'txt', 'md', 'csv' => @file_get_contents($path) ?: null,
             default => null,
         };
+    }
+
+    /** Daftar isi berkas Office (zip). Memakai unzip seperti pembaca docx (ekstensi PHP zip tidak terpasang). */
+    private static function isiZip(string $path): array
+    {
+        $r = Process::timeout(30)->run(['unzip', '-Z1', $path]);
+        return $r->successful() ? array_values(array_filter(array_map('trim', explode("\n", $r->output())))) : [];
+    }
+
+    /** Isi XML di dalam berkas Office (zip); null bila tidak ada. */
+    private static function xmlZip(string $path, string $nama): ?string
+    {
+        $r = Process::timeout(30)->run(['unzip', '-p', $path, $nama]);
+        return $r->successful() && $r->output() !== '' ? $r->output() : null;
+    }
+
+    private static function teksXml(string $xml): string
+    {
+        return html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
+    }
+
+    /** Nomor urut berkas bernomor di zip (mis. slide3.xml), terurut. */
+    private static function nomorZip(array $isi, string $pola): array
+    {
+        $no = [];
+        foreach ($isi as $n) if (preg_match($pola, $n, $m)) $no[] = (int) $m[1];
+        sort($no);
+        return $no;
+    }
+
+    /** Excel: tiap lembar jadi blok teks, satu baris per baris tabel, sel dipisah " | ". */
+    private function teksXlsx(string $path): ?string
+    {
+        $isiZip = self::isiZip($path);
+        if (!$isiZip) return null;
+        $bersama = [];
+        if (($ss = self::xmlZip($path, 'xl/sharedStrings.xml')) !== null) {
+            preg_match_all('~<si>(.*?)</si>~s', $ss, $m);
+            $bersama = array_map(fn($x) => self::teksXml($x), $m[1]);
+        }
+        $nama = [];
+        if (($wb = self::xmlZip($path, 'xl/workbook.xml')) !== null) {
+            preg_match_all('~<sheet [^>]*name="([^"]*)"~', $wb, $m);
+            $nama = array_map(fn($x) => html_entity_decode($x, ENT_QUOTES | ENT_XML1, 'UTF-8'), $m[1]);
+        }
+        $blok = [];
+        foreach (array_slice(self::nomorZip($isiZip, '~^xl/worksheets/sheet(\d+)\.xml$~'), 0, 60) as $i) {
+            $xml = self::xmlZip($path, "xl/worksheets/sheet{$i}.xml") ?? '';
+            $baris = [];
+            preg_match_all('~<row\b[^>]*>(.*?)</row>~s', $xml, $rows);
+            foreach ($rows[1] as $row) {
+                preg_match_all('~<c\b([^>]*)>(.*?)</c>~s', $row, $sel, PREG_SET_ORDER);
+                $nilai = [];
+                foreach ($sel as [, $atr, $isi]) {
+                    if (preg_match('~<is>(.*?)</is>~s', $isi, $is)) { $nilai[] = trim(self::teksXml($is[1])); continue; }
+                    if (!preg_match('~<v>(.*?)</v>~s', $isi, $v)) continue;
+                    $nilai[] = str_contains($atr, 't="s"') ? trim($bersama[(int) $v[1]] ?? '') : trim(self::teksXml($v[1]));
+                }
+                $nilai = array_filter($nilai, fn($x) => $x !== '');
+                if ($nilai) $baris[] = implode(' | ', $nilai);
+            }
+            if ($baris) $blok[] = '## ' . ($nama[$i - 1] ?? "Lembar {$i}") . "\n" . implode("\n", $baris);
+        }
+        return $blok ? implode("\n\n", $blok) : null;
+    }
+
+    /** PowerPoint: teks tiap slide berurutan. */
+    private function teksPptx(string $path): ?string
+    {
+        $slide = [];
+        foreach (array_slice(self::nomorZip(self::isiZip($path), '~^ppt/slides/slide(\d+)\.xml$~'), 0, 300) as $i) {
+            $xml = preg_replace(['~</a:p>~', '~<a:br/>~'], ["\n", "\n"], self::xmlZip($path, "ppt/slides/slide{$i}.xml") ?? '');
+            $t = trim(self::teksXml($xml));
+            if ($t !== '') $slide[] = "Slide {$i}\n{$t}";
+        }
+        return $slide ? implode("\n\n", $slide) : null;
     }
 
     public static function pdftotextAda(): bool
