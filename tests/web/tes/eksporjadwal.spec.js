@@ -11,7 +11,17 @@ test("sidebar tersusun per alur kerja dengan nama SAPrapor", async ({ page, masu
   for (const grup of ["Kegiatan Harian", "Perencanaan Ajar", "Asesmen", "Media Belajar", "Laporan", "Data Sekolah", "Referensi", "Akun & Sistem"]) {
     await expect(sidebar.getByText(grup, { exact: true }).first()).toBeAttached();
   }
-  await expect(sidebar.getByRole("link", { name: "Perlu Tindakan" }).first()).toBeVisible();
+  // Hari Ini, Perlu Tindakan, dan Pengumuman menjadi tab di dalam Dashboard, bukan item sidebar
+  for (const nama of ["Hari Ini", "Perlu Tindakan", "Pengumuman"]) {
+    await expect(sidebar.getByRole("link", { name: nama, exact: true })).toHaveCount(0);
+  }
+  const tab = page.locator("[data-tab-dasbor]");
+  await expect(tab.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+  await tab.getByRole("link", { name: "Perlu Tindakan" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/notifikasi$/);
+  await expect(tab.getByRole("link", { name: "Perlu Tindakan" })).toHaveAttribute("aria-current", "page");
+  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toHaveClass(/active/);
+  for (const nama of ["Hari Ini", "Pengumuman"]) await expect(tab.getByRole("link", { name: nama })).toBeVisible();
   await expect(sidebar).not.toContainText("TDU");
   await expect(page).toHaveTitle(/SAPrapor/);
 });

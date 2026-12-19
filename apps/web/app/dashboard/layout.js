@@ -237,7 +237,13 @@ export default function DashboardLayout({ children }) {
   const isOperator = role === "operator";
   const homeItem = isPortal ? PORTAL_ITEM : isOperator ? ADMINISTRASI_ITEM : DASHBOARD_ITEM;
   // Item teratas di luar grup: beranda, dan untuk staf juga "Perlu Tindakan"
-  const itemAtas = useMemo(() => (isPortal ? [PORTAL_ITEM] : isOperator ? [NOTIF_ITEM, PENGUMUMAN_ITEM] : ["admin", "kepsek", "guru"].includes(role) ? [DASHBOARD_ITEM, HARI_INI_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM] : [DASHBOARD_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM]), [isPortal, isOperator, role]);
+  // Staf: Hari Ini, Perlu Tindakan, dan Pengumuman jadi tab di dalam Dashboard (alamat halamannya tetap)
+  const tabDasbor = useMemo(() => (isPortal || isOperator || !role ? [] : ["admin", "kepsek", "guru"].includes(role)
+    ? [DASHBOARD_ITEM, HARI_INI_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM] : [DASHBOARD_ITEM, NOTIF_ITEM, PENGUMUMAN_ITEM]), [isPortal, isOperator, role]);
+  const diTabDasbor = tabDasbor.some((it) => it.href === pathname);
+  const itemAtas = useMemo(() => (isPortal ? [PORTAL_ITEM] : isOperator ? [NOTIF_ITEM, PENGUMUMAN_ITEM] : [DASHBOARD_ITEM]), [isPortal, isOperator]);
+  // Pencarian menu tetap menemukan tab-tab Dashboard
+  const itemAtasCari = tabDasbor.length ? tabDasbor : itemAtas;
   const situsDemo = useSitusDemo();
   const diDemo = !!situsDemo?.demo;
   const menuGroups = useMemo(() => menuUntuk(role, user)
@@ -246,9 +252,9 @@ export default function DashboardLayout({ children }) {
   // Pencarian global (Ctrl+K): menu + data sekolah sesuai hak akses
   const [cariBuka, setCariBuka] = useState(false);
   const menuDatar = useMemo(() => [
-    ...itemAtas.map((it) => ({ ...it, grup: "" })),
+    ...itemAtasCari.map((it) => ({ ...it, grup: "" })),
     ...menuGroups.flatMap((g) => g.items.map((it) => ({ ...it, grup: g.label }))),
-  ], [itemAtas, menuGroups]);
+  ], [itemAtasCari, menuGroups]);
   const bolehCariData = ["admin", "kepsek", "guru", "wakakur", "wakasis", "yayasan"].includes(role);
 
   // Audit trail: catat setiap halaman yang dibuka dan setiap output (unduh, cetak, chat WA, salin)
@@ -348,14 +354,14 @@ export default function DashboardLayout({ children }) {
   const hasilCari = useMemo(() => {
     const q = normalisasi(query.trim());
     if (!q) return null;
-    const atasCocok = itemAtas.filter((it) => normalisasi(it.label).includes(q));
+    const atasCocok = itemAtasCari.filter((it) => normalisasi(it.label).includes(q));
     const grup = menuGroups.map((g) => {
       const grupCocok = normalisasi(g.label).includes(q);
       return { ...g, items: g.items.filter((it) => grupCocok || normalisasi(it.label).includes(q)) };
     }).filter((g) => g.items.length);
     const datar = [...atasCocok, ...grup.flatMap((g) => g.items)];
     return { atasCocok, grup, datar };
-  }, [query, menuGroups, itemAtas]);
+  }, [query, menuGroups, itemAtasCari]);
 
   useEffect(() => { setPilihanCari(0); }, [query]);
 
@@ -425,7 +431,7 @@ export default function DashboardLayout({ children }) {
   };
 
   // Tandai menu aktif; "/dashboard" harus sama persis agar tidak aktif di semua halaman
-  const navLinkClass = (href, extra = "") => `nav-link${isActivePath(pathname, href) ? " active" : ""}${extra}`;
+  const navLinkClass = (href, extra = "") => `nav-link${isActivePath(pathname, href) || (href === "/dashboard" && diTabDasbor) ? " active" : ""}${extra}`;
   const idxCari = (href) => hasilCari?.datar.findIndex((it) => it.href === href) ?? -1;
 
   const renderItem = (item, i, fokusable = true) => {
@@ -658,6 +664,15 @@ export default function DashboardLayout({ children }) {
                 <span><b>Mode peninjau ({ROLE_LABEL[user.role]}).</b> Anda dapat membuka semua menu dan melihat seluruh data,
                   tetapi tidak dapat menambah, mengubah, atau menghapus data. Mengganti kata sandi akun sendiri tetap bisa.</span>
               </div>
+            )}
+            {siap && diTabDasbor && (
+              <nav className="nav nav-tabs flex-nowrap overflow-x-auto overflow-y-hidden mb-3 tab-dasbor" aria-label="Tab Dashboard" data-tab-dasbor>
+                {tabDasbor.map((it) => (
+                  <Link key={it.href} href={it.href} prefetch={false} className={`nav-link text-nowrap${pathname === it.href ? " active" : ""}`} aria-current={pathname === it.href ? "page" : undefined}>
+                    <i className={`bi ${it.icon} me-1`}></i>{it.label}
+                  </Link>
+                ))}
+              </nav>
             )}
             {siap ? children : (
               <div className="text-center text-muted py-5"><span className="spinner-border spinner-border-sm me-2"></span>Memeriksa akses...</div>

@@ -67,7 +67,7 @@ export const BAGIAN = [
     gambar: "/panduan/notifikasi.jpg",
     langkah: [
       "Lihat lonceng di kanan atas. Angka merah berarti ada hal mendesak.",
-      "Buka Perlu Tindakan untuk melihat daftarnya: remedial yang jatuh tempo, nilai di bawah KKM yang belum punya rencana, presensi yang belum diisi, sesi jadwal yang belum ditandai, catatan wali yang belum lengkap.",
+      "Buka Dashboard → tab Perlu Tindakan (atau ikon lonceng) untuk melihat daftarnya: remedial yang jatuh tempo, nilai di bawah KKM yang belum punya rencana, presensi yang belum diisi, sesi jadwal yang belum ditandai, catatan wali yang belum lengkap.",
       "Tekan Buka untuk langsung membuka pekerjaannya. Untuk nilai dan remedial, lembar nilai yang dimaksud langsung terbuka dengan siswanya disorot biru.",
       "Notifikasi hilang sendiri setelah pekerjaannya selesai.",
     ],
@@ -341,7 +341,7 @@ export const BAGIAN = [
     id: "hari-ini", kelompok: "guru", judul: "Mode HP: Hari Ini", icon: "bi-sun",
     href: "/dashboard/hari-ini",
     langkah: [
-      "Buka menu Hari Ini (di bawah Dashboard), atau tekan tombol Mode HP: Hari Ini di beranda saat memakai HP.",
+      "Buka Dashboard → tab Hari Ini, atau tekan tombol Mode HP: Hari Ini di beranda saat memakai HP.",
       "Wali kelas: tekan Isi presensi cepat. Semua siswa terisi Hadir; cukup ketuk S (sakit), I (izin), atau A (alpa) untuk yang tidak hadir, tambahkan keterangan bila perlu, lalu Simpan presensi.",
       "Tanpa sinyal? Presensi tetap tersimpan di HP dan terkirim otomatis begitu tersambung lagi. Halaman Hari Ini juga menampilkan data terakhir yang dimuat.",
       "Di bagian Mengajar hari ini, setiap sesi punya tombol besar Presensi, Jurnal, dan Nilai yang langsung membuka kelas dan mapel sesi itu. Tanda centang hijau berarti sudah diisi.",
@@ -946,7 +946,7 @@ export const BAGIAN = [
     id: "pengumuman", kelompok: "guru", judul: "Pengumuman sekolah, kelas, dan ekskul", icon: "bi-megaphone",
     href: "/dashboard/pengumuman", peran: ["admin", "kepsek", "guru", "operator"],
     langkah: [
-      "Buka menu Pengumuman, lalu tekan Buat pengumuman. Tombol ini muncul untuk kepala sekolah, admin, operator yang diberi tugas Pengumuman, wali kelas, dan guru pembina ekskul.",
+      "Buka Dashboard → tab Pengumuman (operator: menu Pengumuman), lalu tekan Buat pengumuman. Tombol ini muncul untuk kepala sekolah, admin, operator yang diberi tugas Pengumuman, wali kelas, dan guru pembina ekskul.",
       "Isi judul dan pilih kategori: Umum, Akademik, Kegiatan, Libur, Keuangan, atau Darurat.",
       "Pilih sasaran. Kepala sekolah, admin, dan operator bisa memilih Semua warga sekolah, Guru & staf, Semua orang tua & siswa, atau orang tua & siswa per tingkat, per kelas, atau per ekskul. Wali kelas hanya bisa memilih kelas binaannya, dan pembina hanya ekskul yang dibinanya.",
       "Tulis isi pengumuman. Foto dan video bisa disisipkan langsung di isi.",
