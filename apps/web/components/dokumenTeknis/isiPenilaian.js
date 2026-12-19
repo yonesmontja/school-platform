@@ -6,6 +6,7 @@
 export const JUDUL = "Panduan Teknis Penilaian STNKM sampai Nilai Rapor";
 
 export const RIWAYAT = [
+  ["19 Desember 2026", "Istilah PBPM diperjelas: kurikulum sekolah berbasis aset (manusia–budaya–alam) + STES (Sains, Teknologi, Entrepreneurship, Sosial)."],
   ["18 Desember 2026", "Versi pertama: alur, parameter, rumus, jurnal ±, SOP per peran, simulasi, data telusur satu rombel, fitur pendukung, lembar perbandingan dengan SIS."],
 ];
 
@@ -132,5 +133,5 @@ export const ISTILAH = [
   ["Konvensional / Hibrida / Absolut", "Mode kalkulasi rapor 1 / 2 / 3 (lihat Rumus R8–R10)."],
   ["Terbit / Sahkan", "Wali kelas menerbitkan (QR + TTE wali); kepala sekolah mengesahkan (TTE ber-PIN)."],
   ["Arsip rapor", "Salinan isi rapor saat terbit; menjadi sumber resmi setelah semester tetap."],
-  ["PBPM", "Kurikulum sekolah berbasis tema; SAPrapor adalah implementasinya, pelaporan nasional mengikuti."],
+  ["PBPM", "Pengkajian Budaya Papua dan Modernisasi: kurikulum sekolah berbasis aset (manusia–budaya–alam) + STES (Sains, Teknologi, Entrepreneurship, Sosial). SAPrapor adalah implementasinya; pelaporan nasional mengikuti."],
 ];

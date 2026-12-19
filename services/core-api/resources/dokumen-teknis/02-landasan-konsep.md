@@ -2,7 +2,16 @@
 
 ## 2.1 Kurikulum PBPM sebagai Inti
 
-**PBPM (Pengkajian Budaya Papua dan Modernisasi)** adalah kurikulum inti Sekolah Anak Papua. Setiap tema belajar melewati empat langkah:
+**PBPM (Pengkajian Budaya Papua dan Modernisasi)** adalah kurikulum inti Sekolah Anak Papua: kurikulum sekolah **berbasis aset** ditambah **STES**. SAPrapor adalah implementasinya; pelaporan nasional mengikuti.
+
+| Unsur | Isi | Peran dalam belajar |
+|---|---|---|
+| **Aset: manusia** | Anak, keluarga, marga, tokoh kampung, guru | Sumber pengetahuan dan teladan yang sudah dimiliki anak |
+| **Aset: budaya** | Bahasa, adat, cerita, kerajinan, cara hidup suku | Titik berangkat tema dan konteks makna |
+| **Aset: alam** | Kebun, hutan, sungai, laut, kampung | Bahan amatan dan tempat belajar nyata |
+| **STES** | Sains, Teknologi, Entrepreneurship, Sosial | Wawasan modern untuk mengolah aset menjadi pengetahuan, karya, dan usaha |
+
+Setiap tema belajar melewati empat langkah:
 
 | Langkah | Makna dalam PBPM | Wujud di SAPrapor |
 |---|---|---|

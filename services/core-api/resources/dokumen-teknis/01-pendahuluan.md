@@ -2,7 +2,7 @@
 
 ## 1.1 Latar Belakang
 
-Sekolah Anak Papua menjalankan kurikulumnya sendiri, **PBPM (Pengkajian Budaya Papua dan Modernisasi)**. PBPM berangkat dari keyakinan bahwa anak Papua belajar paling bermakna ketika pembelajaran dimulai dari kehidupannya sendiri: realita keluarga, suku, kampung, kebun, sungai, dan laut; lalu diolah menjadi imajinasi, dimaknai lewat konsep berbagai mata pelajaran, dan diwujudkan dalam produk anak yang dihargai tanpa peringkat. PBPM menjaga budaya Papua sekaligus membuka wawasan modern. Seluruh rancangan SAPrapor berpijak pada PBPM sebagai inti kurikulum sekolah.
+Sekolah Anak Papua menjalankan kurikulumnya sendiri, **PBPM (Pengkajian Budaya Papua dan Modernisasi)**: kurikulum sekolah berbasis aset, yaitu manusia, budaya, dan alam Papua, ditambah STES (Sains, Teknologi, Entrepreneurship, Sosial). PBPM berangkat dari keyakinan bahwa anak Papua belajar paling bermakna ketika pembelajaran dimulai dari kehidupannya sendiri: realita keluarga, suku, kampung, kebun, sungai, dan laut; lalu diolah menjadi imajinasi, dimaknai lewat konsep berbagai mata pelajaran, dan diwujudkan dalam produk anak yang dihargai tanpa peringkat. PBPM menjaga budaya Papua sekaligus membuka wawasan modern. Seluruh rancangan SAPrapor berpijak pada PBPM sebagai inti kurikulum sekolah.
 
 Di sisi lain, sekolah wajib melapor ke dinas pendidikan dengan format kurikulum nasional, yang terus berkembang dari KTSP, Kurikulum Merdeka, hingga Pembelajaran Mendalam. Kurikulum nasional karena itu diadopsi sebagai kerangka pelaporan: struktur CP, TP, indikator, asesmen, dan rapornya dipakai agar data yang dicatat dalam bahasa PBPM dapat dilaporkan dalam templat pemerintah tanpa diketik ulang.
 
