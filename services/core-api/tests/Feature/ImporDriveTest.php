@@ -6,6 +6,7 @@ use App\Models\AdmPengaturan;
 use App\Models\DokumenRujukan;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\ImporDriveService;
 use App\Services\PustakaDokumenService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +94,26 @@ class ImporDriveTest extends TestCase
 
         $k = app(PustakaDokumenService::class)->konteks('visi mencintai memiliki daerahnya kebun kampung');
         $this->assertStringContainsString('Siswa-01', $k['teks']);
+    }
+
+    public function test_samarkan_kolom_nama_dan_ejaan_lain(): void
+    {
+        $teks = "## Data Nilai\nNama Sekolah | : Sekolah Anak Papua\nNo. | Nama Siswa | Nilai\n"
+            . "1 | Maria Kabes Wonda | 90\n2 | Roberth Yohanes Zonggonau | 80\n3 | Autianus | 75\n4 | 12 | 70\n\n"
+            . "## Biodata\nNama Lengkap | : Petrus Tabuni\nKelas | : 2A\n\n"
+            . "Catatan: Yohanis Wenda Kogoya dan WONDA hadir. Maria membaca dengan baik.";
+        $hasil = ImporDriveService::samarkan($teks);
+
+        foreach (['Maria', 'Roberth', 'Yohanes', 'Zonggonau', 'Autianus', 'Petrus', 'Tabuni', 'Wenda', 'Kogoya', 'WONDA'] as $n) {
+            $this->assertStringNotContainsString($n, $hasil, $n);
+        }
+        // yang bukan nama tetap utuh
+        $this->assertStringContainsString('Nama Sekolah | : Sekolah Anak Papua', $hasil);
+        $this->assertStringContainsString('No. | Nama Siswa | Nilai', $hasil);
+        $this->assertStringContainsString("4 | 12 | 70", $hasil);
+        $this->assertStringContainsString('Kelas | : 2A', $hasil);
+        $this->assertStringContainsString('hadir', $hasil);
+        $this->assertMatchesRegularExpression('/^2 \| Siswa-\d+ \| 80$/m', $hasil);
     }
 
     public function test_perbarui_hanya_mengambil_berkas_yang_berubah(): void

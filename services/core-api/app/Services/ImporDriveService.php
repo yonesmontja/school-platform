@@ -103,19 +103,78 @@ class ImporDriveService
         }
     }
 
-    /** Nama lengkap siswa terdaftar → Siswa-NN (yang terpanjang dulu agar nama bertumpuk tidak terpotong). */
+    /**
+     * Nama siswa → Siswa-NN, berlapis karena nama di dokumen sering tidak persis sama dengan data siswa:
+     * 1) nama lengkap terdaftar (terpanjang dulu), 2) seluruh isi kolom tabel berjudul "Nama"/"Nama Siswa"/…
+     * (juga baris isian "Nama | : …"), 3) potongan nama siswa yang ditulis berhuruf kapital, lalu
+     * 4) kata berhuruf kapital yang menempel pada nama tersamar ikut digabung (nama tengah/marga yang tidak terdaftar).
+     */
     public static function samarkan(string $teks): string
     {
         $alias = [];
-        $nama = Student::query()->pluck('nama_siswa')->map(fn($n) => trim((string) $n))
-            // nama satu kata hanya bila ≥ 6 huruf, agar kata biasa (mis. "Kasih") tidak ikut tertukar
-            ->filter(fn($n) => str_contains($n, ' ') ? mb_strlen($n) >= 5 : mb_strlen($n) >= 6)->unique()->sortByDesc(fn($n) => mb_strlen($n));
-        foreach ($nama as $n) {
+        $sebut = function (string $kunci) use (&$alias) {
+            $k = mb_strtolower(preg_replace('/\s+/u', ' ', trim($kunci)));
+            return $alias[$k] ??= sprintf('Siswa-%02d', count($alias) + 1);
+        };
+        $semua = Student::query()->pluck('nama_siswa')
+            ->map(fn($n) => trim(preg_replace('/\s+/u', ' ', (string) $n)))->filter()->unique();
+
+        // 1. Nama lengkap; nama satu kata hanya bila ≥ 6 huruf, agar kata biasa (mis. "Kasih") tidak ikut tertukar.
+        $lengkap = $semua->filter(fn($n) => str_contains($n, ' ') ? mb_strlen($n) >= 5 : mb_strlen($n) >= 6)
+            ->sortByDesc(fn($n) => mb_strlen($n));
+        foreach ($lengkap as $n) {
             $pola = '/(?<![\p{L}\p{N}])' . preg_replace('/\s+/', '\s+', preg_quote($n, '/')) . '(?![\p{L}\p{N}])/iu';
-            $teks = preg_replace_callback($pola, function () use ($n, &$alias) {
-                return $alias[mb_strtolower($n)] ??= sprintf('Siswa-%02d', count($alias) + 1);
-            }, $teks);
+            $teks = preg_replace_callback($pola, fn() => $sebut($n), $teks);
         }
+
+        // 2. Tabel hasil baca Excel/Sheets (sel dipisah " | "): kolom berjudul nama siswa disamarkan seluruhnya.
+        $judulNama = '/^nama(\s+lengkap)?(\s+(siswa|murid|anak|peserta(\s+didik)?))?(\s+lengkap)?$/iu';
+        $isiNama = fn(string $s) => ($s = trim(ltrim(trim($s), ':'))) !== '' && preg_match('/\p{L}/u', $s)
+            && !preg_match('/^Siswa-\d+$/', $s) ? $s : null;
+        $baris = explode("\n", $teks);
+        $kolom = null;
+        foreach ($baris as $i => $b) {
+            if (str_starts_with($b, '## ') || trim($b) === '') { $kolom = null; continue; }
+            $sel = explode(' | ', $b);
+            $judul = array_keys(array_filter($sel, fn($s) => preg_match($judulNama, trim($s))));
+            if ($judul) {
+                $k = $judul[0];
+                if (str_starts_with(trim($sel[$k + 1] ?? ''), ':')) {
+                    // baris isian "Nama Siswa | : Budi" → hanya nilainya, bukan kolom
+                    foreach (array_slice(array_keys($sel), $k + 1) as $j) {
+                        if ($s = $isiNama($sel[$j])) $sel[$j] = ': ' . $sebut($s);
+                    }
+                    $baris[$i] = implode(' | ', $sel);
+                } else {
+                    $kolom = $judul;
+                }
+                continue;
+            }
+            if ($kolom === null) continue;
+            foreach ($kolom as $k) {
+                if (isset($sel[$k]) && ($s = $isiNama($sel[$k]))) $sel[$k] = $sebut($s);
+            }
+            $baris[$i] = implode(' | ', $sel);
+        }
+        $teks = implode("\n", $baris);
+
+        // 3. Potongan nama (≥ 4 huruf) yang ditulis berhuruf kapital, mis. nama panggilan atau ejaan lain.
+        $kata = $semua->flatMap(fn($n) => preg_split('/\s+/u', $n))->map(fn($w) => trim($w, ".,'’()"))
+            ->filter(fn($w) => mb_strlen($w) >= 4 && preg_match('/^\p{L}+$/u', $w))
+            ->map(fn($w) => mb_strtolower($w))->unique()->sortByDesc(fn($w) => mb_strlen($w));
+        foreach ($kata as $w) {
+            $bentuk = array_unique([mb_convert_case($w, MB_CASE_TITLE), mb_strtoupper($w)]);
+            $pola = '/(?<![\p{L}\p{N}-])(?:' . implode('|', array_map(fn($x) => preg_quote($x, '/'), $bentuk)) . ')(?![\p{L}\p{N}])/u';
+            $teks = preg_replace_callback($pola, fn() => $sebut("kata:{$w}"), $teks);
+        }
+
+        // 4. Kata berhuruf kapital yang menempel pada nama tersamar (sebelum/sesudah, maks. 2/3 kata) ikut tersamar.
+        $kap = "\p{Lu}[\p{L}'’]+";
+        $teks = preg_replace_callback(
+            "/(?:{$kap}[ \t]+){0,2}(Siswa-\d+)(?:[ \t]+(?:Siswa-\d+|{$kap})){0,3}/u",
+            fn($m) => $m[1],
+            $teks
+        );
         return $teks;
     }
 
