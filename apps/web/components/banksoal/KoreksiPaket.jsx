@@ -256,11 +256,11 @@ export default function KoreksiPaket({ paket, onBerubah }) {
         </button>
         {adaUraian && <button className="btn btn-sm btn-outline-primary" onClick={nilaiSemuaUraian} disabled={menyimpan}><i className="bi bi-stars me-1"></i>Nilai uraian (AI)</button>}
         <button className="btn btn-sm btn-success" onClick={kirimNilai} disabled={menyimpan}><i className="bi bi-send-check me-1"></i>Kirim ke Input Nilai</button>
-        {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhLjk} data-cetak-ljk title="LJK bulatan per siswa (PDF)"><i className="bi bi-printer me-1"></i>Cetak LJK</button>}
-        {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setPindai(true)} data-buka-pindai><i className="bi bi-upc-scan me-1"></i>Pindai LJK</button>}
-        {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhKartu} data-cetak-kartu title="Kartu jawaban kelas per siswa (PDF), dipakai ulang untuk paket lain"><i className="bi bi-printer me-1"></i>Cetak Kartu</button>}
-        {daftarKartu.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setKartu(true)} data-buka-kartu><i className="bi bi-person-badge me-1"></i>Kartu Kelas</button>}
-        {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-primary" onClick={() => setProyektor(true)} data-buka-proyektor title="Buka di laptop yang tersambung ke proyektor/smart TV; HP guru memindai lewat Kartu Kelas"><i className="bi bi-projector me-1"></i>Layar Proyektor</button>}
+        {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhLjk} disabled={memuat} data-cetak-ljk title="LJK bulatan per siswa (PDF)"><i className="bi bi-printer me-1"></i>Cetak LJK</button>}
+        {tataLjk.baris.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setPindai(true)} disabled={memuat} data-buka-pindai><i className="bi bi-upc-scan me-1"></i>Pindai LJK</button>}
+        {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-dark" onClick={unduhKartu} disabled={memuat} data-cetak-kartu title="Kartu jawaban kelas per siswa (PDF), dipakai ulang untuk paket lain"><i className="bi bi-printer me-1"></i>Cetak Kartu</button>}
+        {daftarKartu.length > 0 && <button className="btn btn-sm btn-dark" onClick={() => setKartu(true)} disabled={memuat} data-buka-kartu><i className="bi bi-person-badge me-1"></i>Kartu Kelas</button>}
+        {daftarKartu.length > 0 && <button className="btn btn-sm btn-outline-primary" onClick={() => setProyektor(true)} disabled={memuat} data-buka-proyektor title="Buka di laptop yang tersambung ke proyektor/smart TV; HP guru memindai lewat Kartu Kelas"><i className="bi bi-projector me-1"></i>Layar Proyektor</button>}
       </div>
       {pindai && <PemindaiLjk tata={tataLjk} siswa={siswa} onHasil={simpanPindai} onTutup={() => setPindai(false)} />}
       {proyektor && <LayarProyektor idPaket={paket.id_paket} butir={daftarKartu} siswa={siswa} onTutup={() => setProyektor(false)} />}

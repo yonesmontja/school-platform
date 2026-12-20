@@ -73,6 +73,7 @@ test("LJK bulatan: baca lembar miring/terbalik, pindai dari foto tersimpan, ceta
     L.gambarLjk(L.alatCanvas(c, s), tata, { nomor: 1, terisi: { 1: "A" } });
     return k.toDataURL("image/png").split(",")[1];
   });
+  await expect(page.locator("[data-buka-pindai]")).toBeEnabled({ timeout: 30_000 }); // daftar siswa sudah dimuat
   await page.locator("[data-buka-pindai]").click();
   await page.locator("[data-pindai-foto]").setInputFiles({ name: "ljk.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   const kartu = page.locator("[data-hasil-pindai]");
