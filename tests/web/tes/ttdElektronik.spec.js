@@ -66,12 +66,16 @@ test("tanda tangan kepala sekolah: cetak staf, rapor profil siswa elektronik, ve
   await expect(page.locator(".vr-kop")).toContainText("NPSN 000000");
   await expect(page.locator('[data-ttd="kepsek"]')).toContainText("Kepala Uji");
   await expect(page.locator("[data-tabel-nilai]")).toHaveCount(0);
+  // Nama siswa baru dikirim server setelah huruf awal cocok
+  await expect(page.locator("[data-nama-tersembunyi]")).toBeVisible();
   await page.locator("#vr-inisial").fill("ZZ");
   await page.getByRole("button", { name: "Tampilkan nilai" }).click();
   await expect(page.locator("#vr-inisial-ket")).toContainText("tidak cocok");
   await page.locator("#vr-inisial").fill("NA");
   await page.getByRole("button", { name: "Tampilkan nilai" }).click();
   await expect(page.locator("[data-tabel-nilai]")).toContainText("Matematika");
+  await expect(page.locator("[data-nama-tersembunyi]")).toHaveCount(0);
+  await expect(page.locator(".vr-nama")).toHaveText(/^NA/i);
   await page.screenshot({ path: path.join(__dirname, "../hasil/verifikasi-rapor.png"), fullPage: true });
 
   // Bersihkan: API tes berbagi folder penyimpanan dengan API asli, jadi tanda tangan uji dihapus lagi

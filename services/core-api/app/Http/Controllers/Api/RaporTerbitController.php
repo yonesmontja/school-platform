@@ -15,6 +15,7 @@ use App\Services\RiwayatRombel;
 use App\Services\TteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -26,6 +27,10 @@ use Illuminate\Validation\Rule;
  */
 class RaporTerbitController extends Controller
 {
+    /** Salah tebak huruf awal per kode rapor sebelum dikunci, dan lama kuncinya (detik). */
+    public const BATAS_SALAH_INISIAL = 10;
+    public const JEDA_KUNCI_INISIAL = 1800;
+
     private function cekKelas(Request $request): void
     {
         abort_unless($request->user()->bolehKelolaKelas($request->id_kelas), 403, 'Penerbitan rapor hanya untuk wali kelas, kepala sekolah, atau admin.');
@@ -302,14 +307,22 @@ class RaporTerbitController extends Controller
 
         $hurufAwal = fn(?string $v) => mb_substr(preg_replace('/[^\p{L}]/u', '', mb_strtoupper((string) $v)), 0, 2);
         $inisial = $request->query('inisial');
-        $cocok = is_string($inisial) && mb_strlen($hurufAwal($inisial)) === 2 && $hurufAwal($inisial) === $hurufAwal($r['nama_siswa'] ?? '');
+        $dicoba = is_string($inisial) && mb_strlen($hurufAwal($inisial)) === 2;
+        // Dua huruf hanya 676 kemungkinan: salah tebak dibatasi per kode rapor (bukan per IP), lalu dikunci sementara
+        $kunci = 'verifikasi-rapor-inisial:' . $t->kode_verifikasi;
+        $terkunci = RateLimiter::tooManyAttempts($kunci, self::BATAS_SALAH_INISIAL);
+        $cocok = $dicoba && !$terkunci && $hurufAwal($inisial) === $hurufAwal($r['nama_siswa'] ?? '');
+        if ($dicoba && !$terkunci && !$cocok) RateLimiter::hit($kunci, self::JEDA_KUNCI_INISIAL);
 
         return response()->json(['data' => [
             'kode' => $t->kode_verifikasi,
             'status' => $t->status, 'versi' => $t->versi, 'berubah' => $berubah,
-            'nama_siswa' => $r['nama_siswa'] ?? null, 'nisn' => SchoolSetting::nisnDokumen($r['nisn'] ?? null), 'nama_kelas' => $r['nama_kelas'] ?? null,
+            // Nama & NISN baru dikirim setelah huruf awal cocok, agar pemegang kode tidak bisa membaca nama lalu menebaknya
+            'nama_siswa' => $cocok ? ($r['nama_siswa'] ?? null) : null,
+            'nisn' => $cocok ? SchoolSetting::nisnDokumen($r['nisn'] ?? null) : null, 'nama_kelas' => $r['nama_kelas'] ?? null,
             'tahun_ajaran' => $r['tahun_ajaran'] ?? null, 'semester' => $r['semester'] ?? null,
-            'perlu_inisial' => !$cocok, 'inisial_salah' => is_string($inisial) && $inisial !== '' && !$cocok,
+            'perlu_inisial' => !$cocok, 'inisial_salah' => is_string($inisial) && $inisial !== '' && !$cocok && !$terkunci,
+            'inisial_terkunci' => !$cocok && $terkunci ? (int) ceil(RateLimiter::availableIn($kunci) / 60) : null,
             'mapel' => $cocok ? ($r['mapel'] ?? []) : [], 'rata_umum' => $cocok ? ($r['rata_umum'] ?? null) : null,
             'kenaikan' => $cocok ? ($r['kenaikan'] ?? null) : null,
             'tanggal_rapor' => $t->tanggal_rapor?->toDateString(), 'nomor_sk' => $t->nomor_sk,

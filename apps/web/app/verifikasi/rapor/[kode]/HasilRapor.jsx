@@ -83,7 +83,9 @@ export default function HasilRapor({ kode, sekolah }) {
         </div>
 
         <div className="vr-siswa">
-          <div className="vr-nama">{d.nama_siswa}</div>
+          {d.nama_siswa
+            ? <div className="vr-nama">{d.nama_siswa}</div>
+            : <div className="vr-nama vr-redup" data-nama-tersembunyi><i className="bi bi-lock me-1" aria-hidden="true"></i>Nama siswa tampil setelah huruf awal cocok</div>}
           <div className="vr-redup">{d.nama_kelas} · {d.tahun_ajaran} semester {d.semester}{d.nisn ? ` · NISN ${d.nisn}` : ""}</div>
           <div className="vr-redup vr-kecil">Tanggal rapor {tgl(d.tanggal_rapor)}</div>
         </div>
@@ -111,17 +113,19 @@ export default function HasilRapor({ kode, sekolah }) {
           </li>
         </ul>
 
-        <h2 className="vr-judul-bagian">Cocokkan nilai</h2>
+        <h2 className="vr-judul-bagian">Cocokkan nama &amp; nilai</h2>
         {d.perlu_inisial ? (
           <form className="vr-inisial" onSubmit={kirimInisial} data-form-inisial>
-            <label htmlFor="vr-inisial">Untuk melihat nilai, ketik <b>dua huruf awal nama siswa</b> seperti tertulis di rapor.</label>
+            <label htmlFor="vr-inisial">Untuk melihat nama dan nilai, ketik <b>dua huruf awal nama siswa</b> seperti tertulis di rapor.</label>
             <div className="vr-inisial-baris">
               <input id="vr-inisial" className="form-control" value={inisial} onChange={(e) => setInisial(e.target.value.replace(/[^\p{L}]/gu, "").slice(0, 2).toUpperCase())}
                 maxLength={2} autoComplete="off" inputMode="text" placeholder="AG" aria-describedby="vr-inisial-ket" />
-              <button type="submit" className="btn btn-dark" disabled={memuat || inisial.length < 2}>{memuat ? "Memeriksa…" : "Tampilkan nilai"}</button>
+              <button type="submit" className="btn btn-dark" disabled={memuat || inisial.length < 2 || !!d.inisial_terkunci}>{memuat ? "Memeriksa…" : "Tampilkan nilai"}</button>
             </div>
-            <div id="vr-inisial-ket" className={`vr-kecil ${d.inisial_salah ? "vr-salah" : "vr-redup"}`} role={d.inisial_salah ? "alert" : undefined}>
-              {d.inisial_salah ? "Huruf awal tidak cocok dengan nama di rapor. Periksa lagi." : "Langkah ini menjaga nilai siswa dari orang yang hanya memegang kode."}
+            <div id="vr-inisial-ket" className={`vr-kecil ${d.inisial_salah || d.inisial_terkunci ? "vr-salah" : "vr-redup"}`} role={d.inisial_salah || d.inisial_terkunci ? "alert" : undefined}>
+              {d.inisial_terkunci
+                ? `Terlalu banyak huruf awal yang salah untuk rapor ini. Coba lagi sekitar ${d.inisial_terkunci} menit lagi.`
+                : d.inisial_salah ? "Huruf awal tidak cocok dengan nama di rapor. Periksa lagi." : "Langkah ini menjaga data siswa dari orang yang hanya memegang kode."}
             </div>
           </form>
         ) : (

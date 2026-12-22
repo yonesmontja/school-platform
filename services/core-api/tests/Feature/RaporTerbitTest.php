@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\RaporTerbitController;
 use App\Models\MasterPeriode;
 use App\Models\MasterOrtu;
 use App\Models\Student;
@@ -122,7 +123,7 @@ class RaporTerbitTest extends TestCase
 
         // Verifikasi publik
         $v = $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}")->assertOk();
-        $v->assertJsonPath('data.status', 'BERLAKU')->assertJsonPath('data.berubah', false)->assertJsonPath('data.nama_siswa', 'Ani')
+        $v->assertJsonPath('data.status', 'BERLAKU')->assertJsonPath('data.berubah', false)->assertJsonPath('data.nama_siswa', null)->assertJsonPath('data.nisn', null)->assertJsonPath('data.nama_kelas', '4A')
             ->assertJsonPath('data.disahkan_pada', null)->assertJsonPath('data.kode', $t->kode_verifikasi)->assertJsonPath('data.kop.nama', \App\Models\SchoolSetting::first()?->nama_sekolah)
             // Nilai disembunyikan sampai dua huruf awal nama siswa cocok
             ->assertJsonPath('data.perlu_inisial', true)->assertJsonPath('data.mapel', [])->assertJsonPath('data.rata_umum', null)->assertJsonPath('data.inisial_salah', false);
@@ -130,8 +131,18 @@ class RaporTerbitTest extends TestCase
         $this->assertNotNull($v->json('data.diperiksa_pada'));
         $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}?inisial=BU")->assertJsonPath('data.inisial_salah', true)->assertJsonPath('data.mapel', []);
         $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}?inisial=a")->assertJsonPath('data.perlu_inisial', true);
+        $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}?inisial=BU")->assertJsonPath('data.nama_siswa', null);
         $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}?inisial=an")->assertJsonPath('data.perlu_inisial', false)
+            ->assertJsonPath('data.nama_siswa', 'Ani')->assertJsonPath('data.inisial_terkunci', null)
             ->assertJsonPath('data.mapel.0.nilai', 80)->assertJsonPath('data.nip_kepsek', null);
+        // Salah tebak dibatasi per kode: setelah batas, huruf awal yang benar pun ditolak sementara
+        for ($i = 2; $i < RaporTerbitController::BATAS_SALAH_INISIAL; $i++) {
+            $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}?inisial=Z" . chr(64 + $i))->assertJsonPath('data.inisial_salah', true);
+        }
+        $this->getJson("/api/verifikasi-rapor/{$t->kode_verifikasi}?inisial=an")->assertJsonPath('data.perlu_inisial', true)
+            ->assertJsonPath('data.nama_siswa', null)->assertJsonPath('data.mapel', [])->assertJsonPath('data.inisial_salah', false)
+            ->assertJsonPath('data.inisial_terkunci', 30);
+        \Illuminate\Support\Facades\RateLimiter::clear('verifikasi-rapor-inisial:' . $t->kode_verifikasi);
         $this->getJson('/api/verifikasi-rapor/ZZZZZZZZZZ')->assertNotFound();
 
         // Wali kelas tidak bisa mengesahkan; kepala sekolah bisa
