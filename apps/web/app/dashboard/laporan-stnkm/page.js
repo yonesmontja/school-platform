@@ -9,6 +9,7 @@ import { generateProfessionalPDF } from "@/utils/pdfExport";
 import { ChartCanvas } from "@/components/dashboard/ChartCard";
 import { renderGrafikStatis } from "@/components/dashboard/chartExport";
 import { API_URL } from "@/app/lib/config";
+import { aksesDari, bacaUser } from "@/app/lib/akses";
 import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 import { ambilTtd } from "@/app/lib/ttd";
 import {
@@ -187,7 +188,9 @@ function LaporanStnkm() {
           safeFetch(`${API_URL}/nilai/filters`, { headers: authHeader() }),
           safeFetch(`${API_URL}/settings`, { headers: authHeader() }),
         ]);
-        setClasses(resF.classes || []);
+        // Guru hanya kelas yang diampu + kelas binaan (server menolak kelas lain)
+        const terjangkau = aksesDari(bacaUser()).kelasTerjangkau;
+        setClasses((resF.classes || []).filter((k) => !terjangkau || terjangkau.includes(k.id_kelas)));
         setPeriodes(resF.periodes || []);
         setSettings(resS || null);
         const aktif = (resF.periodes || []).find((p) => p.status_aktif === "AKTIF");

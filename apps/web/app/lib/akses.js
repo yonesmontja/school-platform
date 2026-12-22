@@ -150,6 +150,8 @@ export function aksesDari(user) {
     isPortal: PORTAL.includes(role),
     idGuru: user?.id_guru || null,
     kelasBinaan, mapelDiampu,
+    // Rombel yang laporan & data siswanya terbuka (null = semua; guru = diampu + binaan, dihitung server)
+    kelasTerjangkau: isPengelola ? null : (user?.kelas_terjangkau ?? (isGuru ? kelasBinaan : [])),
     bolehKelolaKelas: (idKelas) => isPengelola || (isGuru && kelasBinaan.includes(idKelas)),
     bolehNilaiMapel: (idMapel) => isPengelola || (isGuru && mapelDiampu.includes(idMapel)),
     // Guru hanya mengubah data yang ia buat sendiri (jurnal, jadwal)

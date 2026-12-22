@@ -31,6 +31,7 @@ class User extends Authenticatable
 
     private ?array $cacheKelasBinaan = null;
     private ?array $cacheMapelDiampu = null;
+    private ?array $cacheKelasDiampu = null;
     private ?array $cacheSiswaTerjangkau = null;
     private ?array $cacheAdministrasi = null;
 
@@ -101,6 +102,31 @@ class User extends Authenticatable
         return $this->cacheMapelDiampu ??= \App\Services\Pengampu::mapelGuru($this->id_guru);
     }
 
+    /** Rombel tempat guru akun ini mengampu setidaknya satu mapel pada semester aktif */
+    public function kelasDiampu(): array
+    {
+        if (!$this->id_guru) return [];
+        return $this->cacheKelasDiampu ??= \App\Services\Pengampu::kelasDiampu($this->id_guru);
+    }
+
+    /**
+     * Rombel yang data siswanya boleh dilihat penuh: null = semua (pengelola); guru = kelas diampu + kelas binaan;
+     * peran lain = tidak ada.
+     */
+    public function kelasTerjangkau(): ?array
+    {
+        if ($this->isPengelola()) return null;
+        if (!$this->isGuru()) return [];
+        return array_values(array_unique([...$this->kelasDiampu(), ...$this->kelasBinaan()]));
+    }
+
+    /** Apakah akun ini boleh melihat data penuh rombel tersebut. */
+    public function menjangkauKelas(?string $idKelas): bool
+    {
+        $boleh = $this->kelasTerjangkau();
+        return $boleh === null || ($idKelas !== null && in_array($idKelas, $boleh, true));
+    }
+
     /**
      * Siswa yang datanya boleh dilihat akun portal: dirinya sendiri (siswa) atau anaknya (ortu/wali). Siswa yang pindah
      * sekolah (mutasi) masih terjangkau selama Mutasi::HARI_PORTAL hari sejak tanggal keluar (baca saja), lalu tertutup.
@@ -163,6 +189,8 @@ class User extends Authenticatable
             'wajib_ganti_password' => $this->wajib_ganti_password,
             'kelas_binaan' => $this->kelasBinaan(),
             'mapel_diampu' => $this->mapelDiampu(),
+            // Rombel yang data siswanya terbuka penuh (null = semua): guru = diampu + binaan
+            'kelas_terjangkau' => $this->kelasTerjangkau(),
             'siswa_terjangkau' => $this->siswaTerjangkau(),
             'peninjau' => $this->isPeninjau(),
             // Submodul Administrasi Sekolah yang boleh dibuka (Fase 26)

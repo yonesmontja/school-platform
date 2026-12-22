@@ -22,16 +22,28 @@ class StudentController extends Controller
             });
         }
 
-        if ($request->filled('id_kelas') && $request->id_kelas !== 'ALL') {
-            $query->where('id_kelas', $request->id_kelas);
-        }
+        $idKelas = $request->filled('id_kelas') && $request->id_kelas !== 'ALL' ? (string) $request->id_kelas : null;
+        if ($idKelas) $query->where('id_kelas', $idKelas);
 
         // Bawaan hanya siswa aktif; status=ALL menampilkan semua, termasuk lulus/mutasi/keluar
         $status = $request->input('status', 'aktif');
         if ($status !== 'ALL') $query->where('status_siswa', $status);
+        $query->orderBy('nama_siswa');
+
+        // Guru: data penuh hanya untuk kelas yang diampu + kelas binaan. Kelas lain yang diminta satu per satu
+        // (mis. jurnal karakter lintas kelas) hanya berisi daftar nama, tanpa alamat, kelahiran, kontak, atau keluarga.
+        $user = $request->user();
+        $terjangkau = $user->kelasTerjangkau();
+        if ($terjangkau !== null) {
+            if ($idKelas && !in_array($idKelas, $terjangkau, true)) {
+                return response()->json(['data' => $query->setEagerLoads([])->get(['id_siswa', 'nama_siswa', 'panggilan', 'id_kelas', 'jenis_kelamin', 'status_siswa'])
+                    ->each->setAppends([])]);
+            }
+            $query->whereIn('id_kelas', $terjangkau);
+        }
 
         // Menggunakan get() agar data dikirim semua dan paginasi diurus oleh Tabulator (Next.js)
-        return response()->json(['data' => $query->orderBy('nama_siswa')->get()]);
+        return response()->json(['data' => $query->get()]);
     }
 
     // POST /api/students
@@ -94,8 +106,18 @@ class StudentController extends Controller
     }
 
     // GET /api/students/master-data (untuk dropdown)
-    public function getMasterData()
+    // Data orang tua/wali (nama, alamat, nomor WA) hanya untuk pengelola; guru hanya keluarga siswa kelas binaannya.
+    public function getMasterData(Request $request)
     {
+        $user = $request->user();
+        $ortu = \App\Models\MasterOrtu::query();
+        $wali = \App\Models\MasterWali::query();
+        if (!$user->isPengelola()) {
+            $siswa = Student::whereIn('id_kelas', $user->isGuru() ? $user->kelasBinaan() : []);
+            $ortu->whereIn('id_ortu', (clone $siswa)->whereNotNull('id_ortu')->select('id_ortu'));
+            $wali->whereIn('id_wali', (clone $siswa)->whereNotNull('id_wali')->select('id_wali'));
+        }
+
         try {
             return response()->json([
                 'classes' => \App\Models\Classes::with('waliKelas')->get(),
@@ -103,11 +125,12 @@ class StudentController extends Controller
                 'suku' => \App\Models\MasterSuku::all(),
                 'sekolahAsal' => \App\Models\MasterSekolahAsal::all(),
                 'wilayah' => \App\Models\MasterWilayah::all(),
-                'ortu' => \App\Models\MasterOrtu::all(),
-                'wali' => \App\Models\MasterWali::all(),
+                'ortu' => $ortu->get(),
+                'wali' => $wali->get(),
             ]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['message' => 'Data master belum dapat dimuat. Coba lagi sebentar.'], 500);
         }
     }
 }

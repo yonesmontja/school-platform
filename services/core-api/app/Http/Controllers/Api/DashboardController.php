@@ -34,22 +34,26 @@ class DashboardController extends Controller
         if ($idKelas && !Classes::whereKey($idKelas)->exists()) {
             return response()->json(['message' => 'Kelas tidak ditemukan.'], 422);
         }
+        // Guru hanya kelas yang diampu + kelas binaan; "Semua kelas" berarti semua kelas miliknya
+        $terjangkau = $request->user()->kelasTerjangkau();
+        abort_if($idKelas && $terjangkau !== null && !in_array($idKelas, $terjangkau, true), 403, 'Dasbor kelas ini hanya untuk guru pengampu, wali kelas, dan pimpinan sekolah.');
+        $batasi = fn($q, string $kolom = 'id_kelas') => $q->when(!$idKelas && $terjangkau !== null, fn($q) => $q->whereIn($kolom, $terjangkau));
 
-        $students = Student::when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))
+        $students = Student::when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))->tap($batasi)
             ->orderBy('nama_siswa')
             ->get(['id_siswa', 'nisn', 'nama_siswa', 'id_kelas']);
 
         $nilai = RemedialService::batasiNilai(TransNilai::efektif()->where('id_periode', $request->id_periode)
-            ->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))
+            ->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))->tap($batasi)
             ->orderBy('tanggal')
             ->get(['id_siswa', 'id_kelas', 'id_mapel', 'id_jenis', 'tanggal', 'tipe_nilai', 'nilai', 'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M']));
 
         $presensi = TransPresensi::where('id_periode', $request->id_periode)
-            ->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))
+            ->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))->tap($batasi)
             ->get(['id_siswa', 'id_kelas', 'tanggal', 'status_kehadiran']);
 
         // Jurnal belum punya kolom periode; diambil per kelas seperti GAS
-        $jurnal = TransJurnal::when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))
+        $jurnal = TransJurnal::when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))->tap($batasi)
             ->orderBy('tanggal')
             ->get(['id_siswa', 'id_kelas', 'id_guru', 'tanggal', 'mode_dampak', 'sensitif', 'narasi_kejadian', 'val_S', 'val_T', 'val_N', 'val_K', 'val_M']);
         TransJurnal::samarkan($jurnal, $request->user());
@@ -61,7 +65,7 @@ class DashboardController extends Controller
             ->join('master_indikator as i', 'i.id_indikator', '=', 'ni.id_indikator')
             ->join('master_materi as m', 'm.id_materi', '=', 'i.id_materi')
             ->where('n.id_periode', $request->id_periode)
-            ->when($idKelas, fn($q) => $q->where('n.id_kelas', $idKelas))
+            ->when($idKelas, fn($q) => $q->where('n.id_kelas', $idKelas))->tap(fn($q) => $batasi($q, 'n.id_kelas'))
             ->where(fn($q) => $q->whereNull('n.id_jenis')->orWhereNotIn('n.id_jenis', TransNilai::jenisDiagnostik()))
             ->orderBy('n.tanggal')
             ->get(['n.id_siswa', 'n.id_kelas', 'n.id_mapel', 'n.tipe_nilai', 'n.tanggal', 'ni.id_indikator', 'ni.nilai',
@@ -73,14 +77,14 @@ class DashboardController extends Controller
             ->join('trans_nilai as n', 'n.id_nilai', '=', 'rr.id_nilai_asal')
             ->leftJoin('trans_nilai as rem', 'rem.id_rencana', '=', 'rr.id_rencana')
             ->where('n.id_periode', $request->id_periode)
-            ->when($idKelas, fn($q) => $q->where('n.id_kelas', $idKelas))
+            ->when($idKelas, fn($q) => $q->where('n.id_kelas', $idKelas))->tap(fn($q) => $batasi($q, 'n.id_kelas'))
             ->orderBy('rr.tanggal_rencana')
             ->get(['rr.id_rencana', 'rr.id_siswa', 'rr.id_mapel', 'rr.opsi_tindakan', 'rr.status', 'rr.tanggal_rencana',
                 'n.id_kelas', 'n.nilai as nilai_asal', 'rem.nilai as nilai_remedial', 'rem.tanggal as tanggal_remedial']);
 
         return response()->json([
             'jumlah_guru' => Teacher::count(),
-            'classes' => Classes::untukPengguna($request->user())->orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas']),
+            'classes' => Classes::untukPengguna($request->user())->when($terjangkau !== null, fn($q) => $q->whereIn('id_kelas', $terjangkau))->orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas']),
             'students' => $students,
             'subjects' => Subject::orderBy('nama_mapel')->get(['id_mapel', 'nama_mapel', 'kkm']),
             'mbk' => MasterMBK::orderBy('kategori_penilaian')->get(['id_jenis', 'kategori_penilaian']),

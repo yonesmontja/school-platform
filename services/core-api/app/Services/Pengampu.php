@@ -58,6 +58,20 @@ class Pengampu
             ->filter(fn($k) => ($baris[$k] ?? $bawaan) === $idGuru)->values()->all();
     }
 
+    /** Rombel aktif tempat guru mengampu setidaknya satu mapel pada semester tersebut (aturan sama dengan kelasGuru). */
+    public static function kelasDiampu(string $idGuru, ?string $idPeriode = null): array
+    {
+        $idPeriode ??= RiwayatRombel::periodeAktif();
+        $dibagi = $idPeriode ? PengampuMapel::where('id_periode', $idPeriode)->get(['id_kelas', 'id_mapel', 'id_guru'])
+            ->mapWithKeys(fn($b) => ["{$b->id_kelas}|{$b->id_mapel}" => $b->id_guru]) : collect();
+        $bawaan = Subject::pluck('id_guru', 'id_mapel');
+        return Classes::aktifSemester($idPeriode)->pluck('id_kelas')
+            ->filter(function ($k) use ($bawaan, $dibagi, $idGuru) {
+                foreach ($bawaan as $m => $g) if (($dibagi["$k|$m"] ?? $g) === $idGuru) return true;
+                return false;
+            })->values()->all();
+    }
+
     /**
      * Bekukan pengampu sebuah semester: setiap rombel × mapel yang belum punya pembagian dicatat dengan guru bawaan
      * saat ini. Dipanggil saat semester ditutup, agar mengganti guru bawaan di Mata Pelajaran kelak tidak mengubah

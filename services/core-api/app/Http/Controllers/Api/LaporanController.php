@@ -24,6 +24,7 @@ class LaporanController extends Controller
             'id_kelas' => 'required|exists:classes,id_kelas',
             'id_periode' => 'required|exists:master_periode,id_periode',
         ]);
+        $this->cekKelas($request);
 
         $students = \App\Services\RiwayatRombel::anggota($request->id_kelas, $request->id_periode)
             ->orderBy('nama_siswa')
@@ -64,6 +65,7 @@ class LaporanController extends Controller
             'id_periode' => 'required|exists:master_periode,id_periode',
             'id_siswa' => 'required|exists:students,id_siswa',
         ]);
+        $this->cekKelas($request);
         $siswa = \App\Services\RiwayatRombel::anggota($request->id_kelas, $request->id_periode)
             ->where('id_siswa', $request->id_siswa)->first(['id_siswa', 'nisn', 'nama_siswa']);
         abort_unless($siswa, 404, 'Siswa bukan anggota kelas ini pada periode tersebut.');
@@ -88,5 +90,11 @@ class LaporanController extends Controller
             'nilai' => $nilai,
             'jurnal' => $jurnal,
         ]);
+    }
+
+    /** Guru hanya melihat laporan kelas yang diampu dan kelas binaannya. */
+    private function cekKelas(Request $request): void
+    {
+        abort_unless($request->user()->menjangkauKelas($request->id_kelas), 403, 'Laporan kelas ini hanya untuk guru pengampu, wali kelas, dan pimpinan sekolah.');
     }
 }
