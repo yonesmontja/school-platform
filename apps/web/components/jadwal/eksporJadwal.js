@@ -6,6 +6,7 @@ import autoTable from "jspdf-autotable";
 import { teksPengisi } from "@/components/dashboard/Pengisi";
 import { GAYA_RESMI, esc, judulHtml, kopHtml, muatSekolah, ttdHtml } from "@/app/lib/dokumenResmi";
 import { ATAS_ISI, gayaTabelResmi, kopPdf, selesaikanPdf, teksPdf, ttdPdf } from "@/utils/pdfResmi";
+import { bersihHtml } from "@/app/lib/htmlAman";
 
 export const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -128,7 +129,7 @@ function htmlLembar(data, o, sek) {
 export async function htmlKePng(html, gaya, skala = 2) {
   const wadah = document.createElement("div");
   wadah.style.cssText = "position:fixed;left:-10000px;top:0;";
-  wadah.innerHTML = `<style>${gaya}</style>${html}`;
+  wadah.innerHTML = `<style>${gaya}</style>${bersihHtml(html)}`;
   document.body.appendChild(wadah);
   const lembar = wadah.querySelector(".lembar");
   await Promise.all([...wadah.querySelectorAll("img")].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))));

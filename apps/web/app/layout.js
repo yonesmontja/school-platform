@@ -11,6 +11,7 @@ import './tema-tabler.css';
 import './mobile.css';
 import './editor-kaya.css';
 import Script from 'next/script';
+import PengamanHtml from '@/components/PengamanHtml';
 import { THEME_INIT_SCRIPT } from './lib/themeScript';
 
 export const metadata = {
@@ -43,6 +44,7 @@ export default function RootLayout({ children }) {
         <Script id="tema-awal" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="layout-fixed sidebar-expand-lg bg-body-tertiary">
+        <PengamanHtml />
         {children}
         {/* Script Bootstrap JS untuk dropdown, modal, dll */}
         <Script

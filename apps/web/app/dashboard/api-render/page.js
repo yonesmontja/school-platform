@@ -52,9 +52,9 @@ function TabKunci({ data, muat }) {
       await Swal.fire({
         title: "Salin kunci ini sekarang", icon: "warning", confirmButtonText: "Sudah saya simpan",
         html: `<p class="small">Kunci hanya ditampilkan sekali. Masukkan ke Secure Vault aplikasi tujuan; jangan ditempel di chat.</p>
-          <input id="kunciBaru" class="form-control font-monospace" readonly value="${esc(x.kunci)}" onfocus="this.select()">
+          <input id="kunciBaru" class="form-control font-monospace" readonly value="${esc(x.kunci)}">
           <button type="button" id="salinKunci" class="btn btn-sm btn-outline-primary mt-2"><i class="bi bi-clipboard me-1"></i>Salin</button>`,
-        didOpen: () => document.getElementById("salinKunci").addEventListener("click", () => navigator.clipboard?.writeText(x.kunci).then(() => toast("Kunci disalin"))),
+        didOpen: () => { const k = document.getElementById("kunciBaru"); k.addEventListener("focus", () => k.select()); document.getElementById("salinKunci").addEventListener("click", () => navigator.clipboard?.writeText(x.kunci).then(() => toast("Kunci disalin"))); },
       });
       muat();
     } catch (e) { Swal.fire("Gagal", e.message, "error"); }

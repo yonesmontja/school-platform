@@ -258,12 +258,13 @@ function AksesMcp() {
       const r = await minta("POST", "/asisten/mcp", { id_user: Number(pilih) });
       const perintah = `claude mcp add --transport http saprapor ${alamat} --header "Authorization: Bearer ${r.token}"`;
       const baris = (label, isi, id) => `<label class="form-label small fw-semibold mt-2 mb-1" for="${id}">${label}</label>`
-        + `<textarea id="${id}" class="form-control form-control-sm font-monospace" rows="2" readonly onclick="this.select()">${escHtml(isi)}</textarea>`;
+        + `<textarea id="${id}" class="form-control form-control-sm font-monospace" rows="2" readonly data-pilih-semua>${escHtml(isi)}</textarea>`;
       await Swal.fire({ icon: "success", title: "Token MCP dibuat", width: 720, confirmButtonText: "Sudah saya simpan",
         html: `<div class="text-start small"><p class="mb-1">Salin sekarang: token <b>tidak ditampilkan lagi</b>. Siapa pun yang memegangnya bisa membaca data dengan hak akses ${escHtml(calon.name)}.</p>`
           + baris("Claude Code (terminal)", perintah, "mcpPerintah")
           + baris("claude.ai → Settings → Connectors → Add custom connector → URL", `${alamat}/${r.token}`, "mcpUrl")
-          + baris("Token saja", r.token, "mcpToken") + "</div>" });
+          + baris("Token saja", r.token, "mcpToken") + "</div>",
+        didOpen: (el) => el.querySelectorAll("[data-pilih-semua]").forEach((t) => t.addEventListener("click", () => t.select())) });
       muat();
     } catch (e) { Swal.fire("Gagal", e.message, "error"); }
   };

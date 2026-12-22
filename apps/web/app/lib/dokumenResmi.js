@@ -1,6 +1,7 @@
 // Tampilan resmi bersama untuk dokumen cetak / simpan PDF dari jendela cetak browser:
 // kop sekolah, blok tanda tangan kepala sekolah, dan kaki halaman dengan nomor halaman.
 import { nipAktif } from "@/app/lib/nip";
+import { bersihHtml } from "@/app/lib/htmlAman";
 import { API_URL } from "@/app/lib/config";
 import { htmlRuangTte } from "@/components/tte/gambarTte";
 
@@ -192,7 +193,7 @@ export function tulisJendela(w, judul, gaya, badan) {
   if (!w || w.closed) return false;
   w.document.open();
   w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(judul)}</title><style>${GAYA_RESMI}${gaya}</style></head>
-    <body>${badan}<script>window.onload=()=>setTimeout(()=>window.print(),150)</script></body></html>`);
+    <body>${bersihHtml(badan)}<script>window.onload=()=>setTimeout(()=>window.print(),150)</script></body></html>`);
   w.document.close();
   return true;
 }

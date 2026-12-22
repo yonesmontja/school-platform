@@ -14,6 +14,7 @@ import KartuKelas from "@/components/omr/KartuKelas";
 import LayarProyektor from "@/components/omr/LayarProyektor";
 import { cetakKartu } from "@/components/omr/cetakKartu";
 import { butirKartu, gambarKartu, bacaKartu, SISI_KARTU } from "@/components/omr/kartu";
+import { escHtml } from "@/app/lib/htmlAman";
 
 // Alat LJK & kartu kelas untuk uji otomatis (menggambar lembar/kartu lalu membacanya kembali di peramban)
 if (typeof window !== "undefined") window.SAPraporLJK = { susunTata, gambarLjk, alatCanvas, bacaLjk, gambarKartu, bacaKartu, SISI_KARTU };
@@ -202,18 +203,18 @@ export default function KoreksiPaket({ paket, onBerubah }) {
     let berhasil = 0;
     const gagal = [];
     for (const [i, s] of calon.entries()) {
-      Swal.fire({ title: "AI sedang menilai…", html: `${i + 1} dari ${calon.length}: <b>${s.nama_siswa}</b>`, allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: "AI sedang menilai…", html: `${i + 1} dari ${calon.length}: <b>${escHtml(s.nama_siswa)}</b>`, allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
       try { await nilaiUraianAi(s.id_siswa, pilihan.value); berhasil++; }
       catch (err) { gagal.push(`${s.nama_siswa}: ${err.message}`); }
     }
     Swal.fire({ icon: gagal.length ? "warning" : "success", title: `Usulan skor untuk ${berhasil} siswa`,
-      html: `Baris berwarna kuning belum disimpan. Arahkan kursor ke kolom uraian bertanda <i class="bi bi-stars"></i> untuk melihat alasan AI, atau buka rincian siswa.${gagal.length ? `<br><br><small class="text-start d-block">${gagal.slice(0, 5).join("<br>")}</small>` : ""}` });
+      html: `Baris berwarna kuning belum disimpan. Arahkan kursor ke kolom uraian bertanda <i class="bi bi-stars"></i> untuk melihat alasan AI, atau buka rincian siswa.${gagal.length ? `<br><br><small class="text-start d-block">${gagal.slice(0, 5).map(escHtml).join("<br>")}</small>` : ""}` });
   };
 
   const kirimNilai = async () => {
     if (kotor.size && !(await simpan())) return;
     if (!paket.id_jenis || !paket.tanggal) return Swal.fire("Lengkapi pengaturan paket", "Isi jenis penilaian dan tanggal pada pengaturan paket (tombol Ubah) sebelum mengirim nilai.", "info");
-    const ok = await Swal.fire({ title: "Kirim nilai ke Input Nilai?", html: `Nilai siswa yang <b>sudah lengkap dikoreksi</b> dicatat per TP pada tanggal <b>${paket.tanggal}</b>. Mengirim ulang memperbarui nilai yang sama.`,
+    const ok = await Swal.fire({ title: "Kirim nilai ke Input Nilai?", html: `Nilai siswa yang <b>sudah lengkap dikoreksi</b> dicatat per TP pada tanggal <b>${escHtml(paket.tanggal)}</b>. Mengirim ulang memperbarui nilai yang sama.`,
       icon: "question", showCancelButton: true, confirmButtonText: "Kirim", cancelButtonText: "Batal" });
     if (!ok.isConfirmed) return;
     try {
@@ -395,7 +396,7 @@ function RincianSiswa({ paket, siswa, baris, saran, onNilaiUraian, onTeks, onSko
       // Hanya jawaban yang terbaca yang dipakai; yang kosong tidak menimpa isian guru
       onJawabanAi(Object.fromEntries(Object.entries(res.jawaban).filter(([, v]) => v != null && !(Array.isArray(v) && (!v.length || v.every((x) => x == null))))));
       const beda = res.nama_siswa && !siswa.nama_siswa.toLowerCase().includes(res.nama_siswa.toLowerCase().split(" ")[0]);
-      Swal.fire({ icon: beda ? "warning" : "success", title: "Jawaban terbaca", html: `${res.message}${beda ? `<br><br>Nama di lembar: <b>${res.nama_siswa}</b>. Pastikan ini lembar ${siswa.nama_siswa}.` : ""}` });
+      Swal.fire({ icon: beda ? "warning" : "success", title: "Jawaban terbaca", html: `${escHtml(res.message)}${beda ? `<br><br>Nama di lembar: <b>${escHtml(res.nama_siswa)}</b>. Pastikan ini lembar ${escHtml(siswa.nama_siswa)}.` : ""}` });
     } catch (err) { Swal.fire("AI belum berhasil", err.message, "warning"); }
     finally { setProses(null); }
   };
