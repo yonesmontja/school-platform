@@ -61,6 +61,9 @@ test("Ekstrakurikuler: ekskul wajib & pilihan, presensi, nilai, rapor, portal", 
     await expect(page.locator('[data-detail-ekskul="Pramuka E2E"]')).toBeVisible({ timeout: 60_000 });
     await page.locator("[data-pertemuan-baru]").click();
     const fp = page.locator("[data-form-pertemuan]");
+    // PER-E2E (Ganjil) tanpa tanggal_selesai → batas bawaan 19 Des; setelahnya tanggal hari ini ditolak server.
+    const kini = new Date();
+    if (kini.getMonth() === 11 && kini.getDate() > 19) await fp.locator("#pt-tanggal").fill(`${kini.getFullYear()}-12-18`);
     await fp.locator("#pt-kegiatan").fill("Tali temali");
     await fp.locator('[data-presensi-ekskul="Debora Tabuni"]').getByRole("button", { name: "S", exact: true }).click();
     await fp.locator('[data-presensi-ekskul="Simon Wonda"]').getByRole("button", { name: "A", exact: true }).click();
