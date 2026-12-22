@@ -584,7 +584,8 @@ TXT;
             $data = base64_decode(preg_replace('/^data:[^,]*,/', '', $url), true);
         } elseif (str_starts_with($url, 'https://')) {
             try {
-                $res = Http::timeout(60)->get($url);
+                // Tautan dari penyedia tetap dicek: hanya alamat publik, IP terpaku, pengalihan dicek ulang
+                $res = UnduhAman::get($url, ['https'], 60);
                 $data = $res->successful() ? $res->body() : null;
             } catch (\Exception $e) {
                 $data = null;

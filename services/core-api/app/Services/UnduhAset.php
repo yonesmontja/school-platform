@@ -41,23 +41,7 @@ class UnduhAset
      */
     public function cekUrl(string $url): array
     {
-        $u = parse_url($url);
-        if (($u['scheme'] ?? '') !== 'https' || empty($u['host']) || isset($u['user']) || isset($u['pass'])) {
-            throw new RuntimeException("Hanya URL https yang diterima: {$url}");
-        }
-        if (isset($u['port']) && !in_array((int) $u['port'], [443, 8443], true)) throw new RuntimeException("Port URL tidak diizinkan: {$url}");
-        $host = trim($u['host'], '[]');
-        $ip = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : array_merge(
-            array_column(@dns_get_record($host, DNS_A) ?: [], 'ip'),
-            array_column(@dns_get_record($host, DNS_AAAA) ?: [], 'ipv6'),
-        );
-        if (!$ip) throw new RuntimeException("Nama host tidak ditemukan: {$host}");
-        foreach ($ip as $a) {
-            if (!filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                throw new RuntimeException("Alamat jaringan internal tidak diizinkan: {$host}");
-            }
-        }
-        return [$host, (int) ($u['port'] ?? 443), $ip[0]];
+        return UnduhAman::cek($url, ['https']);
     }
 
     /** Kenali audio dari tanda tangan berkas, bukan dari Content-Type kiriman server. */

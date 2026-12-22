@@ -115,11 +115,11 @@ class PustakaDokumenTest extends TestCase
         $this->assertFalse(PustakaDokumenService::alamatPublik('file:///etc/passwd'));
         $this->assertFalse(PustakaDokumenService::alamatPublik('http://10.0.0.5/'));
 
-        PustakaDokumenService::$resolver = fn() => ['93.184.216.34'];
+        \App\Services\UnduhAman::$resolver = fn() => ['93.184.216.34'];
         Http::fake(['https://contoh.go.id/*' => Http::response('<html><body><script>x()</script><h1>Kurikulum</h1><p>Pembelajaran mendalam.</p></body></html>', 200, ['Content-Type' => 'text/html'])]);
         $hasil = app(PustakaDokumenService::class)->teksTautan('https://contoh.go.id/kurikulum');
         $this->assertStringContainsString('Pembelajaran mendalam', (string) $hasil['teks']);
         $this->assertStringNotContainsString('x()', (string) $hasil['teks']);
-        PustakaDokumenService::$resolver = null;
+        \App\Services\UnduhAman::$resolver = null;
     }
 }

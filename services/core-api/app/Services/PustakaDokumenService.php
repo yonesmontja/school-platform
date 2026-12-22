@@ -138,51 +138,34 @@ class PustakaDokumenService
      */
     public function teksTautan(string $url): array
     {
-        $tujuan = $url;
-        for ($i = 0; $i < 4; $i++) {
-            if (!self::alamatPublik($tujuan)) return ['teks' => null, 'pesan' => 'Tautan harus http/https ke alamat publik.'];
-            try {
-                $res = Http::timeout(30)->withOptions(['allow_redirects' => false, 'stream' => false])
-                    ->withHeaders(['User-Agent' => 'EduRapor-Pustaka/1.0'])->get($tujuan);
-            } catch (\Throwable $e) {
-                return ['teks' => null, 'pesan' => 'Tautan tidak bisa dibuka: ' . mb_substr($e->getMessage(), 0, 160)];
-            }
-            if ($res->redirect() && $res->header('Location')) {
-                $tujuan = (string) \GuzzleHttp\Psr7\UriResolver::resolve(new \GuzzleHttp\Psr7\Uri($tujuan), new \GuzzleHttp\Psr7\Uri($res->header('Location')));
-                continue;
-            }
-            if (!$res->successful()) return ['teks' => null, 'pesan' => "Tautan menjawab HTTP {$res->status()}."];
-            $isi = $res->body();
-            if (strlen($isi) > self::MAKS_UNDUH) return ['teks' => null, 'pesan' => 'Isi tautan terlalu besar (maks. 15 MB).'];
-            $tipe = strtolower($res->header('Content-Type'));
-            if (str_contains($tipe, 'pdf') || str_starts_with($isi, '%PDF')) {
-                $tmp = tempnam(sys_get_temp_dir(), 'pdf');
-                file_put_contents($tmp, $isi);
-                $teks = $this->teksPdf($tmp);
-                @unlink($tmp);
-                return $teks ? ['teks' => $teks, 'pesan' => null]
-                    : ['teks' => null, 'pesan' => 'Tautan berupa PDF yang belum bisa dibaca server. Unduh PDF-nya lalu unggah sebagai berkas.'];
-            }
-            if (str_contains($tipe, 'html') || preg_match('~<html~i', substr($isi, 0, 2000))) return ['teks' => self::teksHtml($isi), 'pesan' => null];
-            return ['teks' => $isi, 'pesan' => null];
+        // IP terpaku ke koneksi dan setiap pengalihan dicek ulang (UnduhAman), agar tautan tidak bisa diarahkan ke jaringan internal
+        if (!UnduhAman::boleh($url, ['http', 'https'])) return ['teks' => null, 'pesan' => 'Tautan harus http/https ke alamat publik.'];
+        try {
+            $res = UnduhAman::get($url, ['http', 'https'], 30, ['User-Agent' => 'EduRapor-Pustaka/1.0'], 3);
+        } catch (\RuntimeException $e) {
+            return ['teks' => null, 'pesan' => str_starts_with($e->getMessage(), 'Terlalu banyak') ? $e->getMessage() : 'Tautan dialihkan ke alamat yang tidak diizinkan.'];
+        } catch (\Throwable) {
+            return ['teks' => null, 'pesan' => 'Tautan tidak bisa dibuka. Periksa alamatnya lalu coba lagi.'];
         }
-        return ['teks' => null, 'pesan' => 'Terlalu banyak pengalihan tautan.'];
+        if (!$res->successful()) return ['teks' => null, 'pesan' => "Tautan menjawab HTTP {$res->status()}."];
+        $isi = $res->body();
+        if (strlen($isi) > self::MAKS_UNDUH) return ['teks' => null, 'pesan' => 'Isi tautan terlalu besar (maks. 15 MB).'];
+        $tipe = strtolower($res->header('Content-Type'));
+        if (str_contains($tipe, 'pdf') || str_starts_with($isi, '%PDF')) {
+            $tmp = tempnam(sys_get_temp_dir(), 'pdf');
+            file_put_contents($tmp, $isi);
+            $teks = $this->teksPdf($tmp);
+            @unlink($tmp);
+            return $teks ? ['teks' => $teks, 'pesan' => null]
+                : ['teks' => null, 'pesan' => 'Tautan berupa PDF yang belum bisa dibaca server. Unduh PDF-nya lalu unggah sebagai berkas.'];
+        }
+        if (str_contains($tipe, 'html') || preg_match('~<html~i', substr($isi, 0, 2000))) return ['teks' => self::teksHtml($isi), 'pesan' => null];
+        return ['teks' => $isi, 'pesan' => null];
     }
-
-    /** Penerjemah nama host → IP (bisa diganti di tes agar tidak bergantung DNS). */
-    public static ?\Closure $resolver = null;
 
     public static function alamatPublik(string $url): bool
     {
-        $p = parse_url($url);
-        if (!in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true) || empty($p['host'])) return false;
-        $host = trim($p['host'], '[]');
-        $ip = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : ((self::$resolver ? (self::$resolver)($host) : gethostbynamel($host)) ?: []);
-        if (!$ip) return false;
-        foreach ($ip as $a) {
-            if (!filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
-        }
-        return true;
+        return UnduhAman::boleh($url, ['http', 'https']);
     }
 
     private static function teksHtml(string $html): string

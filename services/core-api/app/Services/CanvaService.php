@@ -163,7 +163,7 @@ class CanvaService
             if (!preg_match('#^https://[^/]+\.(canva\.com|canva-export\.com|canva\.cn|amazonaws\.com|cloudfront\.net)/#', $url)) {
                 throw new RuntimeException('Alamat unduhan Canva tidak dikenal.');
             }
-            $f = Http::timeout($format === 'mp4' ? 240 : 60)->withOptions(['stream' => false])->get($url);
+            $f = UnduhAman::get($url, ['https'], $format === 'mp4' ? 240 : 60);
             if (!$f->successful()) throw new RuntimeException('Gagal mengunduh hasil ekspor Canva.');
             $hasil[] = $f->body();
         }
