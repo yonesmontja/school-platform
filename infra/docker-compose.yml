@@ -215,10 +215,14 @@ services:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     depends_on:
       - web
+  # Layanan AI Django (tahap awal, hanya /api/health/, belum dipakai core-api maupun web). Dimatikan sejak 23 Des 2026
+  # (audit keamanan CRIT-1: DEBUG menyala dan memegang sandi database tanpa ada yang memakainya). Hanya berjalan bila
+  # diminta: docker compose --profile ai-engine up -d ai-engine
   ai-engine:
+    profiles: ["ai-engine"]
     build: ../services/ai-engine
     container_name: school_ai_engine
-    restart: unless-stopped
+    restart: "no"
     env_file:
       - ../services/ai-engine/.env
     environment:

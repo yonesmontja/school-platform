@@ -10,7 +10,7 @@ school-platform/
 │   └── web/            # Frontend — Next.js 16 + React 18 + AdminLTE/Bootstrap 5
 ├── services/
 │   ├── core-api/       # Backend utama — Laravel 13 (PHP 8.3) + Sanctum
-│   └── ai-engine/      # Layanan AI — Django 5 + DRF (masih tahap awal)
+│   └── ai-engine/      # Layanan AI — Django 5 + DRF (tahap awal, mati bawaan)
 ├── infra/
 │   └── docker-compose.yml
 └── docs/
@@ -209,7 +209,7 @@ school-platform/
 5. Buka aplikasi:
    - Web: http://localhost:3000 (build produksi, sama dengan situs publik)
    - API: http://localhost:8000/api (langsung), atau http://localhost:3000/api lewat proxy web
-   - AI Engine health check: http://localhost:8001/api/health/
+   - AI Engine (opsional, mati bawaan; `docker compose --profile ai-engine up -d ai-engine`): http://localhost:8001/api/health/
 
 ## Mengedit dan menerbitkan
 
@@ -272,7 +272,7 @@ cd services/ai-engine
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py runserver 8001
+DJANGO_DEBUG=1 python manage.py runserver 8001   # tanpa DJANGO_DEBUG=1 wajib isi DJANGO_SECRET_KEY
 ```
 
 ## Akses publik (Cloudflare Tunnel)
