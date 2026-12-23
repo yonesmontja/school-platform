@@ -162,6 +162,12 @@ class AuditTrail
                 $hasil[$kunci] = ($isi === null || $isi === '') ? $isi : '••• disensor •••';
             } elseif (is_array($isi)) {
                 $hasil[$kunci] = $kedalaman > 4 ? '[…]' : self::sensor($isi, $kedalaman + 1);
+            } elseif ($isi instanceof \Illuminate\Http\UploadedFile) {
+                // Unggahan dicatat nama dan ukurannya saja; objek berkas tidak bisa disimpan sebagai JSON
+                $hasil[$kunci] = '[berkas ' . Str::limit($isi->getClientOriginalName(), 120) . ', '
+                    . number_format(($isi->getSize() ?: 0) / 1024, 0) . ' KB]';
+            } elseif (is_object($isi) && !($isi instanceof \JsonSerializable)) {
+                $hasil[$kunci] = '[' . class_basename($isi) . ']';
             } elseif (is_string($isi) && str_starts_with($isi, 'data:')) {
                 $hasil[$kunci] = '[berkas ' . number_format(strlen($isi) / 1024, 0) . ' KB]';
             } elseif (is_string($isi) && mb_strlen($isi) > 1500) {

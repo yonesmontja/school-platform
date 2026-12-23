@@ -99,6 +99,28 @@ class LogAktivitasTest extends TestCase
         $this->assertStringNotContainsString('RahasiaSekali9', json_encode($log->toArray() + ['p' => $log->perubahan->toArray()]));
     }
 
+    public function test_unggahan_berkas_tercatat_dengan_nama_dan_ukuran(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        Sanctum::actingAs($this->sekolah->guruA);
+        $png = \Illuminate\Http\UploadedFile::fake()->createWithContent('kunjungan.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+        $this->post('/api/lampiran', ['berkas' => $png, 'entitas' => 'pembinaan'], ['Accept' => 'application/json'])->assertCreated();
+
+        // Sebelumnya objek berkas membuat JSON meta gagal disimpan, sehingga log unggahan hilang
+        $log = LogAktivitas::where('user_id', $this->sekolah->guruA->id)->sole();
+        $this->assertSame('[berkas kunjungan.png, 0 KB]', $log->meta['isian']['berkas']);
+        $this->assertSame('pembinaan', $log->meta['isian']['entitas']);
+    }
+
+    public function test_sensor_mengganti_objek_berkas_dan_objek_lain(): void
+    {
+        $berkas = \Illuminate\Http\UploadedFile::fake()->create('rapor.pdf', 300);
+        $hasil = \App\Services\AuditTrail::sensor(['foto' => [$berkas], 'x' => new \stdClass(), 'n' => 5]);
+        $this->assertSame(['foto' => ['[berkas rapor.pdf, 300 KB]'], 'x' => '[stdClass]', 'n' => 5], $hasil);
+        $this->assertNotFalse(json_encode($hasil));
+    }
+
     public function test_event_output_dan_hak_lihat_log(): void
     {
         Sanctum::actingAs($this->sekolah->guruA);
