@@ -36,7 +36,7 @@ class LampiranController extends Controller
         abort_if($berkas->getSize() > self::MAKS[$jenis], 422, $jenis === 'FOTO' ? 'Ukuran foto maksimal 10 MB.' : 'Ukuran video maksimal 45 MB.');
 
         $path = 'lampiran/' . now()->format('Y/m') . '/' . Str::random(24) . '.' . $ext;
-        Storage::disk('public')->put($path, file_get_contents($berkas->getRealPath()));
+        \App\Support\TautanPrivat::simpan($path, file_get_contents($berkas->getRealPath()));
 
         $l = TransLampiran::create([
             'id_lampiran' => 'LMP-' . Str::uuid(), 'entitas' => $request->entitas, 'jenis' => $jenis, 'path' => $path,

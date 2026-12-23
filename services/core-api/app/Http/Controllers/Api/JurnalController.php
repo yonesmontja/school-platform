@@ -124,14 +124,14 @@ class JurnalController extends Controller
         }
 
         $fileName = 'jurnal_' . Str::random(16) . '.' . self::LAMPIRAN_MIME[$mime];
-        Storage::disk('public')->put('jurnal/' . $fileName, $decoded);
+        \App\Support\TautanPrivat::simpan('jurnal/' . $fileName, $decoded);
         return ['/storage/jurnal/' . $fileName, null];
     }
 
     private function hapusFileLampiran(?string $lampiranUrl): void
     {
         if ($lampiranUrl) {
-            Storage::disk('public')->delete(Str::after($lampiranUrl, '/storage/'));
+            \App\Support\TautanPrivat::hapus($lampiranUrl);
         }
     }
 

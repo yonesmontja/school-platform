@@ -33,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', \App\Http\Middleware\CatatAktivitas::class);
         // Situs uji coba (demo.saprapor.com): MCP ditutup, API ditolak setelah masa uji berakhir
         $middleware->prependToGroup('api', \App\Http\Middleware\GerbangDemo::class);
+        // Berkas siswa privat: url /storage/<rekaman|lembar|lampiran|jurnal>/… ↔ tautan bertanda tangan (HIGH-3)
+        $middleware->prependToGroup('api', \App\Http\Middleware\TautanBerkasPrivat::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

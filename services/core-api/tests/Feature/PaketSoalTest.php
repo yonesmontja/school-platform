@@ -193,12 +193,13 @@ class PaketSoalTest extends TestCase
 
     public function test_foto_lembar_jawaban_dibaca_ai_sebagai_usulan(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         config(['services.ai_services.gemini_key' => 'kunci-uji']);
         [$id, $b] = $this->buatPaket();
         $foto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
         $url = $this->postJson("/api/paket-soal/{$id}/jawaban/SIS-1/foto", ['foto_base64' => $foto])->assertOk()->json('data.foto.0');
-        Storage::disk('public')->assertExists(Str::after($url, '/storage/'));
+        $path = Str::after(\App\Support\TautanPrivat::normalkan($url), '/storage/');
+        Storage::disk('local')->assertExists($path);
 
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode([
             'nama_siswa' => 'Ani', 'jawaban' => [['nomor' => 1, 'jawaban' => 'a'], ['nomor' => 2, 'jawaban' => 'A, B'], ['nomor' => 3, 'jawaban' => 'B S'], ['nomor' => 4, 'jawaban' => '0,5'], ['nomor' => 5, 'jawaban' => null]],
@@ -209,7 +210,7 @@ class PaketSoalTest extends TestCase
 
         $this->postJson("/api/paket-soal/{$id}/jawaban/SIS-1/baca", ['url' => $url, 'ai_mode' => 'DEEPSEEK'])->assertUnprocessable();
         $this->deleteJson("/api/paket-soal/{$id}")->assertOk();
-        Storage::disk('public')->assertMissing(Str::after($url, '/storage/'));
+        Storage::disk('local')->assertMissing($path);
     }
 
     public function test_jawaban_tertulis_diubah_ke_bentuk_simpanan(): void

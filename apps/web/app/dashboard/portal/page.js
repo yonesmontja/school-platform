@@ -111,7 +111,7 @@ function VideoPortal() {
     fetch(`${API_URL}/portal/video`, { headers: authHeaders() }).then((r) => (r.ok ? r.json() : { data: [] })).then((r) => setData(r.data || [])).catch(() => {});
   }, []);
   if (!data.length) return null;
-  const src = (u) => (u?.startsWith("/storage/") ? `${API_URL.replace(/\/api$/, "")}${u}` : u);
+  const src = (u) => (/^\/(storage|api\/berkas-privat)\//.test(u || "") ? `${API_URL.replace(/\/api$/, "")}${u}` : u);
   return (
     <div className="card border-0 shadow-sm mb-4 video-portal">
       <button type="button" className="btn text-start p-3 d-flex align-items-center gap-2" onClick={() => setBuka((b) => !b)} aria-expanded={buka}>

@@ -4,7 +4,7 @@ import { DIMENSI, HURUF, JENIS_STIMULUS } from "./konstanta";
 
 // SVG dari AI ditampilkan sebagai <img> (skrip di dalamnya tidak pernah berjalan)
 export const srcSvg = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-export const srcGambar = (url) => (url?.startsWith("/storage/") ? `${API_ORIGIN}${url}` : url);
+export const srcGambar = (url) => (/^\/(storage|api\/berkas-privat)\//.test(url || "") ? `${API_ORIGIN}${url}` : url);
 
 /** Bobot STNKM sebuah soal sebagai deretan lencana kecil (hanya dimensi dengan bobot > 0). */
 export function LencanaStnkm({ soal }) {

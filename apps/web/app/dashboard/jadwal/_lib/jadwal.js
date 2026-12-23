@@ -63,7 +63,7 @@ export const tambahMenit = (jam, menit) => {
 };
 export const tanggalPanjang = (d) => d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 export const rentangJam = (mulai, selesai) => `${jamMenit(mulai)} – ${jamMenit(selesai)}`;
-export const urlLampiran = (url) => (url && url.startsWith("/storage/") ? `${API_ORIGIN}${url}` : url);
+export const urlLampiran = (url) => (url && /^\/(storage|api\/berkas-privat)\//.test(url) ? `${API_ORIGIN}${url}` : url);
 
 export const formatNomorWA = (nomor) => {
   const clean = String(nomor || "").replace(/\D/g, "");

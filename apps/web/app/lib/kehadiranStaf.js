@@ -1,5 +1,6 @@
 "use client";
 // Kehadiran guru & staf: label status, pengambilan lokasi HP, dan pencatatan Hadir/Pulang (antre offline bila tanpa sinyal).
+import { bukaBlobAman, namaDariRespons } from "@/app/lib/bukaBerkas";
 import { API_URL } from "@/app/lib/config";
 import { galatJaringan, sedangOffline, tambahAntrean } from "@/app/lib/antrean";
 import { minta } from "@/components/banksoal/api";
@@ -91,7 +92,5 @@ export async function bukaLampiranIzin(id, n) {
   const jendela = window.open("", "_blank");
   const res = await fetch(`${API_URL}/kehadiran-staf/izin/${id}/lampiran/${n}`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
   if (!res.ok) { jendela?.close(); throw new Error("Lampiran tidak dapat dibuka."); }
-  const url = URL.createObjectURL(await res.blob());
-  if (jendela) jendela.location.href = url; else window.location.href = url;
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  await bukaBlobAman(res, jendela, namaDariRespons(res, "lampiran-izin"));
 }

@@ -166,7 +166,9 @@ class UjianOnlineTest extends TestCase
 
     public function test_membaca_nyaring_merekam_suara_dan_dinilai_guru(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('local');
         \Illuminate\Support\Facades\Storage::fake('public');
+        $kanon = fn($u) => \App\Support\TautanPrivat::normalkan($u);
         $idSoal = BankSoal::create([
             'id_soal' => 'SOAL-' . Str::uuid(), 'id_mapel' => 'MPL-A', 'id_materi' => 'MTR-T', 'bentuk' => 'MEMBACA_NYARING', 'level_kognitif' => 'C3',
             'tingkat_kesulitan' => 'SEDANG', 'status' => 'DISETUJUI', 'sumber' => 'MANUAL', 'dibuat_oleh' => $this->sekolah->guruA->id, 'skor_maks' => 4,
@@ -183,22 +185,28 @@ class UjianOnlineTest extends TestCase
         $this->sebagai($this->sekolah->siswa)->postJson("/api/ujian/{$id}/mulai")->assertOk()->assertJsonPath('data.soal.0.teks', 'Ani pergi ke pasar membeli sayur.');
         $wav = 'RIFF' . pack('V', 36) . 'WAVEfmt ' . pack('VvvVVvv', 16, 1, 1, 8000, 8000, 1, 8) . 'data' . pack('V', 0);
         $url1 = $this->postJson("/api/ujian/{$id}/rekaman", ['id_butir' => (int) $idB, 'audio_base64' => 'data:audio/wav;base64,' . base64_encode($wav)])->assertOk()->json('url');
-        $this->assertStringStartsWith("/storage/rekaman/{$id}_SIS-1_", $url1);
+        // Berkas privat: respons memberi tautan bertanda tangan, berkas di disk privat, tidak ada salinan publik
+        $this->assertStringStartsWith("/api/berkas-privat/rekaman/{$id}_SIS-1_", $url1);
+        $this->assertStringStartsWith("/storage/rekaman/{$id}_SIS-1_", $kanon($url1));
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists(Str::after($kanon($url1), '/storage/'));
+        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing(Str::after($kanon($url1), '/storage/'));
+        $this->get($url1)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get(Str::before($url1, '?'))->assertForbidden();
         // Rekam ulang mengganti berkas lama; bukan audio ditolak; url tidak bisa dipalsukan lewat simpan jawaban
         $url2 = $this->postJson("/api/ujian/{$id}/rekaman", ['id_butir' => (int) $idB, 'audio_base64' => base64_encode($wav)])->json('url');
-        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing(Str::after($url1, '/storage/'));
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing(Str::after($kanon($url1), '/storage/'));
         $this->postJson("/api/ujian/{$id}/rekaman", ['id_butir' => (int) $idB, 'audio_base64' => base64_encode('bukan audio')])->assertUnprocessable();
         $this->putJson("/api/ujian/{$id}/jawaban", ['jawaban' => [$idB => '/storage/rekaman/orang_lain.webm']])->assertOk();
         $this->postJson("/api/ujian/{$id}/selesai")->assertOk();
 
         $j = PaketSoalJawaban::where('id_paket', $id)->where('id_siswa', 'SIS-1')->first();
-        $this->assertSame($url2, $j->jawaban[$idB]);
+        $this->assertSame($kanon($url2), $j->jawaban[$idB]); // database menyimpan bentuk kanonik
         $this->assertFalse($j->lengkap); // menunggu skor guru
 
         $this->sebagai($this->sekolah->guruA)->putJson("/api/paket-soal/{$id}/jawaban", ['records' => [['id_siswa' => 'SIS-1', 'jawaban' => $j->jawaban, 'skor_manual' => [$idB => 3]]]])->assertOk();
         $this->assertEquals(75, $j->fresh()->nilai);
         // Menghapus jawaban (Ulang) ikut menghapus rekaman
         $this->deleteJson("/api/paket-soal/{$id}/jawaban/SIS-1")->assertOk();
-        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing(Str::after($url2, '/storage/'));
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing(Str::after($kanon($url2), '/storage/'));
     }
 }

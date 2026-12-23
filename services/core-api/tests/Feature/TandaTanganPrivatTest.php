@@ -93,8 +93,8 @@ class TandaTanganPrivatTest extends TestCase
     public function test_berkas_lama_dipindahkan_ke_disk_privat(): void
     {
         Storage::disk('public')->put('signatures/ttd_guru_123.png', 'gambar');
-        // Masa peralihan: berkas lama di disk publik masih dilayani agar cetak tidak putus sebelum dipindahkan
-        $this->get('/api/signature/ttd_guru_123.png')->assertOk();
+        // Jalur cadangan publik tanpa masuk sudah dicabut (HIGH-3): berkas lama baru tersaji setelah dipindahkan
+        $this->get('/api/signature/ttd_guru_123.png')->assertNotFound();
 
         // Berkas privat bernama sama tidak pernah ditimpa salinan publik
         Storage::disk('local')->put('signatures/ttd_kepsek_9.png', 'asli');

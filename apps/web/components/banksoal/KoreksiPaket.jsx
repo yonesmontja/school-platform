@@ -5,7 +5,8 @@ import { AI_MODES, HURUF, bacaAiMode, labelBentuk, simpanAiMode } from "./konsta
 import { OTOMATIS, dariTeks, keTeks, ringkas, skorButir } from "./skor";
 import { srcGambar } from "./PratinjauSoal";
 
-const rekaman = (v) => typeof v === "string" && v.startsWith("/storage/rekaman/");
+// Url rekaman: kanonik /storage/rekaman/… atau tautan bertanda tangan /api/berkas-privat/rekaman/… (berkas privat)
+const rekaman = (v) => typeof v === "string" && /^\/(storage|api\/berkas-privat)\/rekaman\//.test(v);
 import { bacaBerkas, minta } from "./api";
 import PemindaiLjk from "@/components/omr/PemindaiLjk";
 import { cetakLjk } from "@/components/omr/cetakLjk";

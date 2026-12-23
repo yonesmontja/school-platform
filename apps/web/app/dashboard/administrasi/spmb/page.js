@@ -1,4 +1,5 @@
 "use client";
+import { bukaBlobAman, namaDariRespons } from "@/app/lib/bukaBerkas";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Swal from "sweetalert2";
@@ -381,9 +382,7 @@ function Detail({ id, pilihan, namaStatus, namaBerkas, bolehUbah, bolehSetujui, 
     try {
       const res = await fetch(`${API_URL}/administrasi/spmb/berkas/${b.id}`, { headers: authHeaders(false) });
       if (!res.ok) throw new Error("Berkas tidak dapat dibuka.");
-      const url = URL.createObjectURL(await res.blob());
-      if (tab) tab.location.href = url; else window.open(url, "_blank");
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      await bukaBlobAman(res, tab, namaDariRespons(res, b.nama || "berkas"));
     } catch (e) { tab?.close(); Swal.fire("Gagal", e.message, "error"); }
   };
 

@@ -246,7 +246,7 @@ class PaketSoalController extends Controller
         if (count($jwb->foto ?? []) >= self::MAKS_FOTO) return response()->json(['message' => 'Maksimal ' . self::MAKS_FOTO . ' foto per siswa. Hapus salah satu dulu.'], 422);
 
         $file = 'lembar/lembar_' . Str::random(20) . '.' . self::FOTO_MIME[$mime];
-        Storage::disk('public')->put($file, $data);
+        \App\Support\TautanPrivat::simpan($file, $data);
         $jwb->foto = [...($jwb->foto ?? []), '/storage/' . $file];
         if (!$jwb->exists) PaketSoalService::hitung($jwb, $paket->butir);
         $jwb->save();
@@ -275,9 +275,8 @@ class PaketSoalController extends Controller
         $request->validate(['url' => 'required|string', 'ai_mode' => ['required', Rule::in(SoalAIService::MODES_BERKAS)]]);
         $jwb = PaketSoalJawaban::where('id_paket', $id)->where('id_siswa', $idSiswa)->firstOrFail();
         abort_unless(in_array($request->url, $jwb->foto ?? [], true), 404, 'Foto tidak ditemukan.');
-        $path = Str::after($request->url, '/storage/');
-        abort_unless(Storage::disk('public')->exists($path), 404, 'Berkas foto tidak ditemukan.');
-        $data = Storage::disk('public')->get($path);
+        $data = \App\Support\TautanPrivat::baca($request->url);
+        abort_unless($data !== null, 404, 'Berkas foto tidak ditemukan.');
         $berkas = ['mime' => (new \finfo(FILEINFO_MIME_TYPE))->buffer($data), 'data' => base64_encode($data)];
 
         $daftar = $paket->butir->values()->map(fn($b, $i) => array_filter([
@@ -398,9 +397,8 @@ class PaketSoalController extends Controller
         $berkas = [];
         if (in_array($request->ai_mode, SoalAIService::MODES_BERKAS, true)) {
             foreach (array_slice($jwb?->foto ?? [], 0, 4) as $url) {
-                $path = Str::after($url, '/storage/');
-                if (!Storage::disk('public')->exists($path)) continue;
-                $data = Storage::disk('public')->get($path);
+                $data = \App\Support\TautanPrivat::baca($url);
+                if ($data === null) continue;
                 $berkas[] = ['mime' => (new \finfo(FILEINFO_MIME_TYPE))->buffer($data), 'data' => base64_encode($data)];
             }
         }
@@ -676,7 +674,7 @@ class PaketSoalController extends Controller
     private function hapusFotoBerkas(iterable $urls): void
     {
         foreach ($urls as $url) {
-            if (Str::startsWith($url, ['/storage/lembar/', '/storage/rekaman/'])) Storage::disk('public')->delete(Str::after($url, '/storage/'));
+            if (Str::startsWith($url, ['/storage/lembar/', '/storage/rekaman/'])) \App\Support\TautanPrivat::hapus($url);
         }
     }
 

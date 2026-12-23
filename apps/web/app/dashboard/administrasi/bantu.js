@@ -1,4 +1,5 @@
 // Alat bantu bersama halaman Administrasi Sekolah (Surat & Arsip, Inventaris, …).
+import { bukaBlobAman, namaDariRespons } from "@/app/lib/bukaBerkas";
 import { useCallback, useRef } from "react";
 import Swal from "sweetalert2";
 import { API_URL, authHeaders } from "@/app/lib/akses";
@@ -31,9 +32,7 @@ export async function lihatBerkas(path) {
   try {
     const res = await fetch(`${API_URL}${path}`, { headers: authHeaders(false) });
     if (!res.ok) throw new Error("Berkas tidak dapat dibuka.");
-    const url = URL.createObjectURL(await res.blob());
-    if (tab) tab.location.href = url; else window.open(url, "_blank");
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    await bukaBlobAman(res, tab, namaDariRespons(res));
   } catch (e) { tab?.close(); Swal.fire("Gagal", e.message, "error"); }
 }
 

@@ -175,7 +175,7 @@ class UjianController extends Controller
         if (!$ext) throw ValidationException::withMessages(['audio_base64' => "Format rekaman tidak didukung ({$mime})."]);
 
         $file = "rekaman/{$paket->id_paket}_{$siswa->id_siswa}_" . Str::random(20) . ".{$ext}";
-        Storage::disk('public')->put($file, $data);
+        \App\Support\TautanPrivat::simpan($file, $data);
         $jawaban = $j->jawaban ?? [];
         $lama = $jawaban[(string) $b->id] ?? null;
         $jawaban[(string) $b->id] = '/storage/' . $file;
@@ -183,7 +183,7 @@ class UjianController extends Controller
         $j->terakhir_aktif = now();
         PaketSoalService::hitung($j, $paket->butir);
         $j->save();
-        if (is_string($lama) && Str::startsWith($lama, '/storage/rekaman/')) Storage::disk('public')->delete(Str::after($lama, '/storage/'));
+        if (is_string($lama) && Str::startsWith($lama, '/storage/rekaman/')) \App\Support\TautanPrivat::hapus($lama);
         return response()->json(['success' => true, 'url' => '/storage/' . $file, 'sisa_detik' => $this->sisa($paket, $j)]);
     }
 

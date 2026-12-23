@@ -36,7 +36,7 @@ export const buktiRencana = (r) => {
   if (r.id_jadwal) return r.jadwal?.lampiran_url ? { url: r.jadwal.lampiran_url, nama: r.jadwal.lampiran_nama, di_jadwal: true } : null;
   return r.bukti_url ? { url: r.bukti_url, nama: r.bukti_nama, di_jadwal: false } : null;
 };
-const urlBukti = (url) => (url?.startsWith("/storage/") ? `${API_ORIGIN}${url}` : url);
+const urlBukti = (url) => (/^\/(storage|api\/berkas-privat)\//.test(url || "") ? `${API_ORIGIN}${url}` : url);
 
 const jamDari = (dt) => (dt ? String(dt).slice(11, 16) : "");
 const angka = (v) => (Number.isInteger(Number(v)) ? Number(v) : Number(v).toFixed(1));

@@ -21,9 +21,7 @@ class TandaTanganController extends Controller
             abort_if(!$user->aktif || in_array($user->role, self::PORTAL, true), 403, 'Tanda tangan hanya dimuat untuk dokumen cetak staf sekolah.');
             return response()->file($path, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
         }
-        // Peralihan: berkas lama yang belum dipindahkan (php artisan ttd:amankan) masih di disk publik
-        $lama = BerkasTtd::MAP . '/' . basename($filename);
-        abort_unless(preg_match('/^[A-Za-z0-9_.-]+\.(png|jpe?g)$/i', basename($filename)) && Storage::disk('public')->exists($lama), 404, 'File tanda tangan tidak ditemukan di server.');
-        return response()->file(Storage::disk('public')->path($lama));
+        // Salinan publik lama sudah dipindahkan/dihapus (HIGH-3): tidak ada lagi jalur tanpa masuk
+        abort(404, 'File tanda tangan tidak ditemukan di server.');
     }
 }

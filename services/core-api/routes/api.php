@@ -139,6 +139,8 @@ Route::prefix('spmb')->group(function () {
 // Verifikasi keaslian surat keluar dari kode yang tercetak di surat (Fase 26 Tahap D)
 // Pas foto siswa lewat tautan bertanda tangan (dibuat untuk akun yang boleh melihat siswa itu; dipakai <img> & cetak rapor)
 Route::get('/siswa/{id}/foto', [FotoSiswaController::class, 'tampil'])->name('siswa.foto')->middleware(['signed:relative', 'throttle:240,1']);
+// Berkas siswa privat (rekaman ujian, lembar jawaban, lampiran catatan & jurnal) lewat tautan bertanda tangan (HIGH-3)
+Route::get('/berkas-privat/{path}', [\App\Http\Controllers\Api\TautanPrivatController::class, 'tampil'])->where('path', '(rekaman|lampiran|jurnal|lembar)/[\w./-]+')->name('berkas.privat')->middleware(['signed:relative', 'throttle:600,1']);
 // Berkas e-portofolio siswa lewat tautan bertanda tangan (diberikan hanya kepada akun yang boleh melihat siswa itu)
 Route::get('/portofolio/{id}/berkas', [\App\Http\Controllers\Api\PortofolioController::class, 'berkas'])->whereNumber('id')->name('portofolio.berkas')->middleware(['signed:relative', 'throttle:600,1']);
 // Lampiran tugas & berkas kiriman tugas lewat tautan bertanda tangan (diberikan hanya kepada akun yang boleh melihatnya)

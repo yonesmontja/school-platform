@@ -19,6 +19,11 @@ abstract class TestCase extends BaseTestCase
             throw new RuntimeException("Tes dibatalkan: database '$nama' bukan database tes (harus berakhiran _test).");
         }
 
-        return parent::setUpTraits();
+        $hasil = parent::setUpTraits();
+        // Pengaman kedua: tes tidak pernah menulis ke penyimpanan asli (core-api di-bind-mount ke situs publik).
+        // Tes yang memanggil Storage::fake() lagi tetap mendapat disk palsu baru.
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        return $hasil;
     }
 }
