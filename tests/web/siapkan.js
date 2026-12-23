@@ -18,6 +18,23 @@ async function tunggu(url, kali = 60) {
   }
 }
 
+async function hariLibur(sampai) {
+  const login = await fetch(`${API}/api/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ login: "admin.e2e", password: "Uji-E2E-2026" }),
+  });
+  if (!login.ok) throw new Error(`Login admin e2e gagal: ${login.status}`);
+  const { access_token } = await login.json();
+  const [y, m, d] = sampai.split("-").map(Number);
+  const awal = new Date(Date.UTC(y, m - 1, d - 60)).toISOString().slice(0, 10);
+  const res = await fetch(`${API}/api/hari-libur?dari=${awal}&sampai=${sampai}`, {
+    headers: { Authorization: `Bearer ${access_token}`, Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`Daftar hari libur gagal: ${res.status}`);
+  return (await res.json()).data.map((h) => String(h.tanggal).slice(0, 10));
+}
+
 module.exports = async () => {
   const infra = path.resolve(__dirname, "../../infra");
   jalankan(`docker compose -f "${path.join(infra, "docker-compose.yml")}" --profile e2e up -d --build core-api-e2e`);
@@ -31,5 +48,9 @@ module.exports = async () => {
   const tanggal = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jayapura" });
   process.env.E2E_TANGGAL = tanggal;
   jalankan(`docker exec -e E2E_TANGGAL=${tanggal} school_core_api_e2e php artisan e2e:siapkan`);
+  // Hari libur kalender (mis. cuti bersama) 60 hari terakhir: bantu.js melompatinya seperti akhir pekan,
+  // karena nilai, jurnal, dan presensi menolak tanggal libur. Diteruskan ke worker lewat env.
+  // E2E_HARI_LIBUR yang sudah diisi (mis. "[]" saat menelusuri tes) tidak ditimpa.
+  process.env.E2E_HARI_LIBUR ??= JSON.stringify(await hariLibur(tanggal));
   await panas;
 };

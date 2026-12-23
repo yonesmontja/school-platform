@@ -86,16 +86,19 @@ const selectBerlabel = (page, teks) =>
   page.locator(`xpath=//label[contains(normalize-space(.), "${teks}")]/following::select[1]`).first();
 
 const kalenderHariIni = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jayapura" });
-// Hari sekolah terakhir (Senin–Jumat) sampai hari ini: presensi menolak Sabtu, Minggu, dan tanggal mendatang
+// Hari libur kalender di database tes (diisi siapkan.js), mis. cuti bersama Natal
+const HARI_LIBUR = new Set(JSON.parse(process.env.E2E_HARI_LIBUR || "[]"));
+// Hari sekolah terakhir sampai hari ini: presensi menolak Sabtu, Minggu, hari libur kalender, dan tanggal mendatang
 const hariSekolahTerakhir = () => {
   const [y, m, d] = kalenderHariIni().split("-").map(Number);
   const t = new Date(y, m - 1, d);
-  while (t.getDay() === 0 || t.getDay() === 6) t.setDate(t.getDate() - 1);
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  const iso = () => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  while (t.getDay() === 0 || t.getDay() === 6 || HARI_LIBUR.has(iso())) t.setDate(t.getDate() - 1);
+  return iso();
 };
 
-// Tes yang dijalankan di akhir pekan memakai Jumat terakhir sebagai "hari ini" (lihat fixture page),
-// karena nilai, jurnal, dan presensi menolak hari Minggu (presensi juga Sabtu). Di hari kerja sama dengan kalender.
+// Tes yang dijalankan di akhir pekan atau hari libur memakai hari sekolah terakhir sebagai "hari ini" (lihat fixture page),
+// karena nilai, jurnal, dan presensi menolak hari Minggu dan hari libur (presensi juga Sabtu). Di hari sekolah sama dengan kalender.
 const hariIni = () => hariSekolahTerakhir();
 const AKHIR_PEKAN = kalenderHariIni() !== hariSekolahTerakhir();
 
