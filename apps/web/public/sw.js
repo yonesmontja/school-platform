@@ -2,7 +2,7 @@
 // - Aset Next.js (/_next/static, nama berisi hash) → cache dulu; tidak pernah basi karena tiap versi beda nama.
 // - Halaman & data GET /api → jaringan dulu (selalu versi terbaru saat online), salinan terakhir saat offline.
 // - Kiriman (POST/PUT) tidak disentuh di sini; yang gagal karena offline diantrekan halaman (app/lib/antrean.js).
-const VERSI = "v3";
+const VERSI = "v4";
 const OFFLINE = "/offline.html";
 const CACHE_DASAR = `edurapor-dasar-${VERSI}`;
 const CACHE_STATIS = "edurapor-statis";
@@ -20,6 +20,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => !tetap.includes(k)).map((k) => caches.delete(k))))
+      .then(() => bersihkanKunciLama().catch(() => {}))
       .then(() => self.clients.claim())
   );
 });
@@ -43,12 +44,30 @@ async function cacheDulu(request) {
   return res;
 }
 
-// Kunci cache data API memuat token agar salinan satu akun tidak terbaca akun lain di HP yang sama
-function kunciApi(request) {
-  const token = request.headers.get("Authorization") || "";
+// Kunci cache data API memuat sidik token agar salinan satu akun tidak terbaca akun lain di HP yang sama.
+// Sidiknya hash SHA-256, bukan potongan token, sehingga isi cache tidak memuat bagian token apa pun.
+const sidikToken = new Map();
+async function sidik(token) {
+  if (!sidikToken.has(token)) {
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    sidikToken.clear(); // cukup token yang sedang dipakai
+    sidikToken.set(token, [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join(""));
+  }
+  return sidikToken.get(token);
+}
+
+async function kunciApi(request) {
   const url = new URL(request.url);
-  url.searchParams.set("__sesi", token.slice(-16));
+  url.searchParams.set("__sesi", await sidik(request.headers.get("Authorization") || ""));
   return url.toString();
+}
+
+// Sekali saat versi ini aktif: buang salinan lama yang kuncinya masih memuat potongan token
+async function bersihkanKunciLama() {
+  const cache = await caches.open(CACHE_API);
+  for (const req of await cache.keys()) {
+    if (!/^[0-9a-f]{64}$/.test(new URL(req.url).searchParams.get("__sesi") || "")) await cache.delete(req);
+  }
 }
 
 async function jaringanDulu(request, namaCache, kunci = request, maks = 0) {
@@ -80,7 +99,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) {
     // Hanya data yang dibaca dengan login; berkas unduhan & ekspor tidak disimpan
     if (!request.headers.get("Authorization") || url.pathname.startsWith("/api/log-aktivitas")) return;
-    event.respondWith(jaringanDulu(request, CACHE_API, kunciApi(request), MAKS_API));
+    event.respondWith(kunciApi(request).then((kunci) => jaringanDulu(request, CACHE_API, kunci, MAKS_API)));
     return;
   }
   if (request.mode === "navigate") {

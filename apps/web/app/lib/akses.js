@@ -121,6 +121,9 @@ export function simpanUser(user) {
 
 export function keluar() {
   try { localStorage.removeItem("token"); localStorage.removeItem("user"); } catch (e) { /* abaikan */ }
+  // Sesi berakhir (keluar atau token dicabut): salinan data offline akun ini ikut dihapus (nama cache: public/sw.js).
+  // Antrean kiriman yang belum terkirim tidak disentuh.
+  try { if (typeof caches !== "undefined") { caches.delete("edurapor-api"); caches.delete("edurapor-halaman"); } } catch (e) { /* abaikan */ }
 }
 
 export const authHeaders = (json = true) => ({

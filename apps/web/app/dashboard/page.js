@@ -46,6 +46,7 @@ import {
   tanggalMulaiSemester,
 } from "./_lib/analitik";
 import { API_URL } from "@/app/lib/config";
+import { keluar } from "@/app/lib/akses";
 import { useNisnAktif, nisnDok } from "@/app/lib/nisn";
 import { MenuAksi } from "@/components/dashboard/menuAksi";
 import PetaKerja from "@/components/panduan/PetaKerja";
@@ -330,8 +331,7 @@ export default function DashboardPage() {
       },
     });
     if (res.status === 401) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      keluar();
       router.push("/login");
       throw new Error("Sesi berakhir.");
     }
