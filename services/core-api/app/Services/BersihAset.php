@@ -47,21 +47,31 @@ class BersihAset
         return $dok->saveXML($akar);
     }
 
-    private static function bersihkanSimpul(DOMElement $el): void
+    // Namespace atribut yang boleh: tanpa namespace, xlink (xlink:href), dan xml (xml:space). Lainnya dibuang.
+    private const NS_ATRIBUT = [null, '', 'http://www.w3.org/1999/xlink', 'http://www.w3.org/XML/1998/namespace'];
+
+    /**
+     * Elemen dan atribut dinilai dari nama lokal + namespace, bukan nodeName: awalan bebas dipilih pengunggah
+     * (xmlns:x="…/xlink" x:href="https://…" tetap tautan), jadi nodeName tidak bisa dipakai untuk mengenali tautan/event.
+     */
+    private static function bersihkanSimpul(DOMElement $el, ?string $nsSvg = null): void
     {
+        $nsSvg ??= $el->namespaceURI;
         foreach (iterator_to_array($el->childNodes) as $anak) {
             if ($anak instanceof DOMElement) {
-                if (!in_array(strtolower($anak->localName), self::ELEMEN_SVG, true)) { $el->removeChild($anak); continue; }
-                self::bersihkanSimpul($anak);
+                // Elemen harus di namespace SVG yang sama dengan akar (elemen XHTML/lainnya dengan nama lokal sama ditolak)
+                if ($anak->namespaceURI !== $nsSvg || !in_array(strtolower($anak->localName), self::ELEMEN_SVG, true)) { $el->removeChild($anak); continue; }
+                self::bersihkanSimpul($anak, $nsSvg);
             } elseif (in_array($anak->nodeType, [XML_PI_NODE, XML_COMMENT_NODE], true)) {
                 $el->removeChild($anak);
             }
         }
         foreach (iterator_to_array($el->attributes) as $atr) {
-            $nama = strtolower($atr->nodeName);
+            $nama = strtolower($atr->localName);
             $nilai = trim($atr->nodeValue);
-            $tautan = in_array($nama, ['href', 'xlink:href', 'src'], true);
-            if (str_starts_with($nama, 'on')
+            $tautan = in_array($nama, ['href', 'src'], true);
+            if (!in_array($atr->namespaceURI, self::NS_ATRIBUT, true)
+                || str_starts_with($nama, 'on')
                 || ($tautan && !str_starts_with($nilai, '#') && !preg_match('#^data:image/(png|jpeg|webp);base64,#i', $nilai))
                 || (!$tautan && preg_match('/javascript:|url\(\s*[\'"]?(?!#)|@import|expression\(/i', $nilai))) {
                 $el->removeAttributeNode($atr);

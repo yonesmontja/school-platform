@@ -173,20 +173,24 @@ class BankSoalService
         return $dom->saveXML($dom->documentElement) ?: null;
     }
 
-    private static function bersihkanNode(\DOMElement $el): void
+    private static function bersihkanNode(\DOMElement $el, ?string $nsSvg = null): void
     {
+        // Dinilai dari nama lokal + namespace (awalan bebas dipilih penulis SVG): atribut hanya tanpa namespace atau xlink,
+        // elemen hanya di namespace yang sama dengan akar <svg>
+        $nsSvg ??= $el->namespaceURI;
         foreach (iterator_to_array($el->attributes) as $attr) {
             $nama = strtolower($attr->localName);
             $nilai = strtolower(trim($attr->value));
             $hrefLuar = in_array($nama, ['href'], true) && !str_starts_with($nilai, '#');
-            if (!in_array($nama, self::SVG_ATTR, true) || $hrefLuar || str_contains($nilai, 'javascript:') || str_contains($nilai, 'url(http')) {
+            if (!in_array($attr->namespaceURI, [null, '', 'http://www.w3.org/1999/xlink'], true)
+                || !in_array($nama, self::SVG_ATTR, true) || $hrefLuar || str_contains($nilai, 'javascript:') || str_contains($nilai, 'url(http')) {
                 $el->removeAttributeNode($attr);
             }
         }
         foreach (iterator_to_array($el->childNodes) as $anak) {
             if ($anak instanceof \DOMElement) {
-                if (!in_array(strtolower($anak->localName), self::SVG_TAG, true)) $el->removeChild($anak);
-                else self::bersihkanNode($anak);
+                if ($anak->namespaceURI !== $nsSvg || !in_array(strtolower($anak->localName), self::SVG_TAG, true)) $el->removeChild($anak);
+                else self::bersihkanNode($anak, $nsSvg);
             } elseif (!($anak instanceof \DOMText)) {
                 $el->removeChild($anak); // komentar, CDATA, instruksi pemrosesan
             }
