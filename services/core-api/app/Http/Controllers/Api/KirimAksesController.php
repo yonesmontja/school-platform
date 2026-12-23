@@ -10,6 +10,7 @@ use App\Services\WhatsAppService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -97,11 +98,22 @@ class KirimAksesController extends Controller
         if (!$login) throw ValidationException::withMessages(['akun' => 'Akun ini belum punya username atau email.']);
 
         $tetapkan = $request->boolean('tetapkan');
+        // Pencocokan sandi tidak boleh jadi alat menebak: maks. 5 kali salah per akun tujuan per 15 menit
+        $kunciTebak = 'akses-wa-salah:' . $user->id;
         if ($tetapkan) {
             if (mb_strlen($request->password) < 8) throw ValidationException::withMessages(['password' => 'Kata sandi baru minimal 8 karakter.']);
             $user->forceFill(['password' => $request->password, 'wajib_ganti_password' => true])->save();
-        } elseif (!Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Kata sandi tidak cocok dengan akun ini. Periksa lagi, atau centang "Jadikan kata sandi baru".']);
+            // Sama dengan reset sandi: sesi lama di semua perangkat diakhiri
+            $user->tokens()->delete();
+            RateLimiter::clear($kunciTebak);
+        } else {
+            if (RateLimiter::tooManyAttempts($kunciTebak, 5)) {
+                throw ValidationException::withMessages(['password' => 'Terlalu banyak kata sandi yang tidak cocok untuk akun ini. Coba lagi ' . ceil(RateLimiter::availableIn($kunciTebak) / 60) . ' menit lagi, atau centang "Jadikan kata sandi baru".']);
+            }
+            if (!Hash::check($request->password, $user->password)) {
+                RateLimiter::hit($kunciTebak, 15 * 60);
+                throw ValidationException::withMessages(['password' => 'Kata sandi tidak cocok dengan akun ini. Periksa lagi, atau centang "Jadikan kata sandi baru".']);
+            }
         }
 
         $nomor = WhatsAppService::formatNomor($request->no_wa);

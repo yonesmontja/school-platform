@@ -69,6 +69,9 @@ class SesiUjianTest extends TestCase
         $this->sebagai($this->siswaB)->getJson('/api/ujian')->assertOk()->assertJsonPath('data.0.id_paket', $this->paket)
             ->assertJsonPath('data.0.status', 'TERSEDIA')->assertJsonPath('data.0.butuh_token', true)->assertJsonPath('data.0.sesi.ruang', 'Lab 1');
         $this->postJson("/api/ujian/{$this->paket}/mulai", ['token' => 'salah', 'perangkat' => 'HP-1'])->assertUnprocessable();
+        // Kunci satu perangkat: tanpa penanda perangkat tidak bisa memulai
+        $this->postJson("/api/ujian/{$this->paket}/mulai", ['token' => 'ABCD12'])->assertUnprocessable();
+        $this->assertNull(PaketSoalJawaban::where('id_siswa', 'SIS-4')->first());
         $this->postJson("/api/ujian/{$this->paket}/mulai", ['token' => 'ABCD12', 'perangkat' => 'HP-1'])->assertOk()
             ->assertJsonPath('data.status', 'MENGERJAKAN')->assertJsonPath('data.mode.layar_penuh', true)->assertJsonPath('data.mode.batas_pelanggaran', 3);
         $this->assertSame($id, PaketSoalJawaban::where('id_siswa', 'SIS-4')->value('id_sesi'));
@@ -77,6 +80,10 @@ class SesiUjianTest extends TestCase
         $this->postJson("/api/ujian/{$this->paket}/mulai", ['token' => 'ABCD12', 'perangkat' => 'HP-2'])->assertStatus(423);
         $this->getJson("/api/ujian/{$this->paket}?perangkat=HP-2")->assertOk()->assertJsonPath('data.status', 'TERKUNCI')->assertJsonMissingPath('data.soal');
         $this->putJson("/api/ujian/{$this->paket}/jawaban", ['perangkat' => 'HP-2', 'jawaban' => [$this->butir => 0]])->assertStatus(423);
+        // Penanda perangkat dihilangkan: tetap ditolak, bukan dianggap perangkat yang sama
+        $this->getJson("/api/ujian/{$this->paket}")->assertOk()->assertJsonPath('data.status', 'TERKUNCI')->assertJsonMissingPath('data.soal');
+        $this->putJson("/api/ujian/{$this->paket}/jawaban", ['jawaban' => [$this->butir => 0]])->assertStatus(423);
+        $this->postJson("/api/ujian/{$this->paket}/selesai", [])->assertStatus(423);
 
         // Log peristiwa: 3 pelanggaran → terkunci
         $this->putJson("/api/ujian/{$this->paket}/jawaban", ['perangkat' => 'HP-1', 'jawaban' => [$this->butir => 0],

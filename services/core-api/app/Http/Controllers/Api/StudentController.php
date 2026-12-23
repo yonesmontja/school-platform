@@ -46,16 +46,39 @@ class StudentController extends Controller
         return response()->json(['data' => $query->get()]);
     }
 
-    // POST /api/students
-    public function store(Request $request)
+    /** Kolom biodata yang boleh diisi dari formulir, masing-masing tervalidasi. ID siswa tidak termasuk (hanya saat menambah). */
+    private static function aturanBiodata(?string $id = null): array
     {
-        $validator = Validator::make($request->all(), [
-            'nama_siswa' => 'required|string|max:255',
-            'nisn' => 'nullable|string|max:20|unique:students,nisn',
-            'jenis_kelamin' => 'required|in:L,P',
+        $ada = fn(string $tabel, string $kolom) => "nullable|string|max:50|exists:{$tabel},{$kolom}";
+        return [
+            'nama_siswa' => ($id ? 'sometimes|' : '') . 'required|string|max:255',
+            'nisn' => 'nullable|string|max:20|unique:students,nisn' . ($id ? ',' . $id . ',id_siswa' : ''),
+            'jenis_kelamin' => ($id ? 'sometimes|' : '') . 'required|in:L,P',
+            'panggilan' => 'nullable|string|max:100',
+            'id_kelas' => $ada('classes', 'id_kelas'),
+            'tempat_lahir' => 'nullable|string|max:100',
+            'tgl_lahir' => 'nullable|date',
+            'id_suku' => $ada('master_suku', 'id_suku'),
+            'id_agama' => $ada('master_agama', 'id_agama'),
+            'id_sekolah_asal' => $ada('master_sekolah_asal', 'id_sekolah_asal'),
+            'status_tempat_tinggal' => 'nullable|string|max:50',
+            'jalan_siswa' => 'nullable|string|max:1000',
+            'id_wilayah_siswa' => $ada('master_wilayah', 'id_wilayah'),
+            'id_ortu' => $ada('master_ortu', 'id_ortu'),
+            'id_wali' => $ada('master_wali', 'id_wali'),
+            'no_wa' => 'nullable|string|max:20',
             'status_siswa' => 'nullable|in:' . implode(',', Student::STATUS),
             'tanggal_status' => 'nullable|date_format:Y-m-d',
             'keterangan_status' => 'nullable|string|max:255',
+            'tingkat_tunggu' => 'nullable|integer|min:1|max:12',
+        ];
+    }
+
+    // POST /api/students
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), self::aturanBiodata() + [
+            'id_siswa' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:students,id_siswa'],
         ]);
 
         if ($validator->fails()) {
@@ -63,7 +86,7 @@ class StudentController extends Controller
         }
 
         // Generate ID otomatis seperti GAS: SIS-{timestamp}
-        $data = $request->all();
+        $data = $validator->validated();
         if (empty($data['id_siswa'])) {
             $data['id_siswa'] = 'SIS-' . now()->timestamp;
         }
@@ -78,20 +101,14 @@ class StudentController extends Controller
     {
         $student = Student::findOrFail($id);
 
-        $validator = Validator::make($request->all(), [
-            'nama_siswa' => 'sometimes|required|string|max:255',
-            'nisn' => 'nullable|string|max:20|unique:students,nisn,' . $id . ',id_siswa',
-            'jenis_kelamin' => 'sometimes|required|in:L,P',
-            'status_siswa' => 'nullable|in:' . implode(',', Student::STATUS),
-            'tanggal_status' => 'nullable|date_format:Y-m-d',
-            'keterangan_status' => 'nullable|string|max:255',
-        ]);
+        $validator = Validator::make($request->all(), self::aturanBiodata($student->id_siswa));
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validasi gagal', 'errors' => $validator->errors()], 422);
         }
 
-        $student->update($request->all());
+        // Hanya kolom tervalidasi; ID siswa (kunci yang dirujuk nilai, presensi, rapor) tidak bisa diganti dari formulir
+        $student->update($validator->validated());
 
         return response()->json(['message' => 'Siswa berhasil diperbarui', 'data' => $student]);
     }

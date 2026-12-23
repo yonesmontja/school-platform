@@ -172,8 +172,15 @@ class SpmbTest extends TestCase
         Student::where('id_siswa', 'SIS-1')->update(['nisn' => '0123456789']);
         $dasar = ['id_gelombang' => $g->id, 'nama_siswa' => 'X', 'jenis_kelamin' => 'L', 'tempat_lahir' => 'Nabire', 'tgl_lahir' => '2020-01-01', 'alamat' => 'A', 'no_wa' => '0812345678'];
         $this->postJson('/api/spmb/daftar', $dasar)->assertUnprocessable()->assertJsonValidationErrors('nama_ibu');
-        $this->postJson('/api/spmb/daftar', $dasar + ['nama_ayah' => 'Y', 'nisn' => '0123456789'])->assertUnprocessable()->assertJsonValidationErrors('nisn');
         $this->postJson('/api/spmb/daftar', array_merge($dasar, ['nama_ayah' => 'Y', 'no_wa' => '08-12']))->assertUnprocessable()->assertJsonValidationErrors('no_wa');
+        $milikSiswa = $this->postJson('/api/spmb/daftar', $dasar + ['nama_ayah' => 'Y', 'nisn' => '0123456789'])->assertUnprocessable()->assertJsonValidationErrors('nisn')->json('errors.nisn.0');
+        // Formulir publik tidak membuka siapa pemilik NISN: pesan sama untuk siswa sekolah dan pendaftar lain, tanpa nomor pendaftaran
+        $this->travel(61)->seconds(); // batas 5 pendaftaran per menit per IP
+        $nomor = $this->postJson('/api/spmb/daftar', $dasar + ['nama_ayah' => 'Y', 'nisn' => '0999999999'])->assertCreated()->json('data.nomor_daftar');
+        $ganda = $this->postJson('/api/spmb/daftar', $dasar + ['nama_ayah' => 'Y', 'nisn' => '0999999999'])->assertUnprocessable()->json('errors.nisn.0');
+        $this->assertSame($milikSiswa, $ganda);
+        $this->assertStringNotContainsString($nomor, $ganda);
+        $this->assertStringNotContainsString('siswa sekolah', $ganda);
 
         // Guru tanpa penunjukan & operator submodul lain: ditolak
         $surat = User::create(['name' => 'Staf Surat', 'username' => 'staf.surat', 'password' => 'rahasia123', 'role' => 'operator', 'aktif' => true]);

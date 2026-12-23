@@ -60,14 +60,17 @@ class GladiSemesterController extends Controller
     /**
      * Jalankan antrean di proses latar belakang. `artisan serve` hanya meneruskan sebagian variabel lingkungan, jadi
      * koneksi database yang sedang dipakai diteruskan eksplisit (selain itu proses membaca .env, yang bisa berbeda).
+     * Diteruskan sebagai lingkungan proses, bukan di baris perintah, agar kata sandi database tidak terlihat lewat `ps`.
      */
     private function jalankanLatar(): void
     {
         $c = config('database.connections.' . config('database.default'));
         $env = ['DB_CONNECTION' => config('database.default'), 'DB_HOST' => $c['host'] ?? '', 'DB_PORT' => $c['port'] ?? '', 'DB_DATABASE' => $c['database'] ?? '',
             'DB_USERNAME' => $c['username'] ?? '', 'DB_PASSWORD' => $c['password'] ?? '', 'APP_ENV' => app()->environment()];
-        $awalan = implode(' ', array_map(fn($k, $v) => $k . '=' . escapeshellarg((string) $v), array_keys($env), $env));
-        exec('cd ' . escapeshellarg(base_path()) . ' && ' . $awalan . ' nohup php artisan semester:gladi-antrean > /dev/null 2>&1 &');
+        $env = array_map('strval', $env + getenv());
+        $p = proc_open(['sh', '-c', 'nohup php artisan semester:gladi-antrean > /dev/null 2>&1 &'],
+            [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipa, base_path(), $env);
+        if (is_resource($p)) proc_close($p); // sh langsung selesai; antrean tetap berjalan di latar
     }
 
     public function show(int $id)

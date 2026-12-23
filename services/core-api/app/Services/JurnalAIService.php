@@ -52,12 +52,15 @@ PROMPT;
         $mode = strtoupper($mode);
         if ($mode === 'LOKAL') $mode = 'HEURISTIK';
 
+        // Nama siswa tidak ikut terkirim ke layanan AI luar: salinan untuk AI disamarkan jadi Siswa-NN
+        // (penyamar berlapis yang sama dengan impor Drive). Heuristik berjalan di server dan memakai narasi asli.
+        $untukAi = $mode === 'HEURISTIK' ? $narasi : ImporDriveService::samarkan($narasi);
         $result = match ($mode) {
-            'GEMINI' => $this->analyzeWithGemini($narasi),
-            'QWEN' => $this->analyzeWithQwen($narasi),
-            'CLAUDE' => $this->analyzeWithClaude($narasi),
-            'DEEPSEEK' => $this->analyzeWithDeepSeek($narasi),
-            'OPENKEY' => $this->analyzeWithOpenKey($narasi),
+            'GEMINI' => $this->analyzeWithGemini($untukAi),
+            'QWEN' => $this->analyzeWithQwen($untukAi),
+            'CLAUDE' => $this->analyzeWithClaude($untukAi),
+            'DEEPSEEK' => $this->analyzeWithDeepSeek($untukAi),
+            'OPENKEY' => $this->analyzeWithOpenKey($untukAi),
             default => null,
         };
 

@@ -90,6 +90,7 @@ class UjianController extends Controller
             if ($sesi && !$sesi->tokenSah($request->token)) abort(422, 'Token salah atau sudah berganti. Lihat token terbaru dari pengawas.');
             if (!$sesi && $paket->token && mb_strtoupper(trim((string) $request->token)) !== mb_strtoupper($paket->token)) abort(422, 'Token salah. Tanyakan token kepada gurumu.');
             if ($paket->butir->isEmpty()) abort(422, 'Tes ini belum berisi soal.');
+            if ($sesi?->kunci_perangkat && !$request->perangkat) abort(422, 'Perangkat tidak dikenali. Muat ulang halaman ujian dari aplikasi.');
 
             $j ??= new PaketSoalJawaban(['id_paket' => $paket->id_paket, 'id_siswa' => $siswa->id_siswa]);
             $j->fill(['sumber' => 'ONLINE', 'mulai_pada' => now(), 'terakhir_aktif' => now(), 'urutan' => UjianService::buatUrutan($paket), 'jawaban' => [], 'skor_manual' => [],
@@ -292,7 +293,10 @@ class UjianController extends Controller
     private function alasanKunci(PaketSoalJawaban $j, ?UjianSesi $sesi, ?string $perangkat): ?string
     {
         if ($j->terkunci) return ($j->alasan_kunci ?: 'Ujian dikunci.') . ' Minta pengawas mengizinkan masuk ulang.';
-        if ($sesi?->kunci_perangkat && $j->perangkat && $perangkat && $perangkat !== $j->perangkat) {
+        if (!$sesi?->kunci_perangkat) return null;
+        // Tanpa penanda perangkat, kunci satu perangkat bisa dilewati: tolak, jangan dianggap cocok
+        if (!$perangkat) return 'Perangkat tidak dikenali. Muat ulang halaman ujian dari aplikasi.';
+        if ($j->perangkat && $perangkat !== $j->perangkat) {
             return 'Ujianmu sedang dikerjakan di perangkat lain. Minta pengawas mengizinkan masuk ulang di perangkat ini.';
         }
         return null;

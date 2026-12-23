@@ -192,12 +192,27 @@ class ImporDriveTest extends TestCase
         @unlink($pptx);
     }
 
+    public function test_docx_bom_zip_tidak_dibaca_utuh_ke_memori(): void
+    {
+        $s = app(PustakaDokumenService::class);
+        $biasa = self::zip('docx', ['word/document.xml' => '<w:document><w:p><w:t>Mencintai daerahnya</w:t></w:p></w:document>']);
+        $this->assertStringContainsString('Mencintai daerahnya', $s->teksBerkas($biasa, 'docx'));
+
+        // Isi XML melebihi batas setelah dibuka (zip-nya sendiri kecil karena dimampatkan)
+        $bom = self::zip('docx', ['word/document.xml' => '<w:document><w:p><w:t>' . str_repeat('A', PustakaDokumenService::MAKS_XML_ZIP) . '</w:t></w:p></w:document>'], true);
+        $this->assertLessThan(1024 * 1024, filesize($bom));
+        $this->assertNull($s->teksBerkas($bom, 'docx'));
+        @unlink($biasa);
+        @unlink($bom);
+    }
+
     /** Zip buatan PharData (ekstensi zip PHP tidak terpasang di container). */
-    private static function zip(string $ext, array $isi): string
+    private static function zip(string $ext, array $isi, bool $mampat = false): string
     {
         $dasar = sys_get_temp_dir() . '/uji_' . uniqid();
         $z = new \PharData("{$dasar}.zip", 0, null, \Phar::ZIP);
         foreach ($isi as $nama => $xml) $z->addFromString($nama, $xml);
+        if ($mampat) $z->compressFiles(\Phar::GZ);
         unset($z);
         rename("{$dasar}.zip", "{$dasar}.{$ext}");
         return "{$dasar}.{$ext}";

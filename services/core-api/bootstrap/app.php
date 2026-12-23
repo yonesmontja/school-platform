@@ -35,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('api', \App\Http\Middleware\GerbangDemo::class);
         // Berkas siswa privat: url /storage/<rekaman|lembar|lampiran|jurnal>/… ↔ tautan bertanda tangan (HIGH-3)
         $middleware->prependToGroup('api', \App\Http\Middleware\TautanBerkasPrivat::class);
+        // nosniff di semua respons (JSON maupun berkas unggahan)
+        $middleware->append(\App\Http\Middleware\HeaderAman::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -732,7 +732,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/users/{id}/reset-password', [UserController::class, 'resetPassword']);
         // Pesan akses aplikasi lewat WhatsApp (jam efektif 07:30–12:00) beserta riwayatnya
         Route::get('/users/{id}/akses-wa', [KirimAksesController::class, 'show']);
-        Route::post('/users/{id}/akses-wa', [KirimAksesController::class, 'siapkan']);
+        Route::post('/users/{id}/akses-wa', [KirimAksesController::class, 'siapkan'])->middleware('throttle:20,1');
         Route::post('/akses-wa/{id}/tindakan', [KirimAksesController::class, 'tindakan']);
         Route::get('/akses-wa/riwayat', [KirimAksesController::class, 'riwayat']);
     });

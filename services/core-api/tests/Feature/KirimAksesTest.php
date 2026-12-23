@@ -84,6 +84,26 @@ class KirimAksesTest extends TestCase
         $this->assertSame('BARU', KirimAkses::sole()->sandi);
     }
 
+    public function test_sandi_baru_mengakhiri_sesi_lama_dan_tebakan_dibatasi(): void
+    {
+        $this->jamEfektif();
+        $guru = $this->sekolah->guruA;
+        \Illuminate\Support\Facades\RateLimiter::clear('akses-wa-salah:' . $guru->id);
+        $guru->createToken('hp-lama');
+        $this->assertSame(1, $guru->tokens()->count());
+
+        // 5 kali salah → percobaan berikutnya ditolak walau sandinya benar
+        for ($i = 0; $i < 5; $i++) $this->siapkan(['password' => "salah{$i}xyz"])->assertStatus(422);
+        $this->siapkan()->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->assertStringContainsString('Terlalu banyak', $this->siapkan()->json('errors.password.0'));
+        $this->assertSame(0, KirimAkses::count());
+
+        // Menetapkan sandi baru tetap boleh, mengakhiri semua sesi lama, dan membuka hitungan salah
+        $this->siapkan(['password' => 'SandiBaru88', 'tetapkan' => true])->assertOk();
+        $this->assertSame(0, $guru->tokens()->count());
+        $this->siapkan(['password' => 'SandiBaru88'])->assertOk();
+    }
+
     public function test_di_luar_jam_efektif_ditolak(): void
     {
         // Senin 12:00 WIT tepat → tutup, dibuka Selasa 07:30

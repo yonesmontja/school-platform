@@ -72,17 +72,21 @@ class SpmbPublikController extends Controller
         }
     }
 
-    /** NISN tidak boleh milik siswa yang sudah ada atau pendaftar lain di gelombang yang sama. */
-    public static function cekNisn(?string $nisn, int $idGelombang, ?int $kecuali = null): void
+    /**
+     * NISN tidak boleh milik siswa yang sudah ada atau pendaftar lain di gelombang yang sama.
+     * Di formulir publik pesannya umum: tidak membuka apakah NISN itu milik siswa sekolah, dan tidak menyebut nomor pendaftaran orang lain.
+     */
+    public static function cekNisn(?string $nisn, int $idGelombang, ?int $kecuali = null, bool $publik = false): void
     {
         if (!filled($nisn)) return;
+        $umum = 'NISN ini tidak bisa dipakai untuk pendaftaran baru. Bila sudah pernah mendaftar, cek status dengan nomor pendaftaran dan kode akses Anda, atau hubungi panitia SPMB.';
         if (Student::where('nisn', $nisn)->exists()) {
-            throw ValidationException::withMessages(['nisn' => 'NISN ini sudah terdaftar sebagai siswa sekolah.']);
+            throw ValidationException::withMessages(['nisn' => $publik ? $umum : 'NISN ini sudah terdaftar sebagai siswa sekolah.']);
         }
         $ganda = SpmbPendaftar::where('id_gelombang', $idGelombang)->where('nisn', $nisn)
             ->when($kecuali, fn($q) => $q->whereKeyNot($kecuali))->value('nomor_daftar');
         if ($ganda) {
-            throw ValidationException::withMessages(['nisn' => "NISN ini sudah dipakai pendaftaran {$ganda}. Cek status dengan nomor tersebut."]);
+            throw ValidationException::withMessages(['nisn' => $publik ? $umum : "NISN ini sudah dipakai pendaftaran {$ganda}."]);
         }
     }
 
@@ -118,7 +122,7 @@ class SpmbPublikController extends Controller
         }
         self::cekKeluarga($data);
         MutasiMasukService::cekIsian($data, $gelombang);
-        self::cekNisn($data['nisn'] ?? null, $gelombang->id);
+        self::cekNisn($data['nisn'] ?? null, $gelombang->id, null, true);
 
         $kode = self::buatKode();
         $tahun = preg_match('/^(\d{4})/', $gelombang->tahun_ajaran, $m) ? $m[1] : now()->format('Y');
@@ -168,7 +172,7 @@ class SpmbPublikController extends Controller
         $data = $request->validate(self::aturanData(true) + MutasiMasukService::aturan(), self::PESAN);
         self::cekKeluarga($data, $p);
         MutasiMasukService::cekIsian($data, $p->gelombang, $p);
-        if (array_key_exists('nisn', $data)) self::cekNisn($data['nisn'], $p->id_gelombang, $p->id);
+        if (array_key_exists('nisn', $data)) self::cekNisn($data['nisn'], $p->id_gelombang, $p->id, true);
         $p->update(collect($data)->only([...array_keys(self::aturanData()), ...MutasiMasukService::KOLOM])->all());
 
         $this->catatPendaftar($request, $p, 'UBAH', 'Pendaftar SPMB memperbaiki data');

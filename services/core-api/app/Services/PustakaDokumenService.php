@@ -42,11 +42,19 @@ class PustakaDokumenService
         return $r->successful() ? array_values(array_filter(array_map('trim', explode("\n", $r->output())))) : [];
     }
 
-    /** Isi XML di dalam berkas Office (zip); null bila tidak ada. */
+    /** Batas isi satu berkas XML di dalam zip setelah dibuka; lebih dari ini dianggap bom zip dan tidak dibaca. */
+    public const MAKS_XML_ZIP = 25 * 1024 * 1024;
+
+    /**
+     * Isi XML di dalam berkas Office (zip); null bila tidak ada atau melebihi MAKS_XML_ZIP.
+     * Keluaran unzip dipotong oleh head, jadi ukuran asli di dalam zip (yang bisa dipalsukan) tidak menentukan pemakaian memori.
+     */
     private static function xmlZip(string $path, string $nama): ?string
     {
-        $r = Process::timeout(30)->run(['unzip', '-p', $path, $nama]);
-        return $r->successful() && $r->output() !== '' ? $r->output() : null;
+        $r = Process::timeout(30)->run(['sh', '-c', 'unzip -p "$1" "$2" | head -c "$3"', 'sh', $path, $nama, (string) (self::MAKS_XML_ZIP + 1)]);
+        $isi = $r->output();
+        if ($isi === '' || strlen($isi) > self::MAKS_XML_ZIP) return null;
+        return $isi;
     }
 
     private static function teksXml(string $xml): string
@@ -126,9 +134,9 @@ class PustakaDokumenService
 
     private function teksDocx(string $path): ?string
     {
-        $r = Process::timeout(30)->run(['unzip', '-p', $path, 'word/document.xml']);
-        if (!$r->successful() || $r->output() === '') return null;
-        $xml = preg_replace(['~</w:p>~', '~<w:tab/>~', '~<w:br[^>]*/>~'], ["\n", "\t", "\n"], $r->output());
+        $isi = self::xmlZip($path, 'word/document.xml');
+        if ($isi === null) return null;
+        $xml = preg_replace(['~</w:p>~', '~<w:tab/>~', '~<w:br[^>]*/>~'], ["\n", "\t", "\n"], $isi);
         return html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
     }
 
