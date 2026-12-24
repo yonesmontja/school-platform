@@ -3,6 +3,7 @@ import { jendelaBertanda, tandatanganiEkspor } from "@/components/tte/ekspor";
 import { bingkaiMengalir, esc, gayaHalamanMengalir, judulHtml, kopWordHtml, muatSekolah, siapkanJendela, ttdHtml, tulisJendela, unduhWordResmi, BERKAS_WORD } from "@/app/lib/dokumenResmi";
 import { diagramPeta, svgKePng } from "./jaring";
 import { kerangkaBernomor } from "./pohonJaring";
+import { teksPenanda } from "@/app/lib/stesAset";
 
 const HARI = [["senin", "Senin"], ["selasa", "Selasa"], ["rabu", "Rabu"], ["kamis", "Kamis"], ["jumat", "Jumat"], ["sabtu", "Sabtu"]];
 const teks = (v) => esc(v).replace(/\n/g, "<br>");
@@ -38,7 +39,7 @@ const identitas = (p, sek) => `<table class="data">
 </table>`;
 
 const kalibrasi = (p) => (p.jaring?.mapel || []).length ? `<h3>Kalibrasi mata pelajaran</h3><table class="data"><tr><th style="width:22%">Mata pelajaran</th><th>Kalibrasi (isi konkret untuk tema ini) dan rincian berlapis</th></tr>
-  ${p.jaring.mapel.map((c, i) => `<tr><td class="l">${i + 1}. ${esc(c.nama)}</td><td>${teks(c.kalibrasi)}${(c.tp || []).length ? `<div class="tp">TP: ${c.tp.map((t) => esc(p.tp_detail?.[t] || t)).join("; ")}</div>` : ""}${lapisan(p, c.anak || [], i + 1)}</td></tr>`).join("")}</table>` : "";
+  ${p.jaring.mapel.map((c, i) => `<tr><td class="l">${i + 1}. ${esc(c.nama)}</td><td>${teks(c.kalibrasi)}${teksPenanda(c.stes, c.aset) ? `<div class="tp">STES × Aset: ${esc(teksPenanda(c.stes, c.aset))}</div>` : ""}${(c.tp || []).length ? `<div class="tp">TP: ${c.tp.map((t) => esc(p.tp_detail?.[t] || t)).join("; ")}</div>` : ""}${lapisan(p, c.anak || [], i + 1)}</td></tr>`).join("")}</table>` : "";
 
 // Rincian konsep hanya dicetak bila ada layer di bawah konsep (tanpa layer, diagram konsep sudah memuat semuanya)
 const konsep = (p) => (p.jaring?.konsep || []).some((c) => (c.anak || []).length) ? `<h3>Rincian konsep</h3><table class="data"><tr><th style="width:22%">Konsep</th><th>Rincian berlapis</th></tr>

@@ -12,8 +12,11 @@ class MasterMateri extends Model {
     protected $fillable = [
         'id_materi', 'id_mapel', 'id_kelas', 'id_periode', 'id_kategori', 
         'nama_materi', 'deskripsi_kompetensi', 
-        'mat_S', 'mat_T', 'mat_N', 'mat_K', 'mat_M'
+        'mat_S', 'mat_T', 'mat_N', 'mat_K', 'mat_M',
+        'tag_stes', 'tag_aset',
     ];
+    // Penanda PBPM (kode StesAset); null = belum ditandai guru → analitik memakai penanda cabang Peta Tema
+    protected $casts = ['tag_stes' => 'array', 'tag_aset' => 'array'];
 
     public function mapel(): BelongsTo { return $this->belongsTo(Subject::class, 'id_mapel', 'id_mapel'); }
     public function kelas(): BelongsTo { return $this->belongsTo(Classes::class, 'id_kelas', 'id_kelas'); }

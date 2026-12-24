@@ -78,6 +78,8 @@ const MENU_GROUPS = [
       { href: "/dashboard/supervisi", label: "Supervisi Akademik", icon: "bi-clipboard2-check", peran: ["admin", "kepsek", "guru"] },
       { href: "/dashboard/master-materi", label: "Materi", icon: "bi-journal-bookmark" },
       { href: "/dashboard/iktp", label: "IKTP & Ketuntasan", icon: "bi-list-check" },
+      // STES × Aset (PBPM): heatmap cakupan & capaian + Filosofi lembaga; guru = kelas diampu & binaan (server)
+      { href: "/dashboard/stes-aset", label: "STES × Aset", icon: "bi-grid-3x3-gap" },
       { href: "/dashboard/pustaka-dokumen", label: "Pustaka Dokumen", icon: "bi-folder2-open" },
     ],
   },

@@ -12,6 +12,7 @@ import Pengisi from "@/components/dashboard/Pengisi";
 import PolaJadwalTema, { CekKeselarasan, FREKUENSI, HARI_SLOT, jpDariSlot, targetJp } from "./PolaJadwalTema";
 import KeselarasanNasional from "./KeselarasanNasional";
 import PohonSimpul from "./PohonSimpul";
+import PenandaStesAset from "@/components/pbpm/PenandaStesAset";
 import { MAKS_ANAK, MAKS_LAYER, MAKS_SIMPUL, ambil, layerJaring, pangkasTp, totalSimpul, ubahSimpul } from "./pohonJaring";
 
 const HARI = [["senin", "Senin"], ["selasa", "Selasa"], ["rabu", "Rabu"], ["kamis", "Kamis"], ["jumat", "Jumat"], ["sabtu", "Sabtu"]];
@@ -708,6 +709,11 @@ function EditorTema({ id, referensi, akses, onKembali, konversiAwal = null }) {
                       </>}
                     </div>
                     <Teks label={`Kalibrasi ${c.nama}`} bisa={bisa} nilai={c.kalibrasi} ubah={(v) => ubahCabang("mapel", i, { kalibrasi: v })} placeholder="Isi konkret mapel ini untuk tema, mis. hitung skor & ukuran lapangan" />
+                    {/* Penanda PBPM cabang: materi mapel ini di kelas ini mewarisinya selama belum ditandai sendiri */}
+                    <div className="mt-1" data-penanda-cabang={c.id_mapel || c.id}>
+                      <PenandaStesAset id={`cabang-${c.id}`} ringkas disabled={!bisa} stes={c.stes || []} aset={c.aset || []}
+                        onChange={({ stes, aset }) => ubahCabang("mapel", i, { stes, aset })} />
+                    </div>
                     {c.id_mapel && (
                       <div className="d-flex flex-wrap gap-2 align-items-center mt-1 small pt-param" data-param={c.id_mapel}>
                         <label className="d-flex align-items-center gap-1 mb-0">JP/minggu

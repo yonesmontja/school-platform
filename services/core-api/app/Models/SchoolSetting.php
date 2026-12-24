@@ -89,6 +89,8 @@ class SchoolSetting extends Model
         'ikon_dari_logo' => 'boolean',
         'tampilkan_nip' => 'boolean',
         'tampilkan_nisn' => 'boolean',
+        'filosofi_lembaga' => 'array',
+        'tampilkan_filosofi' => 'boolean',
         'stempel_aktif' => 'boolean',
         'api_key_gemini' => 'encrypted',
         'api_key_qwen' => 'encrypted',
@@ -144,6 +146,35 @@ class SchoolSetting extends Model
         $data = $s->only([...$kolom, 'tampilkan_nip', 'tampilkan_nisn']);
         if (array_key_exists('nip_kepsek', $data) && !$s->tampilkan_nip) $data['nip_kepsek'] = null;
         return $data;
+    }
+
+    /**
+     * Filosofi Yayasan Pendidikan Alirena (bawaan, dari dokumen konsultasi kurikulum PBPM). Kepala sekolah/admin
+     * mengubahnya di Pengaturan → Filosofi; dipakai sebagai akar Peta Pengetahuan dan bagian singkat beranda.
+     */
+    public static function filosofiBawaan(): array
+    {
+        return [
+            'lembaga' => 'Yayasan Pendidikan Alirena',
+            'visi' => 'Mencintai dan Memiliki Daerahnya',
+            'misi' => [
+                ['judul' => 'Keimanan', 'nilai' => 'Melakukan yang benar'],
+                ['judul' => 'Kecendekiawanan', 'nilai' => 'Mandiri, menjadi praktisi kehidupan'],
+                ['judul' => 'Keterampilan', 'nilai' => 'Melayani sesama'],
+                ['judul' => 'Imajinasi', 'nilai' => 'Cerita masa depan'],
+            ],
+            'rumus' => 'Aset + STES = Abad 21',
+            'uraian' => 'Kurikulum Pengkajian Budaya Papua dan Modernisasi (PBPM): anak mengkaji aset daerahnya (manusia, budaya, alam) '
+                . 'dan mengembangkannya lewat Sains, Teknologi, Entrepreneurship, dan Sosial, berangkat dari realita menuju imajinasi dan makna.',
+        ];
+    }
+
+    /** Filosofi yang berlaku: isian sekolah, dilengkapi bawaan untuk bagian yang kosong. */
+    public static function filosofi(): array
+    {
+        $isi = static::query()->value('filosofi_lembaga');
+        $isi = is_string($isi) ? json_decode($isi, true) : $isi;
+        return array_merge(static::filosofiBawaan(), array_filter(is_array($isi) ? $isi : [], fn($v) => $v !== null && $v !== '' && $v !== []));
     }
 
     private function hasKey(string $field): bool

@@ -13,6 +13,8 @@ import { bacaAiMode } from "@/components/banksoal/konstanta";
 import { aksiHapus, aksiUbah, kolomAksi } from "@/components/dashboard/menuAksi";
 import { minta } from "@/components/banksoal/api";
 import { ambilTtd } from "@/app/lib/ttd";
+import PenandaStesAset from "@/components/pbpm/PenandaStesAset";
+import { teksPenanda } from "@/app/lib/stesAset";
 
 // Admin & guru menambah dan mengubah materi (guru hanya mapel yang diampu); kepsek melihat saja; hapus khusus admin
 const PENGUBAH = ["admin", "guru"];
@@ -218,6 +220,18 @@ export default function MasterMateriPage() {
       },
     },
     {
+      title: "PBPM",
+      field: "tag_stes",
+      width: 150,
+      headerHozAlign: "center",
+      headerTooltip: "Penanda STES × Aset materi ini (kosong = ikut cabang Peta Tema kelasnya)",
+      formatter: (cell) => {
+        const d = cell.getRow().getData();
+        const t = teksPenanda(d.tag_stes, d.tag_aset);
+        return t ? `<span class="small" data-kolom-pbpm title="${esc(t)}">${esc(t)}</span>` : `<span class="small text-muted fst-italic" data-kolom-pbpm>ikut tema</span>`;
+      },
+    },
+    {
       title: "Mapel",
       field: "mapel.nama_mapel",
       width: 130,
@@ -336,6 +350,7 @@ export default function MasterMateriPage() {
       Mapel: row.mapel?.nama_mapel || "-",
       Kelas: row.kelas?.nama_kelas || "-",
       Kategori: row.kategori?.nama_kategori || "-",
+      "Penanda PBPM": teksPenanda(row.tag_stes, row.tag_aset) || "ikut tema",
       Penilaian: teksPenilaian(row.penilaian),
       S: row.mat_S,
       T: row.mat_T,
@@ -365,6 +380,7 @@ export default function MasterMateriPage() {
       Mapel: row.mapel?.nama_mapel || "-",
       Kelas: row.kelas?.nama_kelas || "-",
       Kategori: row.kategori?.nama_kategori || "-",
+      "Penanda PBPM": teksPenanda(row.tag_stes, row.tag_aset) || "ikut tema",
       Penilaian: teksPenilaian(row.penilaian),
       S: row.mat_S,
       T: row.mat_T,
@@ -398,6 +414,7 @@ export default function MasterMateriPage() {
       Mapel: row.mapel?.nama_mapel || "-",
       Kelas: row.kelas?.nama_kelas || "-",
       Kategori: row.kategori?.nama_kategori || "-",
+      "Penanda PBPM": teksPenanda(row.tag_stes, row.tag_aset) || "ikut tema",
       Penilaian: teksPenilaian(row.penilaian),
       S: row.mat_S,
       T: row.mat_T,
@@ -441,6 +458,9 @@ export default function MasterMateriPage() {
       mat_K: angkaBobot(data.mat_K),
       mat_M: angkaBobot(data.mat_M),
       indikator: (data.indikator || []).map(({ id_indikator, deskripsi, aktif }) => ({ id_indikator, deskripsi, aktif })),
+      // Penanda PBPM; kosong = ikut cabang Peta Tema kelasnya
+      tag_stes: data.tag_stes || [],
+      tag_aset: data.tag_aset || [],
     });
     setShowModal(true);
   };
@@ -458,6 +478,9 @@ export default function MasterMateriPage() {
       deskripsi_kompetensi: d.tp || f.deskripsi_kompetensi,
       indikator: tambahIktp((d.iktp || []).map((x) => x.deskripsi))(f.indikator || []),
       ...bobotDariAI(d.bobot),
+      // Saran penanda STES × Aset hanya mengisi yang masih kosong
+      ...(!(f.tag_stes || []).length && d.stes?.length ? { tag_stes: d.stes } : {}),
+      ...(!(f.tag_aset || []).length && d.aset?.length ? { tag_aset: d.aset } : {}),
     }));
     setAlasanAI([d.alasan, d.sumber?.length ? `Dasar: ${d.sumber.join(", ")}.` : ""].filter(Boolean).join(" "));
   };
@@ -697,6 +720,19 @@ export default function MasterMateriPage() {
                         <div className="form-text text-warning-emphasis" data-hl-tema><i className="bi bi-exclamation-triangle me-1"></i>Belum ada Peta Tema dengan High Level untuk kelas ini. Kepala sekolah menentukan tema & High Level lebih dulu; sementara pilih manual.</div>
                       ))}
                     </div>
+                  </div>
+
+                  <div className="mb-3 p-2 rounded border bg-light-subtle" data-penanda-materi>
+                    <div className="fw-bold small text-muted mb-1">
+                      <i className="bi bi-diagram-3 me-1"></i>Penanda PBPM (STES × Aset)
+                      <span className="fw-normal ms-1">— aset daerah apa yang dikaji, dan dikembangkan lewat apa</span>
+                    </div>
+                    <PenandaStesAset id="materi" stes={formData.tag_stes} aset={formData.tag_aset}
+                      onChange={({ stes, aset }) => setFormData((f) => ({ ...f, tag_stes: stes, tag_aset: aset }))}
+                      warisan={(() => {
+                        const t = (hlTema || []).find((x) => x.memuat_mapel && (x.stes?.length || x.aset?.length));
+                        return t ? { stes: t.stes, aset: t.aset, sumber: `tema «${t.judul}»` } : null;
+                      })()} />
                   </div>
 
                   <div className="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3" id="bikin-ai">

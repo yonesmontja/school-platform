@@ -365,6 +365,13 @@ export default function PengaturanSekolahPage() {
             </div>
 
             <hr className="my-4" />
+            <h5 className="fw-bold text-secondary mb-0">Filosofi Lembaga</h5>
+            <p className="small text-muted mb-0" data-tautan-filosofi>
+              Visi, misi, dan rumus PBPM Yayasan Pendidikan Alirena (akar Peta Pengetahuan, dan bagian singkat beranda bila dinyalakan)
+              diatur oleh kepala sekolah atau admin di <a href="/dashboard/stes-aset?tab=filosofi">STES × Aset → Filosofi Lembaga</a>.
+            </p>
+
+            <hr className="my-4" />
             <h5 className="fw-bold text-secondary mb-0">Kriteria Ketercapaian TP (KKTP)</h5>
             <p className="small text-muted mb-3">
               Batas bawah tiap tingkat capaian untuk nilai 0–100, dipakai di Input Nilai dan deskripsi capaian rapor.

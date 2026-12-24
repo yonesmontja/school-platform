@@ -219,6 +219,10 @@ class SchoolSettingController extends Controller
             'ada_logo' => $adaLogo,
             // Nama berkas berganti tiap unggah ulang → dipakai sebagai ?v= agar logo boleh di-cache lama
             'versi_logo' => $adaLogo ? basename($s->logo_sekolah_url) : null,
+            // Filosofi lembaga (visi, misi, rumus PBPM) hanya bila kepala sekolah menyalakan sakelarnya
+            'filosofi' => $s?->tampilkan_filosofi
+                ? collect(SchoolSetting::filosofi())->only(['lembaga', 'visi', 'misi', 'rumus', 'uraian'])->all()
+                : null,
         ]], 200, ['Cache-Control' => 'public, max-age=300']);
     }
 

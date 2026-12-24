@@ -75,7 +75,10 @@ class PetaTemaController extends Controller
             ->get(['id_peta', 'judul', 'status', 'id_kategori', 'tanggal_mulai', 'jumlah_minggu', 'jaring'])
             ->map(function ($p) use ($request, $kini) {
                 $akhir = $p->tanggal_mulai ? Carbon::parse($p->tanggal_mulai->format('Y-m-d'))->addWeeks($p->jumlah_minggu) : null;
+                $cabang = $request->id_mapel ? collect($p->jaring['mapel'] ?? [])->firstWhere('id_mapel', $request->id_mapel) : null;
                 return [
+                    // Penanda STES × Aset cabang mapel ini: isian awal penanda materi baru
+                    'stes' => $cabang['stes'] ?? [], 'aset' => $cabang['aset'] ?? [],
                     'id_peta' => $p->id_peta, 'judul' => $p->judul, 'status' => $p->status, 'id_kategori' => $p->id_kategori,
                     'nama_kategori' => $p->kategori?->nama_kategori, 'tanggal_mulai' => $p->tanggal_mulai?->format('Y-m-d'),
                     'memuat_mapel' => $request->id_mapel ? collect($p->jaring['mapel'] ?? [])->contains('id_mapel', $request->id_mapel) : false,
@@ -266,6 +269,9 @@ class PetaTemaController extends Controller
                 'tp' => collect(is_array($c['tp'] ?? null) ? $c['tp'] : [])->filter(fn($t) => collect($tpMapel[$c['id_mapel']] ?? [])->contains('id_indikator', $t))->values()->all(),
                 // Layer di bawah cabang (sub-cabang dst.) tidak disentuh kalibrasi
                 'anak' => $request->bagian === 'kalibrasi' ? ($lama[$c['id_mapel']]['anak'] ?? []) : $this->anakAi($c['anak'] ?? [], $kedalaman),
+                // Penanda STES × Aset: saran AI hanya mengisi cabang yang belum ditandai; pilihan kepala sekolah tetap
+                'stes' => ($lama[$c['id_mapel']]['stes'] ?? []) ?: \App\Support\StesAset::stes($c['stes'] ?? []),
+                'aset' => ($lama[$c['id_mapel']]['aset'] ?? []) ?: \App\Support\StesAset::aset($c['aset'] ?? []),
                 // Parameter jadwal cabang lama tetap
                 ...collect($lama[$c['id_mapel']] ?? [])->only(['jp_minggu', 'frekuensi', 'hari'])->all(),
             ]);

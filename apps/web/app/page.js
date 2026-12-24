@@ -180,6 +180,24 @@ export default async function Beranda() {
           </div>
         </section>
 
+        {s.filosofi?.visi && (
+          <section className="b-bagian b-filosofi" aria-labelledby="judul-filosofi" data-filosofi-beranda>
+            <div className="b-wadah">
+              <p className="b-alis b-alis-gelap">Filosofi {s.filosofi.lembaga || "lembaga"}</p>
+              <h2 id="judul-filosofi">{s.filosofi.visi}</h2>
+              {s.filosofi.uraian && <p className="b-sub">{s.filosofi.uraian}</p>}
+              {s.filosofi.rumus && <p className="b-filosofi-rumus">{s.filosofi.rumus}</p>}
+              {(s.filosofi.misi || []).length > 0 && (
+                <ul className="b-filosofi-misi">
+                  {s.filosofi.misi.map((m) => (
+                    <li key={m.judul}><b>{m.judul}</b>{m.nilai && <span>{m.nilai}</span>}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
         <section className="b-semboyan" aria-label="Semboyan sekolah">
           <div className="b-wadah">
             <p>“Cerita Masa Depan Papua”</p>

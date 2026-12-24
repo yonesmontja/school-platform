@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 /**
  * Peta Tema (spider web) kurikulum Pengkajian Budaya Papua dan Modernisasi (PBPM): satu tema lintas mapel per kelas.
- * - jaring: {kategori, mapel: [{id, id_mapel, nama, kalibrasi, tp[], anak[]}], konsep: [{id, label, detail, anak[]}]}
+ * - jaring: {kategori, mapel: [{id, id_mapel, nama, kalibrasi, tp[], stes[], aset[], anak[]}], konsep: [{id, label, detail, anak[]}]}
  *   anak = simpul bertingkat [{id, label, detail, tp? (pohon mapel: hanya TP cabangnya), anak[]}] sampai MAKS_LAYER.
  * - minggu: [{ke, judul, realita, imajinasi, makna, produk}] sebanyak jumlah_minggu
  * - pola: {senin..sabtu: teks kegiatan}
@@ -150,6 +150,9 @@ class PetaTema extends Model
                 'frekuensi' => in_array($c['frekuensi'] ?? null, self::FREKUENSI, true) ? $c['frekuensi'] : 'PILIH',
                 'hari' => array_values(array_unique(array_filter(array_map('intval', is_array($c['hari'] ?? null) ? $c['hari'] : []), fn($h) => $h >= 1 && $h <= 6))),
                 'tp' => $tp,
+                // Penanda PBPM cabang (aset × STES); materi kelas ini mewarisinya selama belum ditandai sendiri
+                'stes' => \App\Support\StesAset::stes($c['stes'] ?? []),
+                'aset' => \App\Support\StesAset::aset($c['aset'] ?? []),
                 // Layer 2..4 di bawah cabang mapel; TP simpul dalam hanya dari TP cabang ini
                 'anak' => self::normalAnak($c['anak'] ?? [], 2, $tp, $sisaMapel),
             ];

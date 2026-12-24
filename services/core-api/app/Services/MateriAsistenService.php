@@ -91,6 +91,9 @@ class MateriAsistenService
                 'kalibrasi_mapel_ini' => collect($p->jaring['mapel'] ?? [])->firstWhere('id_mapel', $this->mapel?->id_mapel)['kalibrasi'] ?? null,
                 // Sub-cabang bertingkat cabang mapel ini di spider web
                 'rincian_cabang_mapel_ini' => \App\Models\PetaTema::kerangka(collect($p->jaring['mapel'] ?? [])->firstWhere('id_mapel', $this->mapel?->id_mapel)['anak'] ?? []),
+                // Penanda STES × Aset cabang mapel ini (titik awal saran penanda materi)
+                'stes_cabang_mapel_ini' => collect($p->jaring['mapel'] ?? [])->firstWhere('id_mapel', $this->mapel?->id_mapel)['stes'] ?? null,
+                'aset_cabang_mapel_ini' => collect($p->jaring['mapel'] ?? [])->firstWhere('id_mapel', $this->mapel?->id_mapel)['aset'] ?? null,
                 'konsep' => collect($p->jaring['konsep'] ?? [])->map(fn($k) => trim(($k['label'] ?? '') . (($k['detail'] ?? '') ? ': ' . $k['detail'] : '')))->filter()->take(9)->values()->all(),
             ]))->values()->all(),
             'materi_lain_mapel_kelas_ini' => $lain,

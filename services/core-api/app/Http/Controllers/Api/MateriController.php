@@ -10,6 +10,7 @@ use App\Services\MateriAsistenService;
 use App\Services\PerangkatAjarAIService;
 use App\Services\RingkasanPenilaianMateri;
 use App\Services\SoalAIService;
+use App\Support\StesAset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -61,6 +62,11 @@ class MateriController extends Controller
             'indikator.*.id_indikator' => 'nullable|string',
             'indikator.*.deskripsi' => 'required|string|max:1000',
             'indikator.*.aktif' => 'nullable|boolean',
+            // Penanda PBPM (aset × STES); kosong = ikut cabang Peta Tema kelasnya
+            'tag_stes' => 'nullable|array|max:4',
+            'tag_stes.*' => ['string', Rule::in(array_keys(StesAset::STES))],
+            'tag_aset' => 'nullable|array|max:3',
+            'tag_aset.*' => ['string', Rule::in(array_keys(StesAset::ASET))],
         ]);
 
         if ($validator->fails()) {
@@ -84,6 +90,7 @@ class MateriController extends Controller
                 'mat_N' => $request->mat_N,
                 'mat_K' => $request->mat_K,
                 'mat_M' => $request->mat_M,
+                ...$this->penanda($request),
             ]);
             $this->simpanIndikator($request, $materi);
             return $materi;
@@ -116,6 +123,11 @@ class MateriController extends Controller
             'indikator.*.id_indikator' => 'nullable|string',
             'indikator.*.deskripsi' => 'required|string|max:1000',
             'indikator.*.aktif' => 'nullable|boolean',
+            // Penanda PBPM (aset × STES); kosong = ikut cabang Peta Tema kelasnya
+            'tag_stes' => 'nullable|array|max:4',
+            'tag_stes.*' => ['string', Rule::in(array_keys(StesAset::STES))],
+            'tag_aset' => 'nullable|array|max:3',
+            'tag_aset.*' => ['string', Rule::in(array_keys(StesAset::ASET))],
         ]);
 
         if ($validator->fails()) {
@@ -138,6 +150,7 @@ class MateriController extends Controller
                 'mat_N' => $request->mat_N,
                 'mat_K' => $request->mat_K,
                 'mat_M' => $request->mat_M,
+                ...$this->penanda($request),
             ]);
             $this->simpanIndikator($request, $materi);
         });
@@ -173,6 +186,21 @@ class MateriController extends Controller
                 ]);
             }
         }
+    }
+
+    /**
+     * Penanda STES × Aset dari formulir. Tidak dikirim = tidak diubah (formulir/impor lama); daftar kosong = null
+     * (belum ditandai sendiri → analitik memakai penanda cabang Peta Tema kelasnya).
+     */
+    private function penanda(Request $request): array
+    {
+        $data = [];
+        foreach (['tag_stes' => 'stes', 'tag_aset' => 'aset'] as $kolom => $jenis) {
+            if (!$request->has($kolom)) continue;
+            $kode = StesAset::$jenis($request->input($kolom));
+            $data[$kolom] = $kode ?: null;
+        }
+        return $data;
     }
 
     /** Guru hanya mengelola materi mapel yang ia ampu; admin & kepsek semua mapel. */
@@ -237,6 +265,8 @@ class MateriController extends Controller
             'tp_saran' => collect($hasil['tp_saran'] ?? [])->map($bersih)->filter()->unique()->take(5)->values()->all(),
             'iktp' => MateriAsistenService::normalIktp($hasil['iktp'] ?? [], $sudahAda),
             'bobot' => isset($hasil['bobot']) ? MateriAsistenService::normalBobot($hasil['bobot']) : null,
+            'stes' => StesAset::stes($hasil['stes'] ?? []),
+            'aset' => StesAset::aset($hasil['aset'] ?? []),
         ], fn($v) => $v !== null && $v !== '' && $v !== []);
         $data['alasan'] = Str::limit(trim((string) ($hasil['alasan'] ?? '')), 600, '');
         $data['sumber'] = array_values(array_filter([

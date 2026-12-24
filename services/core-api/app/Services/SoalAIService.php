@@ -34,6 +34,12 @@ class SoalAIService
     protected const STNKM = 'Kerangka penilaian STNKM sekolah: S = keterampilan praktik, T = pemahaman konsep, '
         . 'N = penalaran dan pemecahan masalah, K = sikap dan karakter, M = minat dan antusiasme belajar.';
 
+    // Penanda kurikulum PBPM (aset + STES = abad-21); kode sama dengan App\Support\StesAset
+    protected const STES_ASET = 'Penanda PBPM: "aset" = aset daerah yang dikaji (MANUSIA = diri, keluarga, masyarakat; BUDAYA = adat, bahasa, '
+        . 'kearifan dan karya budaya Papua; ALAM = tanah, kebun, hutan, laut, hewan, tumbuhan) dan "stes" = cara aset itu dikembangkan '
+        . '(SAINS = mengamati dan menjelaskan; TEKNOLOGI = membuat alat/cara kerja; ENTREPRENEURSHIP = mengolah menjadi produk bernilai; '
+        . 'SOSIAL = hidup bersama, melayani, berkomunikasi). Pilih 1-2 kode yang paling kuat untuk masing-masing; jangan mencentang semua.';
+
     private const SKEMA = <<<TXT
 Keluarkan HANYA JSON valid berbentuk {"soal": [ ... ]} tanpa teks lain. Setiap soal:
 {
