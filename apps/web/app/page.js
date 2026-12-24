@@ -68,6 +68,8 @@ export default async function Beranda() {
   const npsn = s.npsn && !/^0+$/.test(s.npsn) ? s.npsn : null;
   const alamat = [s.alamat_sekolah, s.kota].filter(Boolean).join(", ");
   const tahun = new Date().getFullYear();
+  // Logo berversi (?v=nama berkas) boleh di-cache setahun oleh peramban; tanpa logo pakai ikon aplikasi
+  const logo = (ikon) => (s.ada_logo ? `/api/logo-sekolah${s.versi_logo ? `?v=${encodeURIComponent(s.versi_logo)}` : ""}` : `/api/ikon-aplikasi/${ikon}`);
 
   return (
     <div className="beranda">
@@ -78,12 +80,12 @@ export default async function Beranda() {
         <div className="b-wadah b-atas-isi">
           <Link href="/" className="b-merek" aria-label={`${s.nama_sekolah}, beranda`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.ada_logo ? "/api/logo-sekolah" : "/api/ikon-aplikasi/icon-192.png"} alt="" width="40" height="40" />
+            <img src={logo("icon-192.png")} alt="" width="40" height="40" fetchPriority="high" />
             <span>{s.nama_sekolah}</span>
           </Link>
           <nav className="b-atas-nav" aria-label="Menu beranda">
             <Link href="/spmb" className="b-atas-tautan">SPMB</Link>
-            <Link href="/android" className="b-atas-tautan">Aplikasi Android</Link>
+            <Link href="/android" className="b-atas-tautan"><span className="b-sempit-sembunyi">Aplikasi </span>Android</Link>
             <Link href="/login" className="b-tombol b-tombol-garis b-tombol-kecil">Masuk</Link>
           </nav>
         </div>
@@ -107,7 +109,7 @@ export default async function Beranda() {
             <div className="b-hero-logo" aria-hidden="true">
               <div className="b-cincin">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.ada_logo ? "/api/logo-sekolah" : "/api/ikon-aplikasi/icon-512.png"} alt="" width="320" height="320" />
+                <img src={logo("icon-512.png")} alt="" width="320" height="320" fetchPriority="high" />
               </div>
             </div>
           </div>
@@ -191,7 +193,7 @@ export default async function Beranda() {
         <div className="b-wadah b-kaki-isi">
           <div className="b-kaki-merek">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.ada_logo ? "/api/logo-sekolah" : "/api/ikon-aplikasi/icon-192.png"} alt="" width="48" height="48" />
+            <img src={logo("icon-192.png")} alt="" width="48" height="48" loading="lazy" />
             <div>
               <b>{s.nama_sekolah}</b>
               {alamat && <span>{alamat}</span>}

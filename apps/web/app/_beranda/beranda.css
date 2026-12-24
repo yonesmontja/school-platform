@@ -180,5 +180,12 @@
   .b-hero-isi { gap: 2.5rem; }
   .b-aksi .b-tombol { flex: 1 1 100%; }
   .b-bagian { padding: 3.5rem 0; }
-  .b-merek span { font-size: .975rem; }
+  /* Menu atas di HP: nama sekolah sudah ada di logo & teks utama (tetap dibaca pembaca layar lewat aria-label) */
+  .b-merek span { display: none; }
+  .b-atas-nav { gap: .9rem; }
+  .b-atas-tautan { white-space: nowrap; }
+}
+@media (max-width: 374.98px) {
+  .b-sempit-sembunyi { display: none; }
+  .b-atas-nav { gap: .75rem; }
 }

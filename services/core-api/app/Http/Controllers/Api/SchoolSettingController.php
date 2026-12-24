@@ -210,22 +210,27 @@ class SchoolSettingController extends Controller
     {
         $s = SchoolSetting::first();
         $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $adaLogo = (bool) ($s?->logo_sekolah_url && $disk->exists('logo/' . basename($s->logo_sekolah_url)));
         return response()->json(['data' => [
             'nama_sekolah' => $s?->nama_sekolah,
             'kota' => $s?->kota,
             'alamat_sekolah' => $s?->alamat_sekolah,
             'npsn' => $s?->npsn,
-            'ada_logo' => (bool) ($s?->logo_sekolah_url && $disk->exists('logo/' . basename($s->logo_sekolah_url))),
+            'ada_logo' => $adaLogo,
+            // Nama berkas berganti tiap unggah ulang → dipakai sebagai ?v= agar logo boleh di-cache lama
+            'versi_logo' => $adaLogo ? basename($s->logo_sekolah_url) : null,
         ]], 200, ['Cache-Control' => 'public, max-age=300']);
     }
 
     /** Logo resmi sekolah untuk kop dokumen & halaman masuk (publik, tanpa login; 404 bila belum diunggah). */
-    public function logo()
+    public function logo(Request $request)
     {
         $url = SchoolSetting::first()?->logo_sekolah_url;
         $disk = \Illuminate\Support\Facades\Storage::disk('public');
         $relatif = $url ? 'logo/' . basename($url) : null;
         if (!$relatif || !$disk->exists($relatif)) abort(404, 'Logo sekolah belum diunggah.');
-        return response()->file($disk->path($relatif), ['Cache-Control' => 'public, max-age=300']);
+        // ?v= cocok dengan nama berkas sekarang = alamat berversi → boleh di-cache setahun (logo baru = nama baru)
+        $berversi = $request->query('v') === basename($url);
+        return response()->file($disk->path($relatif), ['Cache-Control' => $berversi ? 'public, max-age=31536000, immutable' : 'public, max-age=300']);
     }
 }

@@ -48,6 +48,20 @@ class LogoSekolahTest extends TestCase
         $this->getJson('/api/sekolah-publik')->assertJsonPath('data.ada_logo', true);
     }
 
+    public function test_logo_berversi_boleh_di_cache_lama(): void
+    {
+        $this->getJson('/api/sekolah-publik')->assertJsonPath('data.versi_logo', null);
+        Sanctum::actingAs($this->sekolah->admin);
+        $url = $this->postJson('/api/settings', ['logo_sekolah_base64' => $this->pngDataUrl()])->json('data.logo_sekolah_url');
+        $versi = $this->getJson('/api/sekolah-publik')->assertJsonPath('data.versi_logo', basename($url))->json('data.versi_logo');
+
+        $lama = fn($r) => str_contains((string) $r->headers->get('Cache-Control'), 'max-age=31536000');
+        $this->assertTrue($lama($this->get('/api/logo-sekolah?v=' . urlencode($versi))->assertOk()));
+        // Tanpa versi atau versi usang: cache pendek, agar logo baru cepat terlihat
+        $this->assertFalse($lama($this->get('/api/logo-sekolah')->assertOk()));
+        $this->assertFalse($lama($this->get('/api/logo-sekolah?v=logo_lama.png')->assertOk()));
+    }
+
     public function test_admin_mengunggah_mengganti_dan_menghapus_logo(): void
     {
         $this->getJson('/api/logo-sekolah')->assertNotFound();
