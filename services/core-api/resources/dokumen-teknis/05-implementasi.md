@@ -8,7 +8,7 @@
 | Visualisasi & dokumen | Chart.js 4, FullCalendar 6, Tabulator, jsPDF + AutoTable, SheetJS, qrcode | Grafik, kalender jadwal, tabel besar, ekspor PDF/Excel, QR dokumen resmi di sisi klien |
 | Media | Remotion 4, Revideo 0.11, Piper TTS, MediaPipe | Video belajar dari templat kode, suara bahasa Indonesia lokal, penggantian latar pas foto di perangkat |
 | API | Laravel 13 (PHP 8.3), Laravel Sanctum | Ekosistem matang, ORM Eloquent, validasi, antrean, penjadwal, uji fitur terintegrasi |
-| Data | PostgreSQL 16, Redis 7 | Integritas relasional, *full-text search* untuk Pustaka Dokumen, cache dan batas laju |
+| Data | PostgreSQL 16 | Integritas relasional, *full-text search* untuk Pustaka Dokumen; cache, antrean, sesi, dan batas laju juga di basis data (satu layanan lebih sedikit untuk dirawat) |
 | Infrastruktur | Docker Compose, Cloudflare named tunnel | Lingkungan seragam di satu komputer sekolah; akses publik HTTPS tanpa IP publik |
 | Pengujian | PHPUnit (fitur, PostgreSQL), Playwright | Uji aturan bisnis dan hak akses di basis data nyata; uji alur pengguna di browser |
 | AI | Gemini, Claude, Qwen, DeepSeek, OpenKey/OpenRouter, Azure Speech, ElevenLabs | Banyak pilihan penyedia agar sekolah tidak terkunci satu vendor dan tetap berjalan saat satu gagal |

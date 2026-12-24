@@ -8,19 +8,20 @@ services:
       POSTGRES_USER: school_admin
       # Kata sandi di infra/.env (tidak masuk git)
       POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di infra/.env}
-    # Port database, redis, dan API hanya dibuka untuk komputer ini (bukan jaringan lokal/internet).
+    # Port database dan API hanya dibuka untuk komputer ini (bukan jaringan lokal/internet).
     # Akses dari luar lewat web (port 3000) atau tunnel cloudflared.
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # Hanya untuk ai-engine (nonaktif). Core-api tidak memakai Redis: cache, antrean, dan sesi di database.
+  # Tanpa port di host; hanya terjangkau dari jaringan Docker.
   redis:
+    profiles: ["ai-engine"]
     image: redis:7
     container_name: school_redis
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:6379:6379"
+    restart: "no"
 
   core-api:
     build: ../services/core-api
@@ -35,7 +36,6 @@ services:
       PHP_CLI_SERVER_WORKERS: "4"
     depends_on:
       - db
-      - redis
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

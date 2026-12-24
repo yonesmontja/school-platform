@@ -2,7 +2,7 @@
 
 ## 4.1 Arsitektur Sistem
 
-SAPrapor memakai arsitektur **klien–server tiga lapis** dalam satu *monorepo*. Lapisan presentasi adalah aplikasi Next.js yang dijalankan di browser, sebagai PWA, atau di dalam aplikasi Android (TWA). Lapisan layanan adalah API REST Laravel yang memegang seluruh aturan bisnis dan hak akses. Lapisan data adalah PostgreSQL untuk data terstruktur, Redis untuk cache dan antrean, serta penyimpanan berkas lokal untuk unggahan. Layanan pendukung berjalan sebagai kontainer terpisah: perender video, pencadangan, dan penjadwal tugas.
+SAPrapor memakai arsitektur **klien–server tiga lapis** dalam satu *monorepo*. Lapisan presentasi adalah aplikasi Next.js yang dijalankan di browser, sebagai PWA, atau di dalam aplikasi Android (TWA). Lapisan layanan adalah API REST Laravel yang memegang seluruh aturan bisnis dan hak akses. Lapisan data adalah PostgreSQL untuk data terstruktur (termasuk cache, antrean, sesi, dan batas laju) serta penyimpanan berkas lokal untuk unggahan. Layanan pendukung berjalan sebagai kontainer terpisah: perender video, pencadangan, dan penjadwal tugas.
 
 Keputusan arsitektural utamanya:
 
@@ -31,9 +31,8 @@ Keputusan arsitektural utamanya:
   {"id":"ct","teks":"Controller API","sub":"±80 controller, rute per peran","x":1,"y":2.1},
   {"id":"sv","teks":"Service","sub":"STNKM, remedial, rapor, AI, notifikasi","x":2,"y":2.1},
   {"id":"sc","teks":"Scheduler","sub":"status sesi, arsip log, pantau situs","x":3,"y":2.1},
-  {"id":"db","teks":"PostgreSQL 16","sub":"data akademik & administrasi","x":0.5,"y":3.1,"bentuk":"db","w":160},
-  {"id":"rd","teks":"Redis 7","sub":"cache · batas laju","x":1.6,"y":3.1,"bentuk":"db","w":140},
-  {"id":"st","teks":"Penyimpanan berkas","sub":"privat + tautan bertanda tangan","x":2.7,"y":3.1,"bentuk":"db","w":160},
+  {"id":"db","teks":"PostgreSQL 16","sub":"data · cache · antrean · sesi","x":1,"y":3.1,"bentuk":"db","w":170},
+  {"id":"st","teks":"Penyimpanan berkas","sub":"privat + tautan bertanda tangan","x":2.5,"y":3.1,"bentuk":"db","w":160},
   {"id":"ai","teks":"Penyedia AI","sub":"Gemini · Claude · Qwen · DeepSeek · OpenKey","x":4,"y":0.6,"bentuk":"awan","w":160},
   {"id":"wa","teks":"WhatsApp","sub":"Fonnte / wa.me","x":4,"y":1.6,"bentuk":"awan","w":160},
   {"id":"vr","teks":"video-render","sub":"Remotion · Revideo · Piper; mengambil antrean dari API","x":4,"y":2.6,"w":160}
@@ -41,7 +40,7 @@ Keputusan arsitektural utamanya:
  "panah":[
   {"dari":"br","ke":"pg"},{"dari":"tw","ke":"pg"},{"dari":"sw","ke":"br","putus":true},{"dari":"idb","ke":"sw","putus":true,"panah":"dua"},
   {"dari":"pg","ke":"mw"},
-  {"dari":"mw","ke":"ct"},{"dari":"ct","ke":"sv"},{"dari":"sv","ke":"db"},{"dari":"sv","ke":"rd"},{"dari":"sv","ke":"st"},{"dari":"sc","ke":"sv","putus":true},
+  {"dari":"mw","ke":"ct"},{"dari":"ct","ke":"sv"},{"dari":"sv","ke":"db"},{"dari":"sv","ke":"st"},{"dari":"sc","ke":"sv","putus":true},
   {"dari":"sv","ke":"ai","putus":true},{"dari":"sv","ke":"wa","putus":true}
  ]}
 ```
@@ -67,7 +66,7 @@ Seluruh layanan berjalan sebagai kontainer Docker di satu komputer sekolah. Akse
   {"id":"dev","teks":"web-dev :3001","sub":"profil dev (menyunting)","x":1,"y":1.3,"gaya":"lemah","w":140},
   {"id":"ai","teks":"ai-engine :8001","sub":"Django (cadangan)","x":2,"y":1.3,"gaya":"lemah","w":150},
   {"id":"sch","teks":"scheduler","sub":"tugas terjadwal","x":4,"y":1.3,"w":150},
-  {"id":"rd","teks":"redis :6379","x":2,"y":2.3,"bentuk":"db","w":130},
+  {"id":"rd","teks":"redis","sub":"profil ai-engine, tanpa port","x":2,"y":2.3,"bentuk":"db","gaya":"lemah","w":150},
   {"id":"db","teks":"db :5432","sub":"PostgreSQL 16","x":3,"y":2.3,"bentuk":"db","w":140},
   {"id":"vr","teks":"video-render","sub":"antrean render","x":4,"y":2.3,"w":150},
   {"id":"bk","teks":"db-backup","sub":"harian 01.00 WIT","x":3,"y":3.3,"w":150},
@@ -77,7 +76,7 @@ Seluruh layanan berjalan sebagai kontainer Docker di satu komputer sekolah. Akse
  "panah":[
   {"dari":"hp","ke":"cf"},{"dari":"cf","ke":"tn","panah":"dua"},
   {"dari":"tn","ke":"web"},{"dari":"web","ke":"api","teks":"/api"},
-  {"dari":"api","ke":"db"},{"dari":"api","ke":"rd"},{"dari":"sch","ke":"api","putus":true},
+  {"dari":"api","ke":"db"},{"dari":"ai","ke":"rd","putus":true},{"dari":"sch","ke":"api","putus":true},
   {"dari":"vr","ke":"api","putus":true},{"dari":"bk","ke":"db","putus":true},{"dari":"bk","ke":"bf"},{"dari":"bf","ke":"gd","putus":true,"teks":"sinkron"}
  ]}
 ```
@@ -86,12 +85,13 @@ Seluruh layanan berjalan sebagai kontainer Docker di satu komputer sekolah. Akse
 |---|---|---|
 | `web` | Situs publik (build produksi) | Diganti hanya bila semua tes lulus (`infra/terbitkan.sh`) |
 | `web-dev` | Jalur kerja pengembang | Perubahan langsung terlihat; memakai API dan basis data yang sama |
-| `core-api` | API Laravel | Kode di-*bind mount*; vendor di volume Docker agar cepat |
+| `core-api` | API Laravel | Kode di-*bind mount*; vendor di volume Docker agar cepat; berjalan sebagai `www-data`, bukan root |
 | `core-api-e2e` | API untuk tes end-to-end | Basis data `school_platform_e2e` diisi sekolah fiktif setiap tes |
 | `scheduler` | Tugas terjadwal | Status sesi tiap menit, arsip log, pemantau uptime tiap 5 menit |
 | `video-render` | Perender video | Remotion dan Revideo, suara Piper lokal |
-| `db`, `redis` | Penyimpanan | PostgreSQL 16, Redis 7 |
-| `db-backup` | Pencadangan | Dump diverifikasi sebelum disimpan; uji pulih tersedia |
+| `db` | Penyimpanan | PostgreSQL 16 (juga cache, antrean, sesi, dan batas laju) |
+| `redis` | Cadangan ai-engine | Hanya di profil `ai-engine` (nonaktif); tanpa port di host |
+| `db-backup` | Pencadangan | Dienkripsi GPG AES-256; dump diverifikasi sebelum disimpan; uji pulih tersedia |
 | `cloudflared` | Tunnel publik | Token di `infra/.env`, tidak masuk repo |
 
 ## 4.3 Perancangan Basis Data

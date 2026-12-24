@@ -22,10 +22,10 @@ school-platform/
 | `web-dev`   | Next.js mode dev untuk mengedit (profil `dev`) | 3001 |
 | `scheduler` | Tugas terjadwal Laravel (arsip log, token kedaluwarsa) | –  |
 | `db-backup` | Backup harian database + file unggahan | –  |
-| `core-api`  | Laravel + Sanctum (token auth)    | 8000  |
+| `core-api`  | Laravel + Sanctum (token auth), berjalan sebagai `www-data` | 8000  |
 | `ai-engine` | Django + Django REST Framework    | 8001  |
 | `db`        | PostgreSQL 16                     | 5432  |
-| `redis`     | Redis 7                           | 6379  |
+| `redis`     | Redis 7, hanya profil `ai-engine` (core-api tidak memakainya) | –  |
 | `cloudflared` | Cloudflare named tunnel ke `web` (domain publik `web.saprapor.com`; token di `infra/.env`) | –  |
 
 ## Fitur
