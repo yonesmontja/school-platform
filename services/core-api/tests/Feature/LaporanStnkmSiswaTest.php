@@ -61,4 +61,36 @@ class LaporanStnkmSiswaTest extends TestCase
 
         $this->rincian('SIS-4')->assertStatus(404);
     }
+
+    public function test_jurnal_dibatasi_ke_rentang_periode_dan_libur_ikut_semester_berjalan(): void
+    {
+        // PER-T = Genap 2029/2030 (bawaan mulai 7 Jan 2030); tambah semester sebelum & sesudahnya
+        \App\Models\MasterPeriode::create(['id_periode' => 'PER-G', 'tahun_ajaran' => '2029/2030', 'semester' => 'Ganjil', 'status_aktif' => 'TUTUP']);
+        \App\Models\MasterPeriode::create(['id_periode' => 'PER-N', 'tahun_ajaran' => '2030/2031', 'semester' => 'Ganjil', 'status_aktif' => 'TUTUP']);
+        Model::unguarded(function () {
+            foreach (['JR-LIBUR-DES' => '2029-12-28', 'JR-LIBUR-JUL' => '2030-07-01', 'JR-BERIKUT' => '2030-07-22'] as $id => $tgl) {
+                TransJurnal::create(['id_jurnal' => $id, 'tanggal' => $tgl, 'id_siswa' => 'SIS-1', 'id_kelas' => 'KLS-A', 'id_guru' => 'GR-A',
+                    'narasi_kejadian' => 'Catatan.', 'mode_dampak' => 'PISAH', 'sensitif' => false, 'val_K' => 2, 'dicatat_oleh' => $this->sekolah->guruA->id]);
+            }
+        });
+
+        $per = \App\Models\MasterPeriode::find('PER-T');
+        [$dari, $sampai] = $per->rentangJurnal();
+        $this->assertSame('2030-01-07', $dari);
+        $this->assertSame(\App\Models\MasterPeriode::find('PER-N')->rentang()[0]->copy()->subDay()->toDateString(), $sampai);
+        // Periode paling awal tanpa batas bawah, paling akhir tanpa batas atas
+        $this->assertNull(\App\Models\MasterPeriode::find('PER-G')->rentangJurnal()[0]);
+        $this->assertNull(\App\Models\MasterPeriode::find('PER-N')->rentangJurnal()[1]);
+
+        $harap = ['JR-1', 'JR-2', 'JR-LIBUR-JUL'];
+        $this->assertEqualsCanonicalizing($harap, array_column($this->rincian()->assertOk()->json('jurnal'), 'id_jurnal'));
+        $laporan = $this->getJson('/api/laporan/stnkm?id_kelas=KLS-A&id_periode=PER-T')->assertOk()->json('jurnal');
+        $this->assertCount(3, $laporan);
+        $this->assertEqualsCanonicalizing(['2030-01-08', '2030-01-08', '2030-07-01'], array_map(fn($j) => substr($j['tanggal'], 0, 10), $laporan));
+        $dasbor = $this->getJson('/api/dashboard?id_periode=PER-T&id_kelas=KLS-A')->assertOk()->json('jurnal');
+        $this->assertCount(3, $dasbor);
+        // Libur Desember milik semester Ganjil sebelumnya
+        $ganjil = $this->getJson('/api/dashboard?id_periode=PER-G&id_kelas=KLS-A')->assertOk()->json('jurnal');
+        $this->assertSame(['2029-12-28'], array_map(fn($j) => substr($j['tanggal'], 0, 10), $ganjil));
+    }
 }

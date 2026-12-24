@@ -28,4 +28,31 @@ class MasterPeriode extends Model {
             ? [Carbon::create($th2, 1, 1)->startOfWeek()->addWeek()->startOfDay(), Carbon::create($th2, 6, 27)->endOfDay(), true]
             : [Carbon::create($th1, 7, 1)->startOfWeek()->addWeeks(2)->startOfDay(), Carbon::create($th1, 12, 19)->endOfDay(), true];
     }
+
+    /**
+     * Rentang jurnal milik periode ini (jurnal tidak punya kolom periode): sejak tanggal mulai periode sampai sehari
+     * sebelum periode berikutnya mulai, sehingga libur antarsemester ikut semester yang sedang berjalan dan tidak ada
+     * jurnal yang hilang. Periode paling awal juga memuat jurnal sebelum tanggal mulainya; periode paling akhir tanpa
+     * batas atas.
+     *
+     * @return array{0: ?string, 1: ?string} [dari, sampai] Y-m-d, null = tanpa batas
+     */
+    public function rentangJurnal(): array
+    {
+        $mulai = $this->rentang()[0];
+        $semua = static::all()->map(fn($p) => $p->rentang()[0])->sort();
+        $sebelum = $semua->filter(fn($m) => $m->lt($mulai));
+        $sesudah = $semua->first(fn($m) => $m->gt($mulai));
+        return [
+            $sebelum->isEmpty() ? null : $mulai->toDateString(),
+            $sesudah ? $sesudah->copy()->subDay()->toDateString() : null,
+        ];
+    }
+
+    /** Saring kueri jurnal (kolom `tanggal`) ke rentangJurnal() periode ini. */
+    public function batasiJurnal($query, string $kolom = 'tanggal')
+    {
+        [$dari, $sampai] = $this->rentangJurnal();
+        return $query->when($dari, fn($q) => $q->where($kolom, '>=', $dari))->when($sampai, fn($q) => $q->where($kolom, '<=', $sampai));
+    }
 }

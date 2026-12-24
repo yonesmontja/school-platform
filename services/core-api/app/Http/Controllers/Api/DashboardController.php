@@ -52,8 +52,9 @@ class DashboardController extends Controller
             ->when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))->tap($batasi)
             ->get(['id_siswa', 'id_kelas', 'tanggal', 'status_kehadiran']);
 
-        // Jurnal belum punya kolom periode; diambil per kelas seperti GAS
+        // Jurnal tidak punya kolom periode: dibatasi ke rentang tanggal milik periode (MasterPeriode::rentangJurnal)
         $jurnal = TransJurnal::when($idKelas, fn($q) => $q->where('id_kelas', $idKelas))->tap($batasi)
+            ->tap(fn($q) => \App\Models\MasterPeriode::find($request->id_periode)->batasiJurnal($q))
             ->orderBy('tanggal')
             ->get(['id_siswa', 'id_kelas', 'id_guru', 'tanggal', 'mode_dampak', 'sensitif', 'narasi_kejadian', 'val_S', 'val_T', 'val_N', 'val_K', 'val_M']);
         TransJurnal::samarkan($jurnal, $request->user());

@@ -35,9 +35,10 @@ class LaporanController extends Controller
             ->orderBy('tanggal')
             ->get(['id_siswa', 'id_mapel', 'id_materi', 'id_jenis', 'metode_stnkm', 'tanggal', 'tipe_nilai', 'nilai', 'poin_S', 'poin_T', 'poin_N', 'poin_K', 'poin_M']));
 
-        // Jurnal belum punya kolom periode, jadi diambil seluruh jurnal siswa kelas ini (sama seperti GAS);
-        // frontend membatasinya dengan rentang minggu sejak tanggal mulai semester
+        // Jurnal tidak punya kolom periode: dibatasi ke rentang tanggal milik periode (MasterPeriode::rentangJurnal);
+        // frontend membatasinya lagi dengan rentang minggu sejak tanggal mulai semester
         $jurnal = TransJurnal::where('id_kelas', $request->id_kelas)
+            ->tap(fn($q) => MasterPeriode::find($request->id_periode)->batasiJurnal($q))
             ->orderBy('tanggal')
             ->get(['id_siswa', 'tanggal', 'val_S', 'val_T', 'val_N', 'val_K', 'val_M']);
 
@@ -78,6 +79,7 @@ class LaporanController extends Controller
 
         $jurnal = TransJurnal::with(['guru:id_guru,nama_guru', 'pencatat:id,name,id_guru'])
             ->where('id_kelas', $request->id_kelas)->where('id_siswa', $siswa->id_siswa)
+            ->tap(fn($q) => MasterPeriode::find($request->id_periode)->batasiJurnal($q))
             ->orderBy('tanggal')->orderBy('created_at')->orderBy('id_jurnal') // urutan pasti untuk entri bertanggal sama
             ->get(['id_jurnal', 'id_siswa', 'id_kelas', 'id_guru', 'dicatat_oleh', 'tanggal', 'narasi_kejadian', 'mode_dampak', 'sensitif', 'val_S', 'val_T', 'val_N', 'val_K', 'val_M']);
         TransJurnal::samarkan($jurnal, $request->user());
