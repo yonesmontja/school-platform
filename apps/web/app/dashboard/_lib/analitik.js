@@ -35,7 +35,13 @@ export const EWS_DEFAULT = { belowKkmKritis: 2, alpaKritis: 3, absenPantau: 5, j
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
 
 export const num = (v) => parseFloat(v) || 0;
-export const rata = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
+// Poin STNKM / skor jurnal: 0 atau kosong = dimensi tidak dinilai (null), sama dengan Laporan STNKM (stnkmHitung.js)
+export const poin = (v) => { const x = parseFloat(v); return Number.isFinite(x) && x !== 0 ? x : null; };
+// Rata-rata mengabaikan null (dimensi tidak dinilai tidak menarik rata-rata ke 0)
+export const rata = (arr) => {
+  const isi = arr.filter((v) => v !== null && v !== undefined && !Number.isNaN(v));
+  return isi.length ? isi.reduce((a, b) => a + b, 0) / isi.length : null;
+};
 export const r1 = (v) => (v === null || v === undefined || Number.isNaN(v) ? null : Math.round(v * 10) / 10);
 export const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
 
@@ -99,7 +105,7 @@ export function buatKonteks(data) {
   };
 }
 
-const poinGabungan = (n) => rata(DIMENSI.map((d) => num(n[`poin_${d.key}`])));
+const poinGabungan = (n) => rata(DIMENSI.map((d) => poin(n[`poin_${d.key}`])));
 const indeksKarakter = (avgValK) => Math.max(0, Math.min(100, (avgValK + 5) * 10)); // skor jurnal -5..5 → 0..100
 
 // ================= KPI =================
@@ -110,8 +116,8 @@ export function hitungKPI(data, ctx) {
   const kkmRata = rata(mapelDinilai.map((id) => ctx.kkm(id))) ?? 75;
   const tuntas = nilai.length ? nilai.filter((n) => num(n.nilai) >= ctx.kkm(n.id_mapel)).length / nilai.length : null;
 
-  const aka = Object.fromEntries(DIMENSI.map((d) => [d.key, rata(nilai.map((n) => num(n[`poin_${d.key}`])))]));
-  const jur = Object.fromEntries(DIMENSI.map((d) => [d.key, rata(jurnal.map((j) => num(j[`val_${d.key}`])))]));
+  const aka = Object.fromEntries(DIMENSI.map((d) => [d.key, rata(nilai.map((n) => poin(n[`poin_${d.key}`])))]));
+  const jur = Object.fromEntries(DIMENSI.map((d) => [d.key, rata(jurnal.map((j) => poin(j[`val_${d.key}`])))]));
   const hadir = presensi.filter((p) => p.status_kehadiran === "HADIR").length;
 
   // Tren bulanan rata-rata nilai untuk sparkline & perubahan dari bulan sebelumnya
@@ -337,16 +343,19 @@ export function grafikProgres(data, ctx, { sumber = "AKADEMIK", siswa = "ALL", m
 
   // Entri: S-M dari sumber terpilih (nilai hanya yang ber-poin STNKM); B.Ind & Math selalu dari poin Teori nilai mapelnya
   const entri = [];
+  // Hanya dimensi yang dinilai (tidak 0/kosong) yang menyumbang, sama dengan sumbanganEntri() Laporan STNKM
+  const isiDimensi = (r, awalan) => Object.fromEntries(DIMENSI.map((d) => [d.key, poin(r[`${awalan}${d.key}`])]).filter(([, v]) => v !== null));
   data.nilai.filter(cocokSiswa).forEach((n) => {
-    const poin = {};
-    if (aka && DIMENSI.some((d) => num(n[`poin_${d.key}`]) !== 0)) DIMENSI.forEach((d) => { poin[d.key] = num(n[`poin_${d.key}`]); });
+    const p = aka ? isiDimensi(n, "poin_") : {};
     const k = khususDari(n);
-    if (k) poin[k.key] = num(n.poin_T);
-    if (Object.keys(poin).length) entri.push({ id_siswa: n.id_siswa, tanggal: String(n.tanggal).slice(0, 10), poin });
+    const teori = poin(n.poin_T);
+    if (k && teori !== null) p[k.key] = teori;
+    if (Object.keys(p).length) entri.push({ id_siswa: n.id_siswa, tanggal: String(n.tanggal).slice(0, 10), poin: p });
   });
-  if (!aka) data.jurnal.filter(cocokSiswa).forEach((j) => entri.push({
-    id_siswa: j.id_siswa, tanggal: String(j.tanggal).slice(0, 10), poin: Object.fromEntries(DIMENSI.map((d) => [d.key, num(j[`val_${d.key}`])])),
-  }));
+  if (!aka) data.jurnal.filter(cocokSiswa).forEach((j) => {
+    const p = isiDimensi(j, "val_");
+    if (Object.keys(p).length) entri.push({ id_siswa: j.id_siswa, tanggal: String(j.tanggal).slice(0, 10), poin: p });
+  });
   if (!entri.length) return kosong(aka ? "Belum ada nilai pada konteks ini." : "Belum ada jurnal atau nilai B.Ind/Math pada konteks ini.");
 
   const { ember, indeks } = emberProgres(entri.map((e) => e.tanggal), mode, tanggalMulai || tanggalMulaiSemester());
@@ -424,7 +433,7 @@ export function grafikProgres(data, ctx, { sumber = "AKADEMIK", siswa = "ALL", m
 // 2. Radar profil STNKM kelas (dan siswa terpilih)
 export function grafikRadar(data, ctx, { siswa = "ALL" }) {
   if (!data.nilai.length) return kosong("Belum ada nilai untuk membentuk profil STNKM.");
-  const profil = (rows) => DIMENSI.map((d) => r1(rata(rows.map((n) => num(n[`poin_${d.key}`])))));
+  const profil = (rows) => DIMENSI.map((d) => r1(rata(rows.map((n) => poin(n[`poin_${d.key}`])))));
   const datasets = [{ label: "Rata-rata kelas", data: profil(data.nilai), borderColor: "#3b82f6", backgroundColor: "rgba(59,130,246,.22)", pointBackgroundColor: "#3b82f6", borderWidth: 2 }];
   const milikSiswa = siswa !== "ALL" ? data.nilai.filter((n) => n.id_siswa === siswa) : [];
   if (milikSiswa.length) {
@@ -531,7 +540,7 @@ export function grafikKorelasi(data, ctx, { batas = 15 } = {}) {
       nama: s.nama_siswa,
       nilai: nil.length ? r1(rata(nil.map((n) => num(n.nilai)))) : null,
       hadir: pres.length ? r1((pres.filter((p) => p.status_kehadiran === "HADIR").length / pres.length) * 100) : null,
-      karakter: jur.length ? r1(indeksKarakter(rata(jur.map((j) => num(j.val_K))))) : null,
+      karakter: (() => { const k = rata(jur.map((j) => poin(j.val_K))); return k === null ? null : r1(indeksKarakter(k)); })(),
     };
   }).filter((b) => b.nilai !== null || b.hadir !== null || b.karakter !== null).slice(0, batas);
   if (!baris.length) return kosong("Belum ada data nilai, presensi, atau jurnal siswa.");
@@ -554,10 +563,10 @@ export function grafikKorelasi(data, ctx, { batas = 15 } = {}) {
 export const METRIK = [
   { id: "nilai_avg", label: "Rata-rata nilai", sumber: "nilai", agg: "avg", nilaiDari: (r) => num(r.nilai) },
   { id: "stnkm_avg", label: "Rata-rata poin STNKM (gabungan)", sumber: "nilai", agg: "avg", nilaiDari: poinGabungan },
-  ...DIMENSI.map((d) => ({ id: `poin_${d.key}`, label: `Poin ${d.label} (akademik)`, sumber: "nilai", agg: "avg", nilaiDari: (r) => num(r[`poin_${d.key}`]) })),
+  ...DIMENSI.map((d) => ({ id: `poin_${d.key}`, label: `Poin ${d.label} (akademik)`, sumber: "nilai", agg: "avg", nilaiDari: (r) => poin(r[`poin_${d.key}`]) })),
   { id: "tuntas_pct", label: "% Ketuntasan (nilai ≥ KKM)", sumber: "nilai", agg: "pct", cocok: (r, ctx) => num(r.nilai) >= ctx.kkm(r.id_mapel) },
   { id: "nilai_count", label: "Jumlah entri nilai", sumber: "nilai", agg: "count" },
-  ...DIMENSI.map((d) => ({ id: `jurnal_${d.key}`, label: `Skor jurnal ${d.label}`, sumber: "jurnal", agg: "avg", nilaiDari: (r) => num(r[`val_${d.key}`]) })),
+  ...DIMENSI.map((d) => ({ id: `jurnal_${d.key}`, label: `Skor jurnal ${d.label}`, sumber: "jurnal", agg: "avg", nilaiDari: (r) => poin(r[`val_${d.key}`]) })),
   { id: "jurnal_count", label: "Jumlah entri jurnal", sumber: "jurnal", agg: "count" },
   { id: "hadir_pct", label: "% Kehadiran", sumber: "presensi", agg: "pct", cocok: (r) => r.status_kehadiran === "HADIR" },
   { id: "alpa_count", label: "Jumlah alpa", sumber: "presensi", agg: "count", saring: (r) => r.status_kehadiran === "ALPA" },
