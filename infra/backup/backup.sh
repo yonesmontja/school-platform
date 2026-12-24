@@ -6,7 +6,10 @@
 #
 # Komputer sekolah belum tentu menyala tengah malam, jadi backup tidak menunggu jam tertentu:
 # begitu lewat BACKUP_HOUR dan backup hari ini belum ada, backup langsung dibuat.
+#
+# Semua backup dienkripsi (lihat kunci.sh); tanpa BACKUP_KUNCI tidak ada backup yang dibuat.
 set -eu
+. /backup/kunci.sh
 
 DIR=/backups
 KEEP_DAYS=${BACKUP_KEEP_DAYS:-14}
@@ -20,24 +23,33 @@ JAM=${BACKUP_HOUR:-1}
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
 backup_sekarang() {
+  if ! ada_kunci; then
+    log "GAGAL: BACKUP_KUNCI kosong di infra/.env; backup tidak dibuat tanpa enkripsi"; return 1
+  fi
   stamp=$(date +%Y-%m-%d_%H%M)
   mkdir -p "$DIR/harian" "$DIR/bulanan"
-  db="$DIR/harian/db_$stamp.dump"
-  files="$DIR/harian/storage_$stamp.tar.gz"
+  db="$DIR/harian/db_$stamp.dump.gpg"
+  files="$DIR/harian/storage_$stamp.tar.gz.gpg"
+  # sh tidak punya pipefail: kegagalan di sisi kiri pipa ditandai lewat berkas ini
+  gagal=$(mktemp)
 
   # Tulis ke file sementara dulu agar backup setengah jadi tidak dianggap backup sah
-  if ! pg_dump -Fc -Z 6 -f "$db.tmp"; then
-    rm -f "$db.tmp"; log "GAGAL: pg_dump"; return 1
+  { pg_dump -Fc -Z 6 || echo pg_dump > "$gagal"; } | enkripsi "$db.tmp" || echo enkripsi >> "$gagal"
+  if [ -s "$gagal" ]; then
+    rm -f "$db.tmp" "$gagal"; log "GAGAL: backup database"; return 1
   fi
-  # Pastikan arsip bisa dibaca kembali sebelum disimpan
-  if ! pg_restore -l "$db.tmp" > /dev/null; then
-    rm -f "$db.tmp"; log "GAGAL: arsip database rusak"; return 1
+  # Pastikan arsip bisa dibuka (integritas penuh) dan dibaca pg_restore sebelum disimpan
+  if ! dekripsi "$db.tmp" > /dev/null || ! dekripsi "$db.tmp" 2>/dev/null | pg_restore -l > /dev/null; then
+    rm -f "$db.tmp" "$gagal"; log "GAGAL: arsip database rusak"; return 1
   fi
   mv "$db.tmp" "$db"
 
-  if ! tar -czf "$files.tmp" -C /storage .; then
-    rm -f "$files.tmp"; log "GAGAL: arsip file unggahan"; return 1
+  { tar -cz -C /storage . || echo tar > "$gagal"; } | enkripsi "$files.tmp" || echo enkripsi >> "$gagal"
+  [ -s "$gagal" ] || { dekripsi "$files.tmp" || echo dekripsi > "$gagal"; } | tar -tz > /dev/null || echo isi > "$gagal"
+  if [ -s "$gagal" ]; then
+    rm -f "$files.tmp" "$gagal"; log "GAGAL: arsip file unggahan"; return 1
   fi
+  rm -f "$gagal"
   mv "$files.tmp" "$files"
 
   # Salinan pertama tiap bulan disimpan lebih lama
@@ -60,7 +72,7 @@ salin_ke_luar() {
   for f in "$@"; do
     cp "$f" "$SALINAN/$(basename "$f").tmp" && mv "$SALINAN/$(basename "$f").tmp" "$SALINAN/$(basename "$f")" || return 1
   done
-  for pola in 'db_*.dump' 'storage_*.tar.gz'; do
+  for pola in 'db_*.dump*' 'storage_*.tar.gz*'; do
     ls -1t "$SALINAN"/$pola 2>/dev/null | tail -n +"$((KEEP_SALINAN + 1))" | while read -r lama; do rm -f "$lama"; done
   done
   log "Salinan luar diperbarui ($SALINAN, simpan $KEEP_SALINAN terakhir)"
@@ -72,6 +84,7 @@ if [ "${1:-}" = "sekarang" ]; then
 fi
 
 log "Layanan backup aktif: harian setelah jam $JAM, simpan $KEEP_DAYS hari + $KEEP_MONTHS bulan, folder $DIR"
+ada_kunci && log "Enkripsi aktif (GPG AES-256)" || log "PERINGATAN: BACKUP_KUNCI kosong di infra/.env; backup tidak akan dibuat"
 [ -n "$SALINAN_AKTIF" ] && log "Salinan luar aktif: $KEEP_SALINAN backup terakhir ikut disalin" || log "Salinan luar belum diatur (BACKUP_SALINAN_DIR di infra/.env)"
 until pg_isready -q; do sleep 5; done
 while true; do

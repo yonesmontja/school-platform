@@ -336,9 +336,16 @@ Aplikasi bisa dibuka dari internet lewat tunnel cloudflared, jadi beberapa penga
 Service `db-backup` (lihat [infra/backup/backup.sh](infra/backup/backup.sh)) membuat backup harian ke folder
 `backups/` di root repo (di luar container, tidak ikut git):
 
-- `backups/harian/db_<tanggal>_<jam>.dump`: isi database (format `pg_dump -Fc`), diperiksa bisa dibaca sebelum disimpan
-- `backups/harian/storage_<tanggal>_<jam>.tar.gz`: file unggahan (tanda tangan, logo sekolah, lampiran jadwal/jurnal)
+- `backups/harian/db_<tanggal>_<jam>.dump.gpg`: isi database (format `pg_dump -Fc`), diperiksa bisa dibuka dan dibaca sebelum disimpan
+- `backups/harian/storage_<tanggal>_<jam>.tar.gz.gpg`: file unggahan (tanda tangan, logo sekolah, lampiran jadwal/jurnal)
 - `backups/bulanan/`: salinan pertama tiap bulan
+
+**Enkripsi.** Semua backup dienkripsi GPG (AES-256, isinya diperiksa utuh saat dibuka) dengan kata sandi
+`BACKUP_KUNCI` di `infra/.env` (lihat [infra/backup/kunci.sh](infra/backup/kunci.sh)). Tanpa kata sandi itu, backup
+tidak dibuat sama sekali, dan backup yang ada tidak bisa dibuka. **Simpan salinan kata sandinya di luar laptop**
+(pengelola sandi atau kertas di tempat aman): bila laptop hilang, backup di Google Drive hanya bisa dipulihkan
+dengan kata sandi itu. Membuat kata sandi baru: `openssl rand -base64 48`. Bila kata sandi diganti, backup lama tetap
+perlu kata sandi lama untuk dibuka. Backup lama tanpa enkripsi dienkripsi dengan `sh /backup/enkripsi-lama.sh`.
 
 Backup dibuat sekali sehari begitu lewat jam 01.00. Bila komputer mati pada jam itu, backup dibuat saat komputer
 menyala lagi. Backup harian disimpan 14 hari, bulanan 12 bulan. Semua bisa diatur di `infra/.env`:
@@ -352,6 +359,7 @@ menyala lagi. Backup harian disimpan 14 hari, bulanan 12 bulan. Semua bisa diatu
 | `BACKUP_TZ`          | `Asia/Jayapura` | Zona waktu penamaan dan jadwal                               |
 | `BACKUP_SALINAN_DIR` | (kosong)        | Salinan kedua opsional, mis. flashdisk (Google Drive cukup lewat cara di bawah) |
 | `BACKUP_SALINAN_KEEP`| `7`             | Jumlah backup terakhir yang disimpan di salinan kedua        |
+| `BACKUP_KUNCI`       | (wajib)         | Kata sandi enkripsi backup; tanpa ini tidak ada backup yang dibuat |
 
 ```bash
 cd infra
@@ -359,7 +367,7 @@ docker compose logs db-backup                                   # riwayat backup
 docker compose exec db-backup sh /backup/backup.sh sekarang     # backup manual saat ini juga
 docker compose exec db-backup sh /backup/restore.sh             # daftar backup yang tersedia
 docker compose exec db-backup sh /backup/uji-restore.sh         # uji pulihkan backup terbaru ke database sementara
-docker compose exec db-backup sh /backup/restore.sh /backups/harian/db_2026-11-02_0100.dump YA
+docker compose exec db-backup sh /backup/restore.sh /backups/harian/db_2026-11-02_0100.dump.gpg YA
 ```
 
 **Salinan di luar laptop (Google Drive).** Folder `backups/` disinkronkan ke Google Drive lewat Google Drive
@@ -368,8 +376,13 @@ for Desktop dalam mode *Stream files* (isi Drive tidak diunduh ke laptop): Prefe
 **Computers**. Backup yang dihapus karena lewat masa simpan ikut terhapus di Drive (masih ada di Sampah 30 hari).
 
 Restore menimpa seluruh database, jadi kondisi saat itu dibackup dulu secara otomatis, dan pemulihan berjalan
-dalam satu transaksi. File unggahan dipulihkan dengan mengekstrak arsipnya ke
-`services/core-api/storage/app/` (misalnya `tar -xzf backups/harian/storage_<tanggal>.tar.gz -C services/core-api/storage/app`).
+dalam satu transaksi. File unggahan dipulihkan dengan membuka arsipnya langsung ke `services/core-api/storage/app/`
+(dari Git Bash di folder `infra/`; hasil yang sudah dibuka sengaja tidak ditulis ke `backups/` yang tersinkron ke Drive):
+
+```bash
+docker compose exec -T db-backup sh /backup/buka.sh /backups/harian/storage_<tanggal>.tar.gz.gpg \
+  | tar -xzf - -C ../services/core-api/storage/app
+```
 
 ## Akun default
 

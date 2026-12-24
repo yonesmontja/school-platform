@@ -249,6 +249,8 @@ services:
       BACKUP_KEEP_MONTHS: ${BACKUP_KEEP_MONTHS:-12}
       BACKUP_SALINAN_AKTIF: ${BACKUP_SALINAN_DIR:+1}
       BACKUP_SALINAN_KEEP: ${BACKUP_SALINAN_KEEP:-7}
+      # Kata sandi enkripsi backup (GPG AES-256); tanpa ini backup tidak dibuat. Simpan salinannya di luar laptop.
+      BACKUP_KUNCI: ${BACKUP_KUNCI:-}
     depends_on:
       - db
     volumes:

@@ -24,14 +24,21 @@ for a in "$@"; do
 done
 
 bk() { MSYS_NO_PATHCONV=1 docker exec school_db_backup "$@"; }
-hapus() { [ "$SIMPAN" = 1 ] || bk dropdb --if-exists "$GLADI" > /dev/null 2>&1 || true; }
+# Backup terenkripsi dibuka ke /tmp di dalam wadah backup; dihapus lagi di akhir
+BUKA=/tmp/gladi.dump
+hapus() {
+  bk rm -f "$BUKA" > /dev/null 2>&1 || true
+  [ "$SIMPAN" = 1 ] || bk dropdb --if-exists "$GLADI" > /dev/null 2>&1 || true
+}
 trap hapus EXIT
 
 echo "== 1. Backup baru database utama"
 bk sh /backup/backup.sh sekarang | tail -1
-DUMP=$(bk sh -c 'ls -t /backups/harian/db_*.dump | head -1')
+SUMBER=$(bk sh -c 'ls -t /backups/harian/db_*.dump* | head -1')
+bk sh -c '. /backup/kunci.sh; baca_backup "$1" > "$2"' _ "$SUMBER" "$BUKA"
+DUMP=$BUKA
 TABEL=$(bk pg_restore -l "$DUMP" | grep -c "TABLE DATA" || true)
-echo "   $DUMP: $TABEL tabel berisi data"
+echo "   $SUMBER: $TABEL tabel berisi data"
 if [ "$TABEL" -lt 50 ]; then echo "Dump tampak tidak lengkap; gladi dibatalkan."; exit 1; fi
 
 echo "== 2. Salin ke database $GLADI"
