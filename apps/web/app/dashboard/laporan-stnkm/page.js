@@ -17,6 +17,7 @@ import {
   parseYmd, toYmd, seninDari, tanggalMulaiDefault, rataKunci, rataGabungan, rataJurnal, normalisasi, saring, bangunHarian, rekapSiswa,
   kolomTampil, fmt, angkaEkspor,
 } from "@/components/laporan/stnkmHitung";
+import TrenStnkm from "@/components/laporan/TrenStnkm";
 
 const getToken = () => localStorage.getItem("token");
 
@@ -157,6 +158,8 @@ function LaporanStnkm() {
   // Sumber STNKM: akademik (bawaan), jurnal, atau lengkap (dua sumbu / konversi 0–100)
   const [sumber, setSumber] = useState(() => sumberValid(params.get("sumber")));
   const [caraLengkap, setCaraLengkap] = useState(() => caraValid(params.get("cara")));
+  // Tab: rekap & grafik (bawaan) atau tren statistik (Theil-Sen + Mann-Kendall)
+  const [tab, setTab] = useState(() => (params.get("tab") === "tren" ? "tren" : "rekap"));
   // Kembali dari halaman rincian siswa: pulihkan filter tampilan setelah data kelas termuat
   const pulih = useRef(params.get("id_kelas") ? { mapel: params.get("mapel") || "", dari: +params.get("dari") || 0, sampai: +params.get("sampai") || 0 } : null);
 
@@ -706,7 +709,19 @@ function LaporanStnkm() {
         </div>
       </div>
 
-      {!filters.id_kelas || !filters.id_periode ? (
+      <ul className="nav nav-tabs mb-3" role="tablist" data-tab-laporan>
+        {[["rekap", "Rekap & grafik", "bi-table"], ["tren", "Tren", "bi-graph-down-arrow"]].map(([v, l, ik]) => (
+          <li key={v} className="nav-item" role="presentation">
+            <button type="button" role="tab" aria-selected={tab === v} className={`nav-link ${tab === v ? "active" : ""}`} onClick={() => setTab(v)} data-tab={v}>
+              <i className={`bi ${ik} me-1`} aria-hidden="true"></i>{l}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {tab === "tren" && filters.id_kelas && filters.id_periode ? (
+        <TrenStnkm idKelas={filters.id_kelas} idPeriode={filters.id_periode} />
+      ) : !filters.id_kelas || !filters.id_periode ? (
         <div className="card shadow-sm"><div className="card-body text-center py-5 text-muted">
           <i className="bi bi-bar-chart-line display-5 text-primary opacity-50"></i>
           <h5 className="fw-semibold mt-3">Pilih kelas dan periode untuk menampilkan laporan</h5>

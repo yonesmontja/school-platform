@@ -384,7 +384,7 @@ export const BAGIAN = [
     href: "/dashboard/peringatan-dini",
     langkah: [
       "Buka Laporan → Peringatan Dini. Wali kelas melihat siswa kelas binaannya; kepala sekolah, admin, dan peninjau melihat semua kelas.",
-      "Setiap siswa mendapat skor dari data yang sudah ada: alpa 30 hari terakhir, kehadiran yang menurun, mapel dengan rata-rata di bawah KKM, nilai terbaru yang turun, tes online yang tidak dikerjakan, dan pembinaan kehadiran yang masih berjalan.",
+      "Setiap siswa mendapat skor dari data yang sudah ada: alpa 30 hari terakhir, kehadiran yang menurun, mapel dengan rata-rata di bawah KKM, nilai terbaru yang turun, tren STNKM yang turun nyata, tes online yang tidak dikerjakan, dan pembinaan kehadiran yang masih berjalan.",
       "Tingkat: Risiko tinggi (skor 6 ke atas), Risiko sedang (3–5), Perlu perhatian (1–2), Aman (0). Tekan kartu ringkasan untuk menyaring per tingkat, atau pilih kelas.",
       "Baca alasannya di kartu siswa. Tekan ikon panah di samping alasan untuk membuka data terkait (presensi/pembinaan, Input Nilai, Bank Soal).",
       "Tekan Catat tindak lanjut dan tulis apa yang dilakukan (mis. menelepon orang tua, jadwal remedial). Siswa tertanda Sudah ditangani dan tidak lagi muncul di Perlu Tindakan, sampai muncul alasan jenis baru.",
@@ -1291,8 +1291,11 @@ export const BAGIAN = [
       "Atur Mode Waktu (harian, mingguan, bulanan), rentang minggu, mapel, dan siswa. Grafik hanya menampilkan nilai yang ada; nilai nol atau kosong tidak dihitung.",
       "Klik baris siswa di tabel Rekapitulasi untuk membuka rinciannya: tab Hari berisi setiap hari penilaian, tab Entri berisi setiap nilai dan jurnal lengkap dengan narasinya.",
       "Unduh rincian sebagai Excel (ringkasan, hari, dan entri), CSV, atau PDF. CSV dan PDF mengikuti tab yang sedang dibuka.",
+      "Buka tab Tren untuk melihat arah perkembangan tiap siswa dan kelas. Laju per bulan dihitung dengan kemiringan Theil-Sen; status Naik nyata atau Turun nyata muncul bila uji Mann-Kendall memberi p di bawah 0,05, dengan minimal 5 hari penilaian. Klik nama siswa untuk melihat grafiknya beserta garis tren, dan arah tiap dimensi S–M.",
+      "Tekan Analisis AI untuk ringkasan dan saran tindak lanjut dari angka tren kelas atau siswa yang dipilih, lalu Simpan sebagai catatan bila berguna. Catatan tersimpan tampil di bawah tabel tren.",
     ],
     tips: [
+      "AI hanya menerima angka tren dengan nama siswa diganti kode Siswa-NN; nama dipulihkan setelah jawaban kembali. Siswa yang trennya turun nyata otomatis muncul di Peringatan Dini.",
       "Jumlah Hari dan Entri di rincian selalu sama dengan angka di tabel, karena filter yang sedang aktif ikut terbawa.",
       "Narasi jurnal yang ditandai sensitif hanya tampil bagi guru penulis, wali kelas, dan pimpinan sekolah. Skornya tetap dihitung.",
     ],

@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AdministrasiController;
 use App\Http\Controllers\Api\SpmbController;
+use App\Http\Controllers\Api\TrenStnkmController;
 use App\Http\Controllers\Api\KeuanganController;
 use App\Http\Controllers\Api\SuratController;
 use App\Http\Controllers\Api\InventarisController;
@@ -1139,6 +1140,13 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/laporan/stnkm', [LaporanController::class, 'stnkm']);
         Route::get('/laporan/stnkm/siswa', [LaporanController::class, 'stnkmSiswa']);
+        Route::controller(TrenStnkmController::class)->prefix('laporan/stnkm/tren')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/analisis', 'analisis')->middleware('throttle:10,1');
+            Route::get('/catatan', 'catatan');
+            Route::post('/catatan', 'simpan');
+            Route::delete('/catatan/{id}', 'hapus')->whereNumber('id');
+        });
         Route::post('/whatsapp', [WhatsAppController::class, 'kirim']);
     });
 

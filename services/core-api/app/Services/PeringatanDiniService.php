@@ -63,12 +63,13 @@ class PeringatanDiniService
         $pembinaan = $this->pembinaan($id);
         $karakter = $this->karakter($id);
         $kenaikan = $this->kenaikan($siswa);
+        $stnkm = TrenStnkmService::perSiswa($id, $this->periode);
         $tindak = $this->periode
             ? TransPeringatanTindak::with('pembuat:id,name')->where('id_periode', $this->periode)->whereIn('id_siswa', $id)
                 ->orderByDesc('created_at')->get()->groupBy('id_siswa')
             : collect();
 
-        return $siswa->map(function (Student $s) use ($presensi, $nilai, $tes, $pembinaan, $karakter, $kenaikan, $tindak) {
+        return $siswa->map(function (Student $s) use ($presensi, $nilai, $tes, $pembinaan, $karakter, $kenaikan, $stnkm, $tindak) {
             $alasan = array_merge(
                 $presensi[$s->id_siswa]['alasan'] ?? [],
                 $nilai[$s->id_siswa]['alasan'] ?? [],
@@ -76,6 +77,7 @@ class PeringatanDiniService
                 $pembinaan[$s->id_siswa]['alasan'] ?? [],
                 $karakter[$s->id_siswa] ?? [],
                 $kenaikan[$s->id_siswa] ?? [],
+                $this->alasanStnkm($stnkm[$s->id_siswa] ?? null, $s->id_kelas),
             );
             usort($alasan, fn($a, $b) => $b['bobot'] <=> $a['bobot']);
             $skor = array_sum(array_column($alasan, 'bobot'));
@@ -166,6 +168,17 @@ class PeringatanDiniService
             $hasil[$idSiswa] = ['alasan' => $alasan, 'alpa' => $alpa->count(), 'hadir_persen' => $hadirPersen];
         }
         return $hasil;
+    }
+
+    /** Tren STNKM akademik semester aktif yang turun nyata (Theil-Sen + Mann-Kendall, p < 0,05). */
+    private function alasanStnkm(?array $t, ?string $idKelas): array
+    {
+        if (!$t || $t['status'] !== 'turun') return [];
+        $p = number_format($t['p'], 3, ',', '');
+        $laju = number_format(abs($t['laju_bulan']), 1, ',', '');
+        return [self::alasan('stnkm-turun', 'STNKM', 2, 'STNKM menurun',
+            "Turun {$laju} poin per bulan dari {$t['n']} hari penilaian (uji Mann-Kendall p = {$p}).",
+            '/dashboard/laporan-stnkm?' . http_build_query(array_filter(['id_kelas' => $idKelas, 'id_periode' => $this->periode, 'tab' => 'tren'])))];
     }
 
     /** Mapel dengan rata-rata nilai efektif di bawah KKM, dan nilai terbaru yang turun dibanding sebelumnya. */
