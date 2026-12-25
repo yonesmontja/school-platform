@@ -173,6 +173,20 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "atlas-papua", kelompok: "guru", judul: "Atlas Papua", icon: "bi-map",
+    href: "/dashboard/atlas-papua",
+    langkah: [
+      "Buka Perencanaan Ajar → Atlas Papua. Peta menampilkan Tanah Papua dengan enam provinsi; tombol Tanah Papua, Papua Tengah, dan Nabire langsung membuka tingkat itu.",
+      "Klik kabupaten untuk membuka provinsinya, lalu klik lagi untuk memilih kabupaten itu. Pada Nabire, panel kanan mendaftar 14 distrik (BPS 2020) beserta luasnya; klik distrik untuk membuka isinya.",
+      "Panel kanan memuat isi atlas wilayah: suku, bahasa daerah, potensi alam, budaya dan kearifan lokal, catatan untuk guru, serta materi bertanda Aset dan Peta Tema yang terkait.",
+      "Kepala sekolah atau admin menekan Isi atau Ubah untuk mengisi wilayah. Suku bisa dipilih dari data suku siswa agar jumlah siswanya ikut tampil, atau diketik bebas. Materi yang bisa ditautkan hanya yang bertanda Aset di semester aktif.",
+    ],
+    tips: [
+      "Sebaran siswa hanya berupa jumlah per suku. Suku dengan kurang dari 5 siswa ditulis < 5 agar tidak menunjuk anak tertentu; atlas tidak memuat alamat atau lokasi siswa.",
+      "Pakai atlas saat menyusun Peta Tema: wilayah yang sudah berisi potensi alam dan budaya bisa menjadi konteks lokal tema berikutnya.",
+    ],
+  },
+  {
     id: "nilai", kelompok: "guru", judul: "Input nilai per indikator", icon: "bi-pencil-square",
     href: "/dashboard/nilai",
     gambar: "/panduan/nilai.jpg",

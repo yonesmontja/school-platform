@@ -81,6 +81,7 @@ const MENU_GROUPS = [
       // STES × Aset (PBPM): heatmap cakupan & capaian + Filosofi lembaga; guru = kelas diampu & binaan (server)
       { href: "/dashboard/stes-aset", label: "STES × Aset", icon: "bi-grid-3x3-gap" },
       { href: "/dashboard/peta-pengetahuan", label: "Peta Pengetahuan", icon: "bi-diagram-3" },
+      { href: "/dashboard/atlas-papua", label: "Atlas Papua", icon: "bi-map" },
       { href: "/dashboard/pustaka-dokumen", label: "Pustaka Dokumen", icon: "bi-folder2-open" },
     ],
   },

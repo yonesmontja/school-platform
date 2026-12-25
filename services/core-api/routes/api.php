@@ -768,6 +768,11 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         // STES × Aset (PBPM): heatmap cakupan & capaian (guru: kelas diampu & binaan, dicek di layanan); Filosofi lembaga
         Route::get('/analitik/stes-aset', [\App\Http\Controllers\Api\StesAsetController::class, 'heatmap']);
         Route::get('/analitik/peta-pengetahuan', [\App\Http\Controllers\Api\StesAsetController::class, 'petaPengetahuan']);
+        Route::controller(\App\Http\Controllers\Api\AtlasPapuaController::class)->prefix('atlas-papua')->group(function () {
+            Route::get('/', 'index');
+            Route::get('/pilihan', 'pilihan');
+            Route::put('/{kode}', 'simpan')->where('kode', '[A-Za-z0-9:._ -]+')->middleware('role:admin,kepsek');
+        });
         Route::get('/filosofi', [\App\Http\Controllers\Api\StesAsetController::class, 'filosofi']);
         Route::put('/filosofi', [\App\Http\Controllers\Api\StesAsetController::class, 'simpanFilosofi'])->middleware('role:admin,kepsek');
         // Peringatan dini siswa: pengelola & wali kelas (dicek di controller)
