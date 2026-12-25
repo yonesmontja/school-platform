@@ -56,27 +56,15 @@ class IktpService
     }
 
     /**
-     * Data halaman untuk satu semester & kelas (opsional satu mapel): materi beserta IKTP & statistik, siswa rombel,
-     * dan nilai IKTP efektif per siswa.
+     * Nilai IKTP efektif [id_indikator => [id_siswa => nilai]]: remedial terbaru menang (urut tanggal), selain itu rata-rata
+     * nilai reguler; diagnostik tidak dihitung; remedial dibatasi KKM sesuai pengaturan. Dipakai juga profil STES × Aset.
      */
-    public static function peta(User $user, string $idPeriode, string $idKelas, ?string $idMapel = null): array
+    public static function nilaiEfektif(array $idIndikator, array $idSiswa): array
     {
-        $periode = MasterPeriode::findOrFail($idPeriode);
-        $tertutup = PengaturanRaporService::alasanTertutup($periode);
-        $materi = MasterMateri::with(['mapel:id_mapel,nama_mapel,kkm', 'indikator' => fn($q) => $q->orderBy('urutan')->orderBy('created_at'), 'indikator.sumber.materi.mapel:id_mapel,nama_mapel'])
-            ->where('id_periode', $idPeriode)->where('id_kelas', $idKelas)
-            ->when($idMapel, fn($q) => $q->where('id_mapel', $idMapel))
-            ->get()
-            ->sortBy(fn($m) => [$m->mapel?->nama_mapel, $m->nama_materi])->values();
-
-        $siswa = RiwayatRombel::anggota($idKelas, $idPeriode)->orderBy('nama_siswa')->get(['id_siswa', 'nama_siswa', 'nisn', 'jenis_kelamin']);
-        $idSiswa = $siswa->pluck('id_siswa');
-        $idInd = $materi->flatMap(fn($m) => $m->indikator->pluck('id_indikator'));
-
-        // Nilai IKTP efektif per siswa (urut tanggal: remedial terakhir menang)
+        if (!$idIndikator || !$idSiswa) return [];
         $baris = RemedialService::batasiNilai(DB::table('trans_nilai_indikator as ni')
             ->join('trans_nilai as n', 'n.id_nilai', '=', 'ni.id_nilai')
-            ->whereIn('ni.id_indikator', $idInd)->whereIn('n.id_siswa', $idSiswa)
+            ->whereIn('ni.id_indikator', $idIndikator)->whereIn('n.id_siswa', $idSiswa)
             ->where(fn($q) => $q->whereNull('n.id_jenis')->orWhereNotIn('n.id_jenis', TransNilai::jenisDiagnostik()))
             ->orderBy('n.tanggal')->orderBy('n.created_at')
             ->get(['ni.id_indikator', 'n.id_siswa', 'n.id_mapel', 'n.tipe_nilai', 'ni.nilai']));
@@ -94,6 +82,28 @@ class IktpService
                 $nilai[$ind][$sis] = round($p['remedial'] ?? (array_sum($p['reguler']) / max(1, count($p['reguler']))), 2);
             }
         }
+        return $nilai;
+    }
+
+    /**
+     * Data halaman untuk satu semester & kelas (opsional satu mapel): materi beserta IKTP & statistik, siswa rombel,
+     * dan nilai IKTP efektif per siswa.
+     */
+    public static function peta(User $user, string $idPeriode, string $idKelas, ?string $idMapel = null): array
+    {
+        $periode = MasterPeriode::findOrFail($idPeriode);
+        $tertutup = PengaturanRaporService::alasanTertutup($periode);
+        $materi = MasterMateri::with(['mapel:id_mapel,nama_mapel,kkm', 'indikator' => fn($q) => $q->orderBy('urutan')->orderBy('created_at'), 'indikator.sumber.materi.mapel:id_mapel,nama_mapel'])
+            ->where('id_periode', $idPeriode)->where('id_kelas', $idKelas)
+            ->when($idMapel, fn($q) => $q->where('id_mapel', $idMapel))
+            ->get()
+            ->sortBy(fn($m) => [$m->mapel?->nama_mapel, $m->nama_materi])->values();
+
+        $siswa = RiwayatRombel::anggota($idKelas, $idPeriode)->orderBy('nama_siswa')->get(['id_siswa', 'nama_siswa', 'nisn', 'jenis_kelamin']);
+        $idSiswa = $siswa->pluck('id_siswa');
+        $idInd = $materi->flatMap(fn($m) => $m->indikator->pluck('id_indikator'));
+
+        $nilai = self::nilaiEfektif($idInd->all(), $idSiswa->all());
 
         $hasil = $materi->map(function (MasterMateri $m) use ($user, $tertutup, $nilai, $idSiswa) {
             $kkm = (float) ($m->mapel?->kkm ?? 75);

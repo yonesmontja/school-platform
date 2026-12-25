@@ -95,6 +95,7 @@ Tahapan tersebut dijalankan berulang dalam 35 fase (riwayat lengkap di Lampiran 
 | III Analisis Sistem | Aktor, kebutuhan fungsional dan nonfungsional, diagram konteks, diagram use case, skenario use case. |
 | IV Perancangan Sistem | Arsitektur, deployment, model data (ERD), diagram urutan, diagram aktivitas, diagram status. |
 | V Implementasi | Teknologi, struktur kode, modul, keamanan, offline, integrasi AI, statistik sistem. |
-| VI Pengujian dan Evaluasi | Strategi pengujian, tes otomatis, uji coba lapangan, evaluasi kebutuhan. |
-| VII Penutup | Kesimpulan, keterbatasan, dan saran pengembangan. |
+| VI Metode Pengukuran dan Analisis Data | Dasar ilmiah, rumus, contoh penerapan, dan tindak lanjut untuk setiap metode: poin STNKM, ketuntasan IKTP, analisis butir, Peringatan Dini, penguasaan STES × Aset, lima metode tren (Theil-Sen + Mann-Kendall, OLS, LOESS, EWMA, Holt), sebaran kelas, dan profil per suku. |
+| VII Pengujian dan Evaluasi | Strategi pengujian, tes otomatis, uji coba lapangan, evaluasi kebutuhan. |
+| VIII Penutup | Kesimpulan, keterbatasan, dan saran pengembangan. |
 | Lampiran | Daftar endpoint API, daftar tabel, riwayat fase, glosarium (sebagian dihitung otomatis). |

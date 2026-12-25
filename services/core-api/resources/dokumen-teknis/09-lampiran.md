@@ -69,21 +69,29 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | CP | Capaian Pembelajaran per mata pelajaran, fase, dan elemen |
 | Diagram use case | Gambar yang menunjukkan siapa (aktor) memakai fungsi apa dari sistem |
 | Diagram urutan | Gambar urutan pesan antarbagian sistem dalam satu proses |
+| EWMA | *Exponentially Weighted Moving Average*: rata-rata bergerak berbobot eksponensial; di SAPrapor dipakai sebagai bagan kendali yang membandingkan anak dengan kebiasaannya sendiri |
 | ERD | *Entity Relationship Diagram*: gambar tabel data dan hubungannya |
+| Holt | Pemulusan eksponensial ganda (level + tren) untuk prakiraan 30 hari dengan selang prediksi 95% |
 | Fase A/B/C | Pembagian jenjang SD: kelas 1–2, 3–4, 5–6 |
 | Gladi | Uji coba sebuah proses (di SAPrapor: Tutup Semester) pada salinan data, sehingga data asli tidak berubah |
 | IKTP | Indikator Ketercapaian Tujuan Pembelajaran |
+| KDE | *Kernel Density Estimation*: kurva kepadatan halus dari sebaran nilai |
 | Kaldik | Kalender Akademik: tanggal semester, libur, kegiatan, dan minggu efektif satu tahun ajaran |
 | KKM | Kriteria Ketuntasan Minimal per mata pelajaran |
 | KKTP | Kriteria Ketercapaian Tujuan Pembelajaran; di SAPrapor pita predikat Cukup/Baik/Sangat Baik |
 | Muatan lokal | Mata pelajaran khas sekolah atau daerah yang dicetak di bagian tersendiri pada rapor |
+| LOESS | Regresi lokal berbobot yang menaksir kurva halus tanpa menetapkan bentuk fungsi |
+| Mann-Kendall | Uji nonparametrik untuk tren monoton; status "naik/turun nyata" bila p < 0,05 |
 | Middleware | Lapisan pemeriksa di server yang dijalankan sebelum permintaan diproses (login, peran, batas laju) |
 | Offline-first | Data disimpan dulu di perangkat lalu disinkronkan saat koneksi tersedia |
+| OLS | *Ordinary Least Squares*: regresi kuadrat terkecil, garis lurus atau kuadratik |
+| Pendidikan presisi | Pembelajaran yang menyesuaikan tindak lanjut dengan data tiap anak, lalu mengukur ulang hasilnya |
 | PIN tanda tangan | Enam angka rahasia milik penanda tangan untuk mengonfirmasi setiap tanda tangan elektronik |
 | PWA | *Progressive Web App*: situs yang dapat dipasang seperti aplikasi |
 | RPM | Perencanaan Pembelajaran Mendalam, format modul ajar 2025 |
 | Sanctum | Mekanisme token login Laravel |
 | STNKM | Skill, Teori, Nalar, Karakter, Minat: lima dimensi perkembangan siswa |
+| Theil-Sen | Kemiringan tren = median kemiringan semua pasangan titik; tahan terhadap pencilan |
 | TP | Tujuan Pembelajaran; di SAPrapor disimpan sebagai Materi |
 | LJK | Lembar Jawaban Komputer: lembar berisi bulatan yang dihitamkan siswa lalu dibaca mesin; di SAPrapor dibaca kamera HP |
 | Kiriman terlambat | Kiriman tugas yang masuk setelah tenggat; tetap diterima dan ditandai, kecuali guru sudah menutup tugasnya |

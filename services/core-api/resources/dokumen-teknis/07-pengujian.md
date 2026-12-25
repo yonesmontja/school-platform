@@ -1,11 +1,11 @@
-# Bab VI Pengujian dan Evaluasi
+# Bab VII Pengujian dan Evaluasi
 
-## 6.1 Strategi Pengujian
+## 7.1 Strategi Pengujian
 
 Pengujian dilakukan berlapis, dari yang paling cepat dan banyak hingga yang paling dekat dengan pengalaman pengguna:
 
 ```diagram
-{"jenis":"alir","nomor":"6.1","judul":"Lapisan pengujian SAPrapor",
+{"jenis":"alir","nomor":"7.1","judul":"Lapisan pengujian SAPrapor",
  "kolom_lebar":200,"baris_tinggi":78,
  "simpul":[
   {"id":"a","teks":"Uji lapangan & gladi","sub":"guru, wali kelas, orang tua; gladi Tutup Semester pada salinan data asli","x":1,"y":0,"w":250,"gaya":"aksen"},
@@ -25,7 +25,7 @@ Pengujian dilakukan berlapis, dari yang paling cepat dan banyak hingga yang pali
 | Gladi operasional | `semester:gladi` | Salinan data asli di basis data berakhiran `_gladi` | Sebelum pergantian semester |
 | Uji lapangan | Skenario tugas + lembar masukan | Situs publik, pengguna nyata | Setelah fitur inti stabil dan setelah perubahan besar |
 
-## 6.2 Tes Fitur Backend
+## 7.2 Tes Fitur Backend
 
 Setiap berkas tes membangun sekolah mini (2 guru, 2 rombel, 2 mapel, 4 siswa, satu akun untuk tiap peran) lalu memeriksa perilaku API dari sudut pandang tiap peran. Daftar berikut dibaca langsung dari folder tes saat dokumen dibuka:
 
@@ -40,13 +40,13 @@ Contoh hal yang dipastikan oleh tes:
 - Jam kirim akses WhatsApp tepat di tepinya: 07:29 ditolak, 07:30 dibuka, 12:00 ditutup, Sabtu ditutup.
 - Narasi jurnal sensitif disamarkan bagi yang tidak berhak, tetapi skornya tetap dihitung.
 
-## 6.3 Tes End-to-End
+## 7.3 Tes End-to-End
 
 Tes Playwright membuka halaman seperti pengguna sungguhan: masuk dengan peran tertentu, mengisi formulir, menekan tombol, dan memeriksa hasil yang tampil, termasuk unduhan, salinan papan klip, mode offline (jaringan diputus di browser), dan tangkapan layar untuk diperiksa manual. Per 25 November 2026 terdapat 42 berkas spesifikasi yang mencakup antara lain alur guru lengkap, Input Nilai dan pindah lembar, jurnal sensitif, offline, bank soal dan CBT, perangkat ajar, Peta Tema, Laporan STNKM dan rinciannya, administrasi (SPMB, keuangan, surat, inventaris), kartu pelajar, pesan orang tua, peringatan dini, kirim akses WhatsApp, dan dokumen teknis ini.
 
 Pada rilis 24 November 2026, gerbang rilis mencatat **256 tes backend (3.177 asersi) dan 92 tes web lulus** sebelum situs publik diganti.
 
-## 6.4 Pengujian Fungsional (Black-Box)
+## 7.4 Pengujian Fungsional (Black-Box)
 
 | No | Skenario | Masukan | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
@@ -63,7 +63,7 @@ Pada rilis 24 November 2026, gerbang rilis mencatat **256 tes backend (3.177 ase
 | 11 | Kirim akses WhatsApp di luar jam | Sabtu atau pukul 12:00 WIT | Ditolak dengan keterangan jam buka berikutnya | Sesuai (KirimAksesTest) |
 | 12 | Dokumen teknis oleh non-admin | Kepala sekolah membuka endpoint | 403 | Sesuai (DokumenTeknisTest) |
 
-## 6.5 Uji Coba Lapangan
+## 7.5 Uji Coba Lapangan
 
 Uji coba dilakukan bersama guru dan orang tua dengan 21 tugas yang mewakili pekerjaan nyata (mengisi nilai, menulis jurnal, mengisi presensi, menyusun tindak lanjut, mencetak rapor, membuka portal anak). Kriteria keberhasilan: semua temuan **Kritis** diperbaiki dan sekurang-kurangnya 17 dari 21 tugas diselesaikan **mandiri**.
 
@@ -85,7 +85,7 @@ Uji coba dilakukan bersama guru dan orang tua dengan 21 tugas yang mewakili peke
 
 Selain uji coba terstruktur, dasbor **Pemakaian Aplikasi** dipakai selama masa pakai nyata untuk melihat adopsi tiap fitur, guru yang belum aktif, dan hambatan teknis (permintaan gagal, rute paling lambat). Temuan dari pemakaian nyata menjadi fase 27 (penyempurnaan dari pemakaian sekolah).
 
-## 6.6 Evaluasi Nonfungsional
+## 7.6 Evaluasi Nonfungsional
 
 | Aspek | Temuan | Tindakan |
 |---|---|---|
@@ -96,7 +96,7 @@ Selain uji coba terstruktur, dasbor **Pemakaian Aplikasi** dipakai selama masa p
 | Ketersediaan | Situs bergantung pada satu komputer | Pemantau uptime mandiri tiap 5 menit dengan WA ke admin; backup harian dan salinan Google Drive |
 | Tes tidak stabil | Urutan entri bertanggal sama tidak pasti | Pengurutan deterministik dengan kunci tambahan |
 
-## 6.7 Evaluasi terhadap Rumusan Masalah
+## 7.7 Evaluasi terhadap Rumusan Masalah
 
 | Rumusan masalah | Jawaban sistem | Bukti |
 |---|---|---|

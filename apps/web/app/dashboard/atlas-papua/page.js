@@ -243,6 +243,11 @@ export default function AtlasPapua() {
   const [data, setData] = useState(null);
   const [peta, setPeta] = useState(null);
   const [pilih, setPilih] = useState("prov:PAPUA_TENGAH");
+  // Tautan dari Profil per suku (Laporan STNKM): ?kode=kab:Nabire membuka wilayah itu
+  useEffect(() => {
+    const k = new URLSearchParams(window.location.search).get("kode");
+    if (k) setPilih(k);
+  }, []);
   const [ubah, setUbah] = useState(false);
   const [pilihan, setPilihan] = useState(null);
 

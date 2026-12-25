@@ -132,7 +132,7 @@ Laporan STNKM dapat membaca keduanya terpisah, atau bersama-sama dengan dua sumb
 
 ## 2.5 Pembelajaran Berbasis Data dan Peringatan Dini
 
-Data yang terintegrasi memungkinkan sekolah bergerak dari pelaporan ke **tindakan dini**. SAPrapor menghitung beberapa sinyal secara otomatis: indikator dengan ketuntasan terendah, efektivitas tiap bentuk tindak lanjut, skor risiko siswa (alpa dan tren kehadiran, mapel di bawah KKM, nilai menurun, tes terlewat, catatan perilaku negatif), risiko tidak naik kelas sepanjang tahun, serta TP yang lemah lintas angkatan. Prinsipnya, notifikasi **dihitung dari data** dan hilang sendiri setelah pekerjaannya selesai, sehingga guru tidak dibebani daftar tugas yang harus ditutup manual.
+Data yang terintegrasi memungkinkan sekolah bergerak dari pelaporan ke **tindakan dini**. SAPrapor menghitung beberapa sinyal secara otomatis: indikator dengan ketuntasan terendah, efektivitas tiap bentuk tindak lanjut, skor risiko siswa (alpa dan tren kehadiran, mapel di bawah KKM, nilai menurun, tes terlewat, catatan perilaku negatif), risiko tidak naik kelas sepanjang tahun, serta TP yang lemah lintas angkatan. Prinsipnya, notifikasi **dihitung dari data** dan hilang sendiri setelah pekerjaannya selesai, sehingga guru tidak dibebani daftar tugas yang harus ditutup manual. Dasar statistik setiap sinyal, termasuk lima metode analisis tren STNKM yang dapat dipilih guru, diuraikan pada Bab VI.
 
 ## 2.6 Offline-First dan Aplikasi Web Progresif
 

@@ -6,19 +6,27 @@ use App\Http\Controllers\Controller;
 use App\Models\CatatanTrenStnkm;
 use App\Services\SoalAIService;
 use App\Services\TrenStnkmService;
+use App\Support\StatistikTren;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Tab Tren di Laporan STNKM: tren per siswa & kelas (Theil-Sen + Mann-Kendall), ringkasan AI atas angka tren
- * (siswa disamarkan Siswa-NN), dan catatan analisis yang disimpan. Akses sama dengan Laporan STNKM.
+ * Tab Tren di Laporan STNKM: tren per siswa & kelas dengan metode pilihan guru (Theil-Sen + Mann-Kendall, OLS, LOESS,
+ * EWMA, Holt), profil kelas (sebaran, suku, STES × Aset), ringkasan AI atas angka metode yang dipilih (siswa disamarkan
+ * Siswa-NN), dan catatan analisis yang disimpan. Akses sama dengan Laporan STNKM.
  */
 class TrenStnkmController extends Controller
 {
     public function index(Request $request)
     {
         $v = $this->saring($request);
-        return response()->json(['data' => TrenStnkmService::kelas($v['id_kelas'], $v['id_periode'], $v['sumber'] ?? 'AKADEMIK')]);
+        return response()->json(['data' => TrenStnkmService::kelas($v['id_kelas'], $v['id_periode'], $v['sumber'] ?? 'AKADEMIK', $v['metode'] ?? 'THEIL_SEN', (int) ($v['derajat'] ?? 1))]);
+    }
+
+    public function profil(Request $request)
+    {
+        $v = $this->saring($request);
+        return response()->json(['data' => TrenStnkmService::profil($v['id_kelas'], $v['id_periode'], $v['sumber'] ?? 'AKADEMIK', $v['metode'] ?? 'THEIL_SEN', (int) ($v['derajat'] ?? 1))]);
     }
 
     public function analisis(Request $request, SoalAIService $ai)
@@ -28,7 +36,10 @@ class TrenStnkmController extends Controller
             'id_siswa' => 'nullable|string|max:50',
         ]);
         $sumber = $v['sumber'] ?? 'AKADEMIK';
-        $tren = TrenStnkmService::kelas($v['id_kelas'], $v['id_periode'], $sumber);
+        $metode = $v['metode'] ?? 'THEIL_SEN';
+        $derajat = (int) ($v['derajat'] ?? 1);
+        $tren = TrenStnkmService::kelas($v['id_kelas'], $v['id_periode'], $sumber, $metode, $derajat);
+        $profil = TrenStnkmService::profil($v['id_kelas'], $v['id_periode'], $sumber, $metode, $derajat, $tren);
 
         // Kode Siswa-NN menurut urutan nama di kelas; nama asli tidak pernah dikirim ke AI
         $kode = [];
@@ -39,7 +50,7 @@ class TrenStnkmController extends Controller
             $siswa = $siswa->where('id_siswa', $v['id_siswa']);
         }
         abort_unless($siswa->contains(fn($s) => $s['status'] !== 'kurang') || $tren['kelas_tren']['status'] !== 'kurang', 422,
-            'Data belum cukup: tren butuh minimal ' . TrenStnkmService::MIN_TITIK . ' hari penilaian.');
+            'Data belum cukup: metode ini butuh minimal ' . $tren['metode']['min_titik'] . ' hari penilaian.');
 
         $angka = [
             'kelas' => $tren['kelas']?->nama_kelas,
@@ -47,13 +58,23 @@ class TrenStnkmController extends Controller
             'sumber' => $sumber,
             'skala' => $sumber === 'JURNAL' ? 'skor jurnal anekdotal -5..+5' : 'poin 0-100',
             'fokus' => empty($v['id_siswa']) ? 'kelas' : $kode[$v['id_siswa']],
-            'kelas_tren' => collect($tren['kelas_tren'])->except('titik')->all(),
+            'metode' => ['nama' => $tren['metode']['nama'], 'derajat' => $tren['metode']['derajat'], 'arti_angka' => $tren['metode']['penjelasan']],
+            'kelas_tren' => collect($tren['kelas_tren'])->except(['titik', 'kurva'])->all(),
             'ringkas' => $tren['ringkas'],
             'siswa' => $siswa->map(fn($s) => [
                 'kode' => $kode[$s['id_siswa']],
                 'n' => $s['n'], 'rata' => $s['rata'], 'laju_bulan' => $s['laju_bulan'], 'p' => $s['p'], 'status' => $s['status'],
+                'rinci' => $s['rinci'], 'prakiraan' => $s['prakiraan'] ?? null,
                 'dimensi' => $s['dimensi'],
+                'penguasaan_stes_aset' => array_filter($profil['stes']['siswa'][$s['id_siswa']] ?? []),
             ])->values()->all(),
+            // Profil kelas tanpa nama: sebaran rata-rata siswa, kelompok suku (≥ 5 siswa), penguasaan STES × Aset kelas
+            'profil' => empty($v['id_siswa']) ? [
+                'sebaran' => collect($profil['sebaran'])->except(['kelas', 'kde', 'normal'])->all()
+                    + ['histogram' => collect($profil['sebaran']['kelas'] ?? [])->map(fn($k) => "{$k['dari']}–{$k['sampai']}: {$k['jumlah']} siswa")->all()],
+                'suku' => collect($profil['suku']['kelompok'])->map(fn($g) => collect($g)->except(['id_suku'])->all())->all(),
+                'stes_aset_kelas' => $profil['stes']['kelas'],
+            ] : null,
         ];
         $hasil = $ai->analisisTrenStnkm($angka, $v['ai_mode']);
         if ($hasil === null) return response()->json(['message' => $ai->galat() ?: 'AI tidak memberi jawaban.'], 422);
@@ -71,7 +92,7 @@ class TrenStnkmController extends Controller
                 'saran' => $daftar($hasil['saran'] ?? []),
                 'keterbatasan' => $pulihkan($hasil['keterbatasan'] ?? ''),
             ],
-            'angka' => ['kelas_tren' => $angka['kelas_tren'], 'ringkas' => $angka['ringkas'], 'siswa' => count($angka['siswa'])],
+            'angka' => ['metode' => $tren['metode']['kode'], 'derajat' => $tren['metode']['derajat'], 'kelas_tren' => $angka['kelas_tren'], 'ringkas' => $angka['ringkas'], 'siswa' => count($angka['siswa'])],
         ]]);
     }
 
@@ -124,6 +145,8 @@ class TrenStnkmController extends Controller
             'id_kelas' => 'required|exists:classes,id_kelas',
             'id_periode' => 'required|exists:master_periode,id_periode',
             'sumber' => ['nullable', Rule::in(TrenStnkmService::SUMBER)],
+            'metode' => ['nullable', Rule::in(array_keys(StatistikTren::METODE))],
+            'derajat' => 'nullable|integer|in:1,2',
         ] + $tambahan);
         abort_unless($request->user()->menjangkauKelas($v['id_kelas']), 403, 'Laporan kelas ini hanya untuk guru pengampu, wali kelas, dan pimpinan sekolah.');
         return $v;

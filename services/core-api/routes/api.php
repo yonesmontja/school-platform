@@ -1147,6 +1147,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::get('/laporan/stnkm/siswa', [LaporanController::class, 'stnkmSiswa']);
         Route::controller(TrenStnkmController::class)->prefix('laporan/stnkm/tren')->group(function () {
             Route::get('/', 'index');
+            Route::get('/profil', 'profil');
             Route::post('/analisis', 'analisis')->middleware('throttle:10,1');
             Route::get('/catatan', 'catatan');
             Route::post('/catatan', 'simpan');

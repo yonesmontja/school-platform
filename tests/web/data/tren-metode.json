@@ -1,0 +1,5547 @@
+{
+    "THEIL_SEN": {
+        "kelas": {
+            "id_kelas": "KLS-E4A",
+            "nama_kelas": "4A"
+        },
+        "periode": {
+            "id_periode": "PER-E2E",
+            "tahun_ajaran": "2026\/2027",
+            "semester": "Ganjil"
+        },
+        "sumber": "AKADEMIK",
+        "metode": {
+            "kode": "THEIL_SEN",
+            "nama": "Theil-Sen + Mann-Kendall",
+            "derajat": null,
+            "min_titik": 5,
+            "alfa": 0.05,
+            "penjelasan": "\"laju_bulan\" = kemiringan Theil-Sen (median kemiringan semua pasangan titik) per 30 hari; \"p\" = nilai p uji Mann-Kendall; naik\/turun = tren monoton nyata (p < 0,05)."
+        },
+        "daftar_metode": [
+            {
+                "kode": "THEIL_SEN",
+                "nama": "Theil-Sen + Mann-Kendall",
+                "min_titik": 5
+            },
+            {
+                "kode": "OLS",
+                "nama": "Regresi kuadrat terkecil (OLS)",
+                "min_titik": 5
+            },
+            {
+                "kode": "LOESS",
+                "nama": "LOESS (regresi lokal)",
+                "min_titik": 5
+            },
+            {
+                "kode": "EWMA",
+                "nama": "EWMA (bagan kendali)",
+                "min_titik": 5
+            },
+            {
+                "kode": "HOLT",
+                "nama": "Holt (prakiraan)",
+                "min_titik": 8
+            }
+        ],
+        "kelas_tren": {
+            "n": 11,
+            "rata": 69.66,
+            "laju_bulan": 1.03,
+            "p": 0.0224,
+            "status": "naik",
+            "awal": 68.58,
+            "akhir": 70.99,
+            "rinci": {
+                "tau": 0.545,
+                "z": 2.283,
+                "s": 30,
+                "min_titik": 5
+            },
+            "kurva": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 68.58
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 68.78
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 69.03
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69.27
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 69.51
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.78
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 69.99
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.23
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 70.51
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 70.99
+                }
+            ],
+            "tau": 0.545,
+            "z": 2.283,
+            "dari": "2026-07-20",
+            "sampai": "2026-09-28",
+            "titik": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 67.5
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.5
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 70.25
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.5
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.25
+                }
+            ]
+        },
+        "siswa": [
+            {
+                "id_siswa": "SIS-E1",
+                "nama_siswa": "Abner Kogoya",
+                "n": 11,
+                "rata": 67.27,
+                "laju_bulan": 8.37,
+                "p": 0.0002,
+                "status": "naik",
+                "awal": 58.42,
+                "akhir": 77.95,
+                "rinci": {
+                    "tau": 0.891,
+                    "z": 3.737,
+                    "s": 49,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58.42
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 60.09
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 62.05
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 65.95
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 68.19
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 69.86
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71.81
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 74.05
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77.95
+                    }
+                ],
+                "tau": 0.891,
+                "z": 3.737,
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 8.37,
+                        "p": 0.0002,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 8.37,
+                        "p": 0.0002,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 8.37,
+                        "p": 0.0002,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E2",
+                "nama_siswa": "Debora Tabuni",
+                "n": 11,
+                "rata": 68.73,
+                "laju_bulan": 4.19,
+                "p": 0.2386,
+                "status": "stabil",
+                "awal": 64.19,
+                "akhir": 73.95,
+                "rinci": {
+                    "tau": 0.291,
+                    "z": 1.179,
+                    "s": 16,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 64.19
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 65.02
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 66.98
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 67.95
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 69.07
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 69.91
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.88
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72.98
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 73.95
+                    }
+                ],
+                "tau": 0.291,
+                "z": 1.179,
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 4.19,
+                        "p": 0.2386,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 4.19,
+                        "p": 0.2386,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 4.19,
+                        "p": 0.2386,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E3",
+                "nama_siswa": "Natan Murib",
+                "n": 11,
+                "rata": 70.64,
+                "laju_bulan": 0,
+                "p": 1,
+                "status": "stabil",
+                "awal": 70,
+                "akhir": 70,
+                "rinci": {
+                    "tau": 0,
+                    "z": 0,
+                    "s": 0,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "tau": 0,
+                "z": 0,
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 0,
+                        "p": 1,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 0,
+                        "p": 1,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 0,
+                        "p": 1,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E4",
+                "nama_siswa": "Rahel Yikwa",
+                "n": 11,
+                "rata": 72,
+                "laju_bulan": -7.89,
+                "p": 0.006,
+                "status": "turun",
+                "awal": 80.74,
+                "akhir": 62.32,
+                "rinci": {
+                    "tau": -0.655,
+                    "z": -2.75,
+                    "s": -36,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 80.74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 79.16
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 77.32
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 75.47
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 73.63
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 71.53
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 69.95
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 68.11
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 64.16
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 62.32
+                    }
+                ],
+                "tau": -0.655,
+                "z": -2.75,
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 78
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 60
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -7.89,
+                        "p": 0.006,
+                        "status": "turun"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -7.89,
+                        "p": 0.006,
+                        "status": "turun"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -7.89,
+                        "p": 0.006,
+                        "status": "turun"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            }
+        ],
+        "ringkas": {
+            "naik": 1,
+            "turun": 1,
+            "stabil": 2,
+            "kurang": 0
+        }
+    },
+    "OLS": {
+        "kelas": {
+            "id_kelas": "KLS-E4A",
+            "nama_kelas": "4A"
+        },
+        "periode": {
+            "id_periode": "PER-E2E",
+            "tahun_ajaran": "2026\/2027",
+            "semester": "Ganjil"
+        },
+        "sumber": "AKADEMIK",
+        "metode": {
+            "kode": "OLS",
+            "nama": "Regresi kuadrat terkecil (OLS)",
+            "derajat": 1,
+            "min_titik": 5,
+            "alfa": 0.05,
+            "penjelasan": "\"laju_bulan\" = kemiringan garis kuadrat terkecil per 30 hari (derajat 2: laju pada titik terakhir); \"p\" = nilai p uji t kemiringan (derajat 2: uji F model); \"r2\" = proporsi variasi yang dijelaskan garis; naik\/turun = p < 0,05."
+        },
+        "daftar_metode": [
+            {
+                "kode": "THEIL_SEN",
+                "nama": "Theil-Sen + Mann-Kendall",
+                "min_titik": 5
+            },
+            {
+                "kode": "OLS",
+                "nama": "Regresi kuadrat terkecil (OLS)",
+                "min_titik": 5
+            },
+            {
+                "kode": "LOESS",
+                "nama": "LOESS (regresi lokal)",
+                "min_titik": 5
+            },
+            {
+                "kode": "EWMA",
+                "nama": "EWMA (bagan kendali)",
+                "min_titik": 5
+            },
+            {
+                "kode": "HOLT",
+                "nama": "Holt (prakiraan)",
+                "min_titik": 8
+            }
+        ],
+        "kelas_tren": {
+            "n": 11,
+            "rata": 69.66,
+            "laju_bulan": 0.87,
+            "p": 0.0346,
+            "status": "naik",
+            "awal": 68.66,
+            "akhir": 70.69,
+            "rinci": {
+                "derajat": 1,
+                "r2": 0.4071,
+                "t": 2.4861,
+                "df": 9,
+                "se_laju": 0.351,
+                "ci_bawah": 0.0786,
+                "ci_atas": 1.6666,
+                "min_titik": 5
+            },
+            "kurva": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 68.66
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 68.83
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 69.04
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69.24
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 69.44
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.67
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 69.85
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.05
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 70.29
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.49
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 70.69
+                }
+            ],
+            "dari": "2026-07-20",
+            "sampai": "2026-09-28",
+            "titik": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 67.5
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.5
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 70.25
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.5
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.25
+                }
+            ]
+        },
+        "siswa": [
+            {
+                "id_siswa": "SIS-E1",
+                "nama_siswa": "Abner Kogoya",
+                "n": 11,
+                "rata": 67.27,
+                "laju_bulan": 8.05,
+                "p": 0,
+                "status": "naik",
+                "awal": 58.03,
+                "akhir": 76.81,
+                "rinci": {
+                    "derajat": 1,
+                    "r2": 0.9549,
+                    "t": 13.8049,
+                    "df": 9,
+                    "se_laju": 0.5832,
+                    "ci_bawah": 6.7322,
+                    "ci_atas": 9.371,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58.03
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 59.64
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 61.51
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63.39
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 65.27
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 67.42
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 69.03
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.91
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 73.06
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74.93
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 76.81
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 8.05,
+                        "p": 0,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 8.05,
+                        "p": 0,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 8.05,
+                        "p": 0,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E2",
+                "nama_siswa": "Debora Tabuni",
+                "n": 11,
+                "rata": 68.73,
+                "laju_bulan": 2.58,
+                "p": 0.232,
+                "status": "stabil",
+                "awal": 65.77,
+                "akhir": 71.78,
+                "rinci": {
+                    "derajat": 1,
+                    "r2": 0.1543,
+                    "t": 1.2816,
+                    "df": 9,
+                    "se_laju": 2.0095,
+                    "ci_bawah": -1.9703,
+                    "ci_atas": 7.1212,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 65.77
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 66.28
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66.89
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 67.49
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 68.09
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 68.77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 69.29
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69.89
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70.58
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 71.18
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 71.78
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 2.58,
+                        "p": 0.232,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 2.58,
+                        "p": 0.232,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 2.58,
+                        "p": 0.232,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E3",
+                "nama_siswa": "Natan Murib",
+                "n": 11,
+                "rata": 70.64,
+                "laju_bulan": 0,
+                "p": 0.9937,
+                "status": "stabil",
+                "awal": 70.63,
+                "akhir": 70.64,
+                "rinci": {
+                    "derajat": 1,
+                    "r2": 0,
+                    "t": 0.0081,
+                    "df": 9,
+                    "se_laju": 0.5489,
+                    "ci_bawah": -1.2373,
+                    "ci_atas": 1.2463,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70.63
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70.63
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 70.63
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 70.63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.64
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 0,
+                        "p": 0.9937,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 0,
+                        "p": 0.9937,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 0,
+                        "p": 0.9937,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E4",
+                "nama_siswa": "Rahel Yikwa",
+                "n": 11,
+                "rata": 72,
+                "laju_bulan": -7.14,
+                "p": 0.0007,
+                "status": "turun",
+                "awal": 80.2,
+                "akhir": 63.54,
+                "rinci": {
+                    "derajat": 1,
+                    "r2": 0.7408,
+                    "t": -5.0711,
+                    "df": 9,
+                    "se_laju": 1.4082,
+                    "ci_bawah": -10.3267,
+                    "ci_atas": -3.9555,
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 80.2
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 78.77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 77.11
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 75.44
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 73.77
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 71.87
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70.44
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 68.78
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66.87
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 65.21
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 63.54
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 78
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 60
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -7.14,
+                        "p": 0.0007,
+                        "status": "turun"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -7.14,
+                        "p": 0.0007,
+                        "status": "turun"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -7.14,
+                        "p": 0.0007,
+                        "status": "turun"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            }
+        ],
+        "ringkas": {
+            "naik": 1,
+            "turun": 1,
+            "stabil": 2,
+            "kurang": 0
+        }
+    },
+    "OLS2": {
+        "kelas": {
+            "id_kelas": "KLS-E4A",
+            "nama_kelas": "4A"
+        },
+        "periode": {
+            "id_periode": "PER-E2E",
+            "tahun_ajaran": "2026\/2027",
+            "semester": "Ganjil"
+        },
+        "sumber": "AKADEMIK",
+        "metode": {
+            "kode": "OLS",
+            "nama": "Regresi kuadrat terkecil (OLS)",
+            "derajat": 2,
+            "min_titik": 8,
+            "alfa": 0.05,
+            "penjelasan": "\"laju_bulan\" = kemiringan garis kuadrat terkecil per 30 hari (derajat 2: laju pada titik terakhir); \"p\" = nilai p uji t kemiringan (derajat 2: uji F model); \"r2\" = proporsi variasi yang dijelaskan garis; naik\/turun = p < 0,05."
+        },
+        "daftar_metode": [
+            {
+                "kode": "THEIL_SEN",
+                "nama": "Theil-Sen + Mann-Kendall",
+                "min_titik": 5
+            },
+            {
+                "kode": "OLS",
+                "nama": "Regresi kuadrat terkecil (OLS)",
+                "min_titik": 5
+            },
+            {
+                "kode": "LOESS",
+                "nama": "LOESS (regresi lokal)",
+                "min_titik": 5
+            },
+            {
+                "kode": "EWMA",
+                "nama": "EWMA (bagan kendali)",
+                "min_titik": 5
+            },
+            {
+                "kode": "HOLT",
+                "nama": "Holt (prakiraan)",
+                "min_titik": 8
+            }
+        ],
+        "kelas_tren": {
+            "n": 11,
+            "rata": 69.66,
+            "laju_bulan": 2.68,
+            "p": 0.0443,
+            "status": "naik",
+            "awal": 69.27,
+            "akhir": 71.33,
+            "rinci": {
+                "derajat": 2,
+                "r2": 0.5412,
+                "r2_suai": 0.4265,
+                "r2_linear": 0.4071,
+                "f_kuadrat": 2.3378,
+                "p_kuadrat": 0.1648,
+                "lengkung_bermakna": false,
+                "laju_awal": -0.9125,
+                "laju_akhir": 2.6792,
+                "bentuk": "hampir lurus (naik)",
+                "df": 8,
+                "puncak_tanggal": "2026-08-07",
+                "min_titik": 8
+            },
+            "kurva": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.27
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 69.11
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 69.01
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 69.07
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.25
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 69.46
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 69.78
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 70.24
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.74
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.33
+                }
+            ],
+            "dari": "2026-07-20",
+            "sampai": "2026-09-28",
+            "titik": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 67.5
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.5
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 70.25
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.5
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.25
+                }
+            ]
+        },
+        "siswa": [
+            {
+                "id_siswa": "SIS-E1",
+                "nama_siswa": "Abner Kogoya",
+                "n": 11,
+                "rata": 67.27,
+                "laju_bulan": 9.45,
+                "p": 0,
+                "status": "naik",
+                "awal": 58.5,
+                "akhir": 77.3,
+                "rinci": {
+                    "derajat": 2,
+                    "r2": 0.9571,
+                    "r2_suai": 0.9464,
+                    "r2_linear": 0.9549,
+                    "f_kuadrat": 0.4133,
+                    "p_kuadrat": 0.5383,
+                    "lengkung_bermakna": false,
+                    "laju_awal": 6.669,
+                    "laju_akhir": 9.4508,
+                    "bentuk": "hampir lurus (naik)",
+                    "puncak_x": null,
+                    "df": 8,
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58.5
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 59.85
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 61.5
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63.21
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 64.98
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 67.09
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 68.72
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 73.02
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75.13
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77.3
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 9.45,
+                        "p": 0,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 9.45,
+                        "p": 0,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 9.45,
+                        "p": 0,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E2",
+                "nama_siswa": "Debora Tabuni",
+                "n": 11,
+                "rata": 68.73,
+                "laju_bulan": 23.13,
+                "p": 0.0001,
+                "status": "naik",
+                "awal": 72.69,
+                "akhir": 78.98,
+                "rinci": {
+                    "derajat": 2,
+                    "r2": 0.9093,
+                    "r2_suai": 0.8866,
+                    "r2_linear": 0.1543,
+                    "f_kuadrat": 66.5984,
+                    "p_kuadrat": 0,
+                    "lengkung_bermakna": true,
+                    "laju_awal": -17.7315,
+                    "laju_akhir": 23.127,
+                    "bentuk": "turun lalu naik",
+                    "df": 8,
+                    "puncak_tanggal": "2026-08-19",
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 72.69
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 69.49
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66.65
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64.76
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 63.82
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63.92
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 64.81
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 66.73
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70.1
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74.06
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78.98
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 23.13,
+                        "p": 0.0001,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 23.13,
+                        "p": 0.0001,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 23.13,
+                        "p": 0.0001,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E3",
+                "nama_siswa": "Natan Murib",
+                "n": 11,
+                "rata": 70.64,
+                "laju_bulan": -0.78,
+                "p": 0.932,
+                "status": "stabil",
+                "awal": 70.37,
+                "akhir": 70.37,
+                "rinci": {
+                    "derajat": 2,
+                    "r2": 0.0174,
+                    "r2_suai": -0.2282,
+                    "r2_linear": 0,
+                    "f_kuadrat": 0.142,
+                    "p_kuadrat": 0.7161,
+                    "lengkung_bermakna": false,
+                    "laju_awal": 0.7798,
+                    "laju_akhir": -0.7802,
+                    "bentuk": "tanpa pola nyata",
+                    "df": 8,
+                    "puncak_tanggal": "2026-08-24",
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70.37
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70.51
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 70.74
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70.8
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 70.82
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70.81
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.76
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70.66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70.53
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.37
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -0.78,
+                        "p": 0.932,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -0.78,
+                        "p": 0.932,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -0.78,
+                        "p": 0.932,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E4",
+                "nama_siswa": "Rahel Yikwa",
+                "n": 11,
+                "rata": 72,
+                "laju_bulan": -21.08,
+                "p": 0,
+                "status": "turun",
+                "awal": 75.51,
+                "akhir": 58.65,
+                "rinci": {
+                    "derajat": 2,
+                    "r2": 0.9576,
+                    "r2_suai": 0.947,
+                    "r2_linear": 0.7408,
+                    "f_kuadrat": 40.8778,
+                    "p_kuadrat": 0.0002,
+                    "lengkung_bermakna": true,
+                    "laju_awal": 6.6326,
+                    "laju_akhir": -21.0807,
+                    "bentuk": "naik lalu turun",
+                    "df": 8,
+                    "puncak_tanggal": "2026-08-06",
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 75.51
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 76.6
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 77.27
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 77.29
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76.67
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 75.16
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 73.48
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.92
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 67.2
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 63.25
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 58.65
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 78
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 60
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -21.08,
+                        "p": 0,
+                        "status": "turun"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -21.08,
+                        "p": 0,
+                        "status": "turun"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -21.08,
+                        "p": 0,
+                        "status": "turun"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            }
+        ],
+        "ringkas": {
+            "naik": 2,
+            "turun": 1,
+            "stabil": 1,
+            "kurang": 0
+        }
+    },
+    "LOESS": {
+        "kelas": {
+            "id_kelas": "KLS-E4A",
+            "nama_kelas": "4A"
+        },
+        "periode": {
+            "id_periode": "PER-E2E",
+            "tahun_ajaran": "2026\/2027",
+            "semester": "Ganjil"
+        },
+        "sumber": "AKADEMIK",
+        "metode": {
+            "kode": "LOESS",
+            "nama": "LOESS (regresi lokal)",
+            "derajat": null,
+            "min_titik": 5,
+            "alfa": 0.05,
+            "penjelasan": "kurva halus regresi lokal; \"laju_bulan\" = laju kurva pada titik terakhir per 30 hari; \"bentuk\" = pola naik\/datar\/turun dari awal ke akhir; status bersifat deskriptif: naik\/turun bila perubahan kurva dari awal ke akhir melebihi simpangan sisa, tanpa uji signifikansi."
+        },
+        "daftar_metode": [
+            {
+                "kode": "THEIL_SEN",
+                "nama": "Theil-Sen + Mann-Kendall",
+                "min_titik": 5
+            },
+            {
+                "kode": "OLS",
+                "nama": "Regresi kuadrat terkecil (OLS)",
+                "min_titik": 5
+            },
+            {
+                "kode": "LOESS",
+                "nama": "LOESS (regresi lokal)",
+                "min_titik": 5
+            },
+            {
+                "kode": "EWMA",
+                "nama": "EWMA (bagan kendali)",
+                "min_titik": 5
+            },
+            {
+                "kode": "HOLT",
+                "nama": "Holt (prakiraan)",
+                "min_titik": 8
+            }
+        ],
+        "kelas_tren": {
+            "n": 11,
+            "rata": 69.66,
+            "laju_bulan": 1.28,
+            "p": null,
+            "status": "naik",
+            "awal": 69.36,
+            "akhir": 71.04,
+            "rinci": {
+                "span": 0.75,
+                "q": 9,
+                "iterasi_robust": 2,
+                "perubahan": 1.6777,
+                "sd_sisa": 0.6316,
+                "laju_awal": -0.2053,
+                "laju_tengah": 1.7925,
+                "laju_akhir": 1.2802,
+                "bentuk": "datar lalu naik",
+                "min_titik": 5
+            },
+            "kurva": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.36
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 69.3
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 69.26
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69.24
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 69.17
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.51
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 69.77
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.07
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 70.44
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.74
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.04
+                }
+            ],
+            "dari": "2026-07-20",
+            "sampai": "2026-09-28",
+            "titik": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 67.5
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.5
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 70.25
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.5
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.25
+                }
+            ]
+        },
+        "siswa": [
+            {
+                "id_siswa": "SIS-E1",
+                "nama_siswa": "Abner Kogoya",
+                "n": 11,
+                "rata": 67.27,
+                "laju_bulan": 8.6,
+                "p": null,
+                "status": "naik",
+                "awal": 58.29,
+                "akhir": 77.2,
+                "rinci": {
+                    "span": 0.75,
+                    "q": 9,
+                    "iterasi_robust": 2,
+                    "perubahan": 18.9132,
+                    "sd_sisa": 1.5219,
+                    "laju_awal": 7.718,
+                    "laju_tengah": 8.1421,
+                    "laju_akhir": 8.6037,
+                    "bentuk": "naik",
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58.29
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 59.83
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 61.64
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63.44
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 65.24
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 67.49
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 68.97
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.87
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 73.18
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75.19
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77.2
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 8.6,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 8.6,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 8.6,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E2",
+                "nama_siswa": "Debora Tabuni",
+                "n": 11,
+                "rata": 68.73,
+                "laju_bulan": 11.34,
+                "p": null,
+                "status": "naik",
+                "awal": 69.96,
+                "akhir": 76.99,
+                "rinci": {
+                    "span": 0.75,
+                    "q": 9,
+                    "iterasi_robust": 2,
+                    "perubahan": 7.0325,
+                    "sd_sisa": 1.3359,
+                    "laju_awal": -4.018,
+                    "laju_tengah": 7.9615,
+                    "laju_akhir": 11.3409,
+                    "bentuk": "turun lalu naik",
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 69.96
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 69.1
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 68.18
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 67.32
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66.22
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 64.84
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 65.88
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 68.64
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71.7
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74.35
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 76.99
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 11.34,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 11.34,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 11.34,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E3",
+                "nama_siswa": "Natan Murib",
+                "n": 11,
+                "rata": 70.64,
+                "laju_bulan": -0.32,
+                "p": null,
+                "status": "stabil",
+                "awal": 70.37,
+                "akhir": 70.37,
+                "rinci": {
+                    "span": 0.75,
+                    "q": 9,
+                    "iterasi_robust": 2,
+                    "perubahan": -0.0072,
+                    "sd_sisa": 0.9208,
+                    "laju_awal": 0.284,
+                    "laju_tengah": -0.0083,
+                    "laju_akhir": -0.3159,
+                    "bentuk": "datar",
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70.37
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70.43
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 70.5
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 70.58
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70.61
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 70.64
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70.62
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.61
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70.52
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70.44
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.37
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -0.32,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -0.32,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -0.32,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E4",
+                "nama_siswa": "Rahel Yikwa",
+                "n": 11,
+                "rata": 72,
+                "laju_bulan": -12.97,
+                "p": null,
+                "status": "turun",
+                "awal": 76.46,
+                "akhir": 59.84,
+                "rinci": {
+                    "span": 0.75,
+                    "q": 9,
+                    "iterasi_robust": 2,
+                    "perubahan": -16.6211,
+                    "sd_sisa": 1.2475,
+                    "laju_awal": -0.6407,
+                    "laju_tengah": -7.8561,
+                    "laju_akhir": -12.9727,
+                    "bentuk": "datar lalu turun",
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76.46
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 76.36
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 76.17
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 75.88
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 75.41
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73.68
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 71.93
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69.16
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 65.87
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62.89
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 59.84
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 78
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 60
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -12.97,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -12.97,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -12.97,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            }
+        ],
+        "ringkas": {
+            "naik": 2,
+            "turun": 1,
+            "stabil": 1,
+            "kurang": 0
+        }
+    },
+    "EWMA": {
+        "kelas": {
+            "id_kelas": "KLS-E4A",
+            "nama_kelas": "4A"
+        },
+        "periode": {
+            "id_periode": "PER-E2E",
+            "tahun_ajaran": "2026\/2027",
+            "semester": "Ganjil"
+        },
+        "sumber": "AKADEMIK",
+        "metode": {
+            "kode": "EWMA",
+            "nama": "EWMA (bagan kendali)",
+            "derajat": null,
+            "min_titik": 5,
+            "alfa": 0.05,
+            "penjelasan": "rata-rata bergerak berbobot eksponensial dibandingkan dengan batas kendali 3 sigma dari kebiasaan awal siswa; naik\/turun = nilai EWMA terakhir keluar dari batas atas\/bawah (pergeseran nyata dari kebiasaan), stabil = masih dalam batas."
+        },
+        "daftar_metode": [
+            {
+                "kode": "THEIL_SEN",
+                "nama": "Theil-Sen + Mann-Kendall",
+                "min_titik": 5
+            },
+            {
+                "kode": "OLS",
+                "nama": "Regresi kuadrat terkecil (OLS)",
+                "min_titik": 5
+            },
+            {
+                "kode": "LOESS",
+                "nama": "LOESS (regresi lokal)",
+                "min_titik": 5
+            },
+            {
+                "kode": "EWMA",
+                "nama": "EWMA (bagan kendali)",
+                "min_titik": 5
+            },
+            {
+                "kode": "HOLT",
+                "nama": "Holt (prakiraan)",
+                "min_titik": 8
+            }
+        ],
+        "kelas_tren": {
+            "n": 11,
+            "rata": 69.66,
+            "laju_bulan": null,
+            "p": null,
+            "status": "naik",
+            "awal": null,
+            "akhir": null,
+            "rinci": {
+                "lambda": 0.2,
+                "L": 3,
+                "fase_awal": 5,
+                "target": 68.9,
+                "sigma": 0.8644,
+                "ewma_akhir": 70.0352,
+                "batas_atas": 69.7612,
+                "batas_bawah": 68.0388,
+                "pergeseran": 1.1352,
+                "sinyal": 1,
+                "sinyal_pertama": "2026-09-28",
+                "sinyal_tanggal": [
+                    "2026-09-28"
+                ],
+                "min_titik": 5
+            },
+            "kurva": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.02,
+                    "bawah": 68.38,
+                    "atas": 69.42
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 69.22,
+                    "bawah": 68.24,
+                    "atas": 69.56
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 68.87,
+                    "bawah": 68.16,
+                    "atas": 69.64
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 68.9,
+                    "bawah": 68.11,
+                    "atas": 69.69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.82,
+                    "bawah": 68.08,
+                    "atas": 69.72
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 68.95,
+                    "bawah": 68.07,
+                    "atas": 69.73
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 69.21,
+                    "bawah": 68.05,
+                    "atas": 69.75
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 69.47,
+                    "bawah": 68.05,
+                    "atas": 69.75
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.48,
+                    "bawah": 68.04,
+                    "atas": 69.76
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 69.73,
+                    "bawah": 68.04,
+                    "atas": 69.76
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 70.04,
+                    "bawah": 68.04,
+                    "atas": 69.76
+                }
+            ],
+            "dari": "2026-07-20",
+            "sampai": "2026-09-28",
+            "titik": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 67.5
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.5
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 70.25
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.5
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.25
+                }
+            ]
+        },
+        "siswa": [
+            {
+                "id_siswa": "SIS-E1",
+                "nama_siswa": "Abner Kogoya",
+                "n": 11,
+                "rata": 67.27,
+                "laju_bulan": null,
+                "p": null,
+                "status": "naik",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "lambda": 0.2,
+                    "L": 3,
+                    "fase_awal": 5,
+                    "target": 61.8,
+                    "sigma": 2.305,
+                    "ewma_akhir": 70.4045,
+                    "batas_atas": 64.0964,
+                    "batas_bawah": 59.5036,
+                    "pergeseran": 8.6045,
+                    "sinyal": 5,
+                    "sinyal_pertama": "2026-08-30",
+                    "sinyal_tanggal": [
+                        "2026-08-30",
+                        "2026-09-06",
+                        "2026-09-14",
+                        "2026-09-21",
+                        "2026-09-28"
+                    ],
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 61.04,
+                        "bawah": 60.42,
+                        "atas": 63.18
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61.03,
+                        "bawah": 60.03,
+                        "atas": 63.57
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60.83,
+                        "bawah": 59.82,
+                        "atas": 63.78
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 61.46,
+                        "bawah": 59.7,
+                        "atas": 63.9
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62.37,
+                        "bawah": 59.62,
+                        "atas": 63.98
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 62.89,
+                        "bawah": 59.58,
+                        "atas": 64.02
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 64.32,
+                        "bawah": 59.55,
+                        "atas": 64.05
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 65.85,
+                        "bawah": 59.53,
+                        "atas": 64.07
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66.88,
+                        "bawah": 59.52,
+                        "atas": 64.08
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 68.51,
+                        "bawah": 59.51,
+                        "atas": 64.09
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.4,
+                        "bawah": 59.5,
+                        "atas": 64.1
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E2",
+                "nama_siswa": "Debora Tabuni",
+                "n": 11,
+                "rata": 68.73,
+                "laju_bulan": null,
+                "p": null,
+                "status": "naik",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "lambda": 0.2,
+                    "L": 3,
+                    "fase_awal": 5,
+                    "target": 67,
+                    "sigma": 2.3936,
+                    "ewma_akhir": 70.3881,
+                    "batas_atas": 69.3848,
+                    "batas_bawah": 64.6152,
+                    "pergeseran": 3.3881,
+                    "sinyal": 1,
+                    "sinyal_pertama": "2026-09-28",
+                    "sinyal_tanggal": [
+                        "2026-09-28"
+                    ],
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 68.4,
+                        "bawah": 65.56,
+                        "atas": 68.44
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 68.72,
+                        "bawah": 65.16,
+                        "atas": 68.84
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 68.18,
+                        "bawah": 64.94,
+                        "atas": 69.06
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 67.14,
+                        "bawah": 64.82,
+                        "atas": 69.18
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66.11,
+                        "bawah": 64.74,
+                        "atas": 69.26
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65.49,
+                        "bawah": 64.69,
+                        "atas": 69.31
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 65.59,
+                        "bawah": 64.66,
+                        "atas": 69.34
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 66.27,
+                        "bawah": 64.64,
+                        "atas": 69.36
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 67.42,
+                        "bawah": 64.63,
+                        "atas": 69.37
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 68.74,
+                        "bawah": 64.62,
+                        "atas": 69.38
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.39,
+                        "bawah": 64.62,
+                        "atas": 69.38
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E3",
+                "nama_siswa": "Natan Murib",
+                "n": 11,
+                "rata": 70.64,
+                "laju_bulan": null,
+                "p": null,
+                "status": "stabil",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "lambda": 0.2,
+                    "L": 3,
+                    "fase_awal": 5,
+                    "target": 70.4,
+                    "sigma": 1.9504,
+                    "ewma_akhir": 70.5874,
+                    "batas_atas": 72.3431,
+                    "batas_bawah": 68.4569,
+                    "pergeseran": 0.1874,
+                    "sinyal": 0,
+                    "sinyal_pertama": null,
+                    "sinyal_tanggal": [],
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70.32,
+                        "bawah": 69.23,
+                        "atas": 71.57
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70.66,
+                        "bawah": 68.9,
+                        "atas": 71.9
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 70.32,
+                        "bawah": 68.72,
+                        "atas": 72.08
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 70.46,
+                        "bawah": 68.62,
+                        "atas": 72.18
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70.37,
+                        "bawah": 68.56,
+                        "atas": 72.24
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 70.89,
+                        "bawah": 68.52,
+                        "atas": 72.28
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70.72,
+                        "bawah": 68.49,
+                        "atas": 72.31
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.77,
+                        "bawah": 68.48,
+                        "atas": 72.32
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 70.42,
+                        "bawah": 68.47,
+                        "atas": 72.33
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70.73,
+                        "bawah": 68.46,
+                        "atas": 72.34
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.59,
+                        "bawah": 68.46,
+                        "atas": 72.34
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E4",
+                "nama_siswa": "Rahel Yikwa",
+                "n": 11,
+                "rata": 72,
+                "laju_bulan": null,
+                "p": null,
+                "status": "turun",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "lambda": 0.2,
+                    "L": 3,
+                    "fase_awal": 5,
+                    "target": 76.4,
+                    "sigma": 2.305,
+                    "ewma_akhir": 68.7608,
+                    "batas_atas": 78.6964,
+                    "batas_bawah": 74.1036,
+                    "pergeseran": -7.6392,
+                    "sinyal": 3,
+                    "sinyal_pertama": "2026-09-14",
+                    "sinyal_tanggal": [
+                        "2026-09-14",
+                        "2026-09-21",
+                        "2026-09-28"
+                    ],
+                    "min_titik": 5
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76.32,
+                        "bawah": 75.02,
+                        "atas": 77.78
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 76.46,
+                        "bawah": 74.63,
+                        "atas": 78.17
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 76.16,
+                        "bawah": 74.42,
+                        "atas": 78.38
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 76.53,
+                        "bawah": 74.3,
+                        "atas": 78.5
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76.43,
+                        "bawah": 74.22,
+                        "atas": 78.58
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 76.54,
+                        "bawah": 74.18,
+                        "atas": 78.62
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 76.23,
+                        "bawah": 74.15,
+                        "atas": 78.65
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 74.99,
+                        "bawah": 74.13,
+                        "atas": 78.67
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 73.19,
+                        "bawah": 74.12,
+                        "atas": 78.68
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70.95,
+                        "bawah": 74.11,
+                        "atas": 78.69
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 68.76,
+                        "bawah": 74.1,
+                        "atas": 78.7
+                    }
+                ],
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 78
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 60
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            }
+        ],
+        "ringkas": {
+            "naik": 2,
+            "turun": 1,
+            "stabil": 1,
+            "kurang": 0
+        }
+    },
+    "HOLT": {
+        "kelas": {
+            "id_kelas": "KLS-E4A",
+            "nama_kelas": "4A"
+        },
+        "periode": {
+            "id_periode": "PER-E2E",
+            "tahun_ajaran": "2026\/2027",
+            "semester": "Ganjil"
+        },
+        "sumber": "AKADEMIK",
+        "metode": {
+            "kode": "HOLT",
+            "nama": "Holt (prakiraan)",
+            "derajat": null,
+            "min_titik": 8,
+            "alfa": 0.05,
+            "penjelasan": "pemulusan eksponensial ganda (level + tren); \"laju_bulan\" = tren terkini per 30 hari; \"prakiraan\" = perkiraan nilai 30 hari ke depan dengan selang prediksi 95%; naik\/turun bila selang prakiraan tidak memuat level saat ini."
+        },
+        "daftar_metode": [
+            {
+                "kode": "THEIL_SEN",
+                "nama": "Theil-Sen + Mann-Kendall",
+                "min_titik": 5
+            },
+            {
+                "kode": "OLS",
+                "nama": "Regresi kuadrat terkecil (OLS)",
+                "min_titik": 5
+            },
+            {
+                "kode": "LOESS",
+                "nama": "LOESS (regresi lokal)",
+                "min_titik": 5
+            },
+            {
+                "kode": "EWMA",
+                "nama": "EWMA (bagan kendali)",
+                "min_titik": 5
+            },
+            {
+                "kode": "HOLT",
+                "nama": "Holt (prakiraan)",
+                "min_titik": 8
+            }
+        ],
+        "kelas_tren": {
+            "n": 11,
+            "rata": 69.66,
+            "laju_bulan": 1.53,
+            "p": null,
+            "status": "stabil",
+            "awal": null,
+            "akhir": null,
+            "rinci": {
+                "alfa": 0.1,
+                "beta": 0.05,
+                "rmse": 1.2731,
+                "langkah": 4,
+                "level_akhir": 71.0209,
+                "prakiraan": 72.5472,
+                "prakiraan_bawah": 70.0071,
+                "prakiraan_atas": 75.0874,
+                "min_titik": 8
+            },
+            "kurva": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 68.8
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 68.81
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.58
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.01
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 69.65
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.21
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 70.01
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.49
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.02
+                }
+            ],
+            "prakiraan": {
+                "tanggal": "2026-10-28",
+                "nilai": 72.55,
+                "bawah": 70.01,
+                "atas": 75.09
+            },
+            "dari": "2026-07-20",
+            "sampai": "2026-09-28",
+            "titik": [
+                {
+                    "tanggal": "2026-07-20",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-07-26",
+                    "nilai": 70
+                },
+                {
+                    "tanggal": "2026-08-02",
+                    "nilai": 67.5
+                },
+                {
+                    "tanggal": "2026-08-09",
+                    "nilai": 69
+                },
+                {
+                    "tanggal": "2026-08-16",
+                    "nilai": 68.5
+                },
+                {
+                    "tanggal": "2026-08-24",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-08-30",
+                    "nilai": 70.25
+                },
+                {
+                    "tanggal": "2026-09-06",
+                    "nilai": 70.5
+                },
+                {
+                    "tanggal": "2026-09-14",
+                    "nilai": 69.5
+                },
+                {
+                    "tanggal": "2026-09-21",
+                    "nilai": 70.75
+                },
+                {
+                    "tanggal": "2026-09-28",
+                    "nilai": 71.25
+                }
+            ]
+        },
+        "siswa": [
+            {
+                "id_siswa": "SIS-E1",
+                "nama_siswa": "Abner Kogoya",
+                "n": 11,
+                "rata": 67.27,
+                "laju_bulan": 9.03,
+                "p": null,
+                "status": "naik",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "alfa": 0.1,
+                    "beta": 0.05,
+                    "rmse": 2.3894,
+                    "langkah": 4,
+                    "level_akhir": 77.2323,
+                    "prakiraan": 86.2629,
+                    "prakiraan_bawah": 81.4953,
+                    "prakiraan_atas": 91.0305,
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 61.9
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64.1
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66.18
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 66.65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 69.02
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71.51
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72.34
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74.54
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77.23
+                    }
+                ],
+                "prakiraan": {
+                    "tanggal": "2026-10-28",
+                    "nilai": 86.26,
+                    "bawah": 81.5,
+                    "atas": 91.03
+                },
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 58
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 61
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 60
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 64
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 65
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 78
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 9.03,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 9.03,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 9.03,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E2",
+                "nama_siswa": "Debora Tabuni",
+                "n": 11,
+                "rata": 68.73,
+                "laju_bulan": 12.82,
+                "p": null,
+                "status": "naik",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "alfa": 0.9,
+                    "beta": 0.5,
+                    "rmse": 1.3755,
+                    "langkah": 4,
+                    "level_akhir": 77,
+                    "prakiraan": 89.8238,
+                    "prakiraan_bawah": 80.8317,
+                    "prakiraan_atas": 98.8159,
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "prakiraan": {
+                    "tanggal": "2026-10-28",
+                    "nilai": 89.82,
+                    "bawah": 80.83,
+                    "atas": 98.82
+                },
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 63
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 74
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 77
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": 12.82,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": 12.82,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": 12.82,
+                        "p": null,
+                        "status": "naik"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E3",
+                "nama_siswa": "Natan Murib",
+                "n": 11,
+                "rata": 70.64,
+                "laju_bulan": -0.29,
+                "p": null,
+                "status": "stabil",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "alfa": 0.1,
+                    "beta": 0.1,
+                    "rmse": 2.4735,
+                    "langkah": 4,
+                    "level_akhir": 70.3867,
+                    "prakiraan": 70.0987,
+                    "prakiraan_bawah": 65.1466,
+                    "prakiraan_atas": 75.0508,
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 71.25
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71.37
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70.78
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 71.93
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 71.15
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.96
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69.78
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 70.66
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70.39
+                    }
+                ],
+                "prakiraan": {
+                    "tanggal": "2026-10-28",
+                    "nilai": 70.1,
+                    "bawah": 65.15,
+                    "atas": 75.05
+                },
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 73
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 71
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 69
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 72
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 70
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -0.29,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -0.29,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -0.29,
+                        "p": null,
+                        "status": "stabil"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            },
+            {
+                "id_siswa": "SIS-E4",
+                "nama_siswa": "Rahel Yikwa",
+                "n": 11,
+                "rata": 72,
+                "laju_bulan": -11.94,
+                "p": null,
+                "status": "turun",
+                "awal": null,
+                "akhir": null,
+                "rinci": {
+                    "alfa": 0.2,
+                    "beta": 0.2,
+                    "rmse": 2.4576,
+                    "langkah": 4,
+                    "level_akhir": 59.556,
+                    "prakiraan": 47.6209,
+                    "prakiraan_bawah": 42.2604,
+                    "prakiraan_atas": 52.9814,
+                    "min_titik": 8
+                },
+                "kurva": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75.66
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 77.34
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76.52
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 76.84
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75.47
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70.93
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66.1
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 61.99
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 59.56
+                    }
+                ],
+                "prakiraan": {
+                    "tanggal": "2026-10-28",
+                    "nilai": 47.62,
+                    "bawah": 42.26,
+                    "atas": 52.98
+                },
+                "dari": "2026-07-20",
+                "sampai": "2026-09-28",
+                "titik": [
+                    {
+                        "tanggal": "2026-07-20",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-07-26",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-02",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-08-09",
+                        "nilai": 78
+                    },
+                    {
+                        "tanggal": "2026-08-16",
+                        "nilai": 76
+                    },
+                    {
+                        "tanggal": "2026-08-24",
+                        "nilai": 77
+                    },
+                    {
+                        "tanggal": "2026-08-30",
+                        "nilai": 75
+                    },
+                    {
+                        "tanggal": "2026-09-06",
+                        "nilai": 70
+                    },
+                    {
+                        "tanggal": "2026-09-14",
+                        "nilai": 66
+                    },
+                    {
+                        "tanggal": "2026-09-21",
+                        "nilai": 62
+                    },
+                    {
+                        "tanggal": "2026-09-28",
+                        "nilai": 60
+                    }
+                ],
+                "dimensi": {
+                    "S": {
+                        "n": 11,
+                        "laju_bulan": -11.94,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "T": {
+                        "n": 11,
+                        "laju_bulan": -11.94,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "N": {
+                        "n": 11,
+                        "laju_bulan": -11.94,
+                        "p": null,
+                        "status": "turun"
+                    },
+                    "K": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    },
+                    "M": {
+                        "n": 0,
+                        "laju_bulan": null,
+                        "p": null,
+                        "status": "kurang"
+                    }
+                }
+            }
+        ],
+        "ringkas": {
+            "naik": 2,
+            "turun": 1,
+            "stabil": 1,
+            "kurang": 0
+        }
+    },
+    "profil": {
+        "sebaran": {
+            "n": 4,
+            "rata": 69.659,
+            "sd": 2.082,
+            "median": 69.682,
+            "q1": 68.364,
+            "q3": 70.977,
+            "min": 67.273,
+            "max": 72,
+            "kemencengan": -0.047,
+            "keruncingan": -2.113,
+            "jarque_bera": 0.366,
+            "p_jb": 0.833,
+            "lebar_pita": 1.33,
+            "kelas": [
+                {
+                    "dari": 0,
+                    "sampai": 10,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 10,
+                    "sampai": 20,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 20,
+                    "sampai": 30,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 30,
+                    "sampai": 40,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 40,
+                    "sampai": 50,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 50,
+                    "sampai": 60,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 60,
+                    "sampai": 70,
+                    "jumlah": 2
+                },
+                {
+                    "dari": 70,
+                    "sampai": 80,
+                    "jumlah": 2
+                },
+                {
+                    "dari": 80,
+                    "sampai": 90,
+                    "jumlah": 0
+                },
+                {
+                    "dari": 90,
+                    "sampai": 100,
+                    "jumlah": 0
+                }
+            ],
+            "kde": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1.67,
+                    "y": 0
+                },
+                {
+                    "x": 3.33,
+                    "y": 0
+                },
+                {
+                    "x": 5,
+                    "y": 0
+                },
+                {
+                    "x": 6.67,
+                    "y": 0
+                },
+                {
+                    "x": 8.33,
+                    "y": 0
+                },
+                {
+                    "x": 10,
+                    "y": 0
+                },
+                {
+                    "x": 11.67,
+                    "y": 0
+                },
+                {
+                    "x": 13.33,
+                    "y": 0
+                },
+                {
+                    "x": 15,
+                    "y": 0
+                },
+                {
+                    "x": 16.67,
+                    "y": 0
+                },
+                {
+                    "x": 18.33,
+                    "y": 0
+                },
+                {
+                    "x": 20,
+                    "y": 0
+                },
+                {
+                    "x": 21.67,
+                    "y": 0
+                },
+                {
+                    "x": 23.33,
+                    "y": 0
+                },
+                {
+                    "x": 25,
+                    "y": 0
+                },
+                {
+                    "x": 26.67,
+                    "y": 0
+                },
+                {
+                    "x": 28.33,
+                    "y": 0
+                },
+                {
+                    "x": 30,
+                    "y": 0
+                },
+                {
+                    "x": 31.67,
+                    "y": 0
+                },
+                {
+                    "x": 33.33,
+                    "y": 0
+                },
+                {
+                    "x": 35,
+                    "y": 0
+                },
+                {
+                    "x": 36.67,
+                    "y": 0
+                },
+                {
+                    "x": 38.33,
+                    "y": 0
+                },
+                {
+                    "x": 40,
+                    "y": 0
+                },
+                {
+                    "x": 41.67,
+                    "y": 0
+                },
+                {
+                    "x": 43.33,
+                    "y": 0
+                },
+                {
+                    "x": 45,
+                    "y": 0
+                },
+                {
+                    "x": 46.67,
+                    "y": 0
+                },
+                {
+                    "x": 48.33,
+                    "y": 0
+                },
+                {
+                    "x": 50,
+                    "y": 0
+                },
+                {
+                    "x": 51.67,
+                    "y": 0
+                },
+                {
+                    "x": 53.33,
+                    "y": 0
+                },
+                {
+                    "x": 55,
+                    "y": 0
+                },
+                {
+                    "x": 56.67,
+                    "y": 0
+                },
+                {
+                    "x": 58.33,
+                    "y": 0
+                },
+                {
+                    "x": 60,
+                    "y": 0
+                },
+                {
+                    "x": 61.67,
+                    "y": 0
+                },
+                {
+                    "x": 63.33,
+                    "y": 0.038
+                },
+                {
+                    "x": 65,
+                    "y": 0.757
+                },
+                {
+                    "x": 66.67,
+                    "y": 3.643
+                },
+                {
+                    "x": 68.33,
+                    "y": 5.79
+                },
+                {
+                    "x": 70,
+                    "y": 5.908
+                },
+                {
+                    "x": 71.67,
+                    "y": 5.402
+                },
+                {
+                    "x": 73.33,
+                    "y": 2.207
+                },
+                {
+                    "x": 75,
+                    "y": 0.25
+                },
+                {
+                    "x": 76.67,
+                    "y": 0.006
+                },
+                {
+                    "x": 78.33,
+                    "y": 0
+                },
+                {
+                    "x": 80,
+                    "y": 0
+                },
+                {
+                    "x": 81.67,
+                    "y": 0
+                },
+                {
+                    "x": 83.33,
+                    "y": 0
+                },
+                {
+                    "x": 85,
+                    "y": 0
+                },
+                {
+                    "x": 86.67,
+                    "y": 0
+                },
+                {
+                    "x": 88.33,
+                    "y": 0
+                },
+                {
+                    "x": 90,
+                    "y": 0
+                },
+                {
+                    "x": 91.67,
+                    "y": 0
+                },
+                {
+                    "x": 93.33,
+                    "y": 0
+                },
+                {
+                    "x": 95,
+                    "y": 0
+                },
+                {
+                    "x": 96.67,
+                    "y": 0
+                },
+                {
+                    "x": 98.33,
+                    "y": 0
+                },
+                {
+                    "x": 100,
+                    "y": 0
+                }
+            ],
+            "normal": [
+                {
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "x": 1.67,
+                    "y": 0
+                },
+                {
+                    "x": 3.33,
+                    "y": 0
+                },
+                {
+                    "x": 5,
+                    "y": 0
+                },
+                {
+                    "x": 6.67,
+                    "y": 0
+                },
+                {
+                    "x": 8.33,
+                    "y": 0
+                },
+                {
+                    "x": 10,
+                    "y": 0
+                },
+                {
+                    "x": 11.67,
+                    "y": 0
+                },
+                {
+                    "x": 13.33,
+                    "y": 0
+                },
+                {
+                    "x": 15,
+                    "y": 0
+                },
+                {
+                    "x": 16.67,
+                    "y": 0
+                },
+                {
+                    "x": 18.33,
+                    "y": 0
+                },
+                {
+                    "x": 20,
+                    "y": 0
+                },
+                {
+                    "x": 21.67,
+                    "y": 0
+                },
+                {
+                    "x": 23.33,
+                    "y": 0
+                },
+                {
+                    "x": 25,
+                    "y": 0
+                },
+                {
+                    "x": 26.67,
+                    "y": 0
+                },
+                {
+                    "x": 28.33,
+                    "y": 0
+                },
+                {
+                    "x": 30,
+                    "y": 0
+                },
+                {
+                    "x": 31.67,
+                    "y": 0
+                },
+                {
+                    "x": 33.33,
+                    "y": 0
+                },
+                {
+                    "x": 35,
+                    "y": 0
+                },
+                {
+                    "x": 36.67,
+                    "y": 0
+                },
+                {
+                    "x": 38.33,
+                    "y": 0
+                },
+                {
+                    "x": 40,
+                    "y": 0
+                },
+                {
+                    "x": 41.67,
+                    "y": 0
+                },
+                {
+                    "x": 43.33,
+                    "y": 0
+                },
+                {
+                    "x": 45,
+                    "y": 0
+                },
+                {
+                    "x": 46.67,
+                    "y": 0
+                },
+                {
+                    "x": 48.33,
+                    "y": 0
+                },
+                {
+                    "x": 50,
+                    "y": 0
+                },
+                {
+                    "x": 51.67,
+                    "y": 0
+                },
+                {
+                    "x": 53.33,
+                    "y": 0
+                },
+                {
+                    "x": 55,
+                    "y": 0
+                },
+                {
+                    "x": 56.67,
+                    "y": 0
+                },
+                {
+                    "x": 58.33,
+                    "y": 0
+                },
+                {
+                    "x": 60,
+                    "y": 0
+                },
+                {
+                    "x": 61.67,
+                    "y": 0.005
+                },
+                {
+                    "x": 63.33,
+                    "y": 0.076
+                },
+                {
+                    "x": 65,
+                    "y": 0.626
+                },
+                {
+                    "x": 66.67,
+                    "y": 2.728
+                },
+                {
+                    "x": 68.33,
+                    "y": 6.259
+                },
+                {
+                    "x": 70,
+                    "y": 7.564
+                },
+                {
+                    "x": 71.67,
+                    "y": 4.815
+                },
+                {
+                    "x": 73.33,
+                    "y": 1.614
+                },
+                {
+                    "x": 75,
+                    "y": 0.285
+                },
+                {
+                    "x": 76.67,
+                    "y": 0.027
+                },
+                {
+                    "x": 78.33,
+                    "y": 0.001
+                },
+                {
+                    "x": 80,
+                    "y": 0
+                },
+                {
+                    "x": 81.67,
+                    "y": 0
+                },
+                {
+                    "x": 83.33,
+                    "y": 0
+                },
+                {
+                    "x": 85,
+                    "y": 0
+                },
+                {
+                    "x": 86.67,
+                    "y": 0
+                },
+                {
+                    "x": 88.33,
+                    "y": 0
+                },
+                {
+                    "x": 90,
+                    "y": 0
+                },
+                {
+                    "x": 91.67,
+                    "y": 0
+                },
+                {
+                    "x": 93.33,
+                    "y": 0
+                },
+                {
+                    "x": 95,
+                    "y": 0
+                },
+                {
+                    "x": 96.67,
+                    "y": 0
+                },
+                {
+                    "x": 98.33,
+                    "y": 0
+                },
+                {
+                    "x": 100,
+                    "y": 0
+                }
+            ],
+            "dasar": "rata-rata tiap siswa (poin 0–100)"
+        },
+        "suku": {
+            "min_siswa": 5,
+            "kelompok": [],
+            "disembunyikan": 4
+        },
+        "stes": {
+            "kode": {
+                "stes": {
+                    "SAINS": "Sains",
+                    "TEKNOLOGI": "Teknologi",
+                    "ENTREPRENEURSHIP": "Entrepreneurship",
+                    "SOSIAL": "Sosial"
+                },
+                "aset": {
+                    "MANUSIA": "Manusia",
+                    "BUDAYA": "Budaya",
+                    "ALAM": "Alam"
+                }
+            },
+            "materi": 6,
+            "ditandai": 4,
+            "kelas": {
+                "SAINS": {
+                    "materi": 2,
+                    "iktp": 6,
+                    "dinilai": 24,
+                    "tuntas": 17,
+                    "persen": 70.8,
+                    "rata": 76.5
+                },
+                "TEKNOLOGI": {
+                    "materi": 1,
+                    "iktp": 3,
+                    "dinilai": 12,
+                    "tuntas": 6,
+                    "persen": 50,
+                    "rata": 68
+                },
+                "ENTREPRENEURSHIP": {
+                    "materi": 0,
+                    "iktp": 0,
+                    "dinilai": 0,
+                    "tuntas": 0,
+                    "persen": null,
+                    "rata": null
+                },
+                "SOSIAL": {
+                    "materi": 1,
+                    "iktp": 3,
+                    "dinilai": 12,
+                    "tuntas": 10,
+                    "persen": 83.3,
+                    "rata": 80.2
+                },
+                "MANUSIA": {
+                    "materi": 1,
+                    "iktp": 3,
+                    "dinilai": 12,
+                    "tuntas": 10,
+                    "persen": 83.3,
+                    "rata": 80.2
+                },
+                "BUDAYA": {
+                    "materi": 1,
+                    "iktp": 3,
+                    "dinilai": 12,
+                    "tuntas": 6,
+                    "persen": 50,
+                    "rata": 68
+                },
+                "ALAM": {
+                    "materi": 2,
+                    "iktp": 6,
+                    "dinilai": 24,
+                    "tuntas": 17,
+                    "persen": 70.8,
+                    "rata": 76.5
+                }
+            },
+            "siswa": {
+                "SIS-E1": {
+                    "SAINS": {
+                        "dinilai": 6,
+                        "tuntas": 5,
+                        "persen": 83.3,
+                        "rata": 82
+                    },
+                    "TEKNOLOGI": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 74
+                    },
+                    "ENTREPRENEURSHIP": null,
+                    "SOSIAL": {
+                        "dinilai": 3,
+                        "tuntas": 3,
+                        "persen": 100,
+                        "rata": 85
+                    },
+                    "MANUSIA": {
+                        "dinilai": 3,
+                        "tuntas": 3,
+                        "persen": 100,
+                        "rata": 85
+                    },
+                    "BUDAYA": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 74
+                    },
+                    "ALAM": {
+                        "dinilai": 6,
+                        "tuntas": 5,
+                        "persen": 83.3,
+                        "rata": 82
+                    }
+                },
+                "SIS-E2": {
+                    "SAINS": {
+                        "dinilai": 6,
+                        "tuntas": 4,
+                        "persen": 66.7,
+                        "rata": 75
+                    },
+                    "TEKNOLOGI": {
+                        "dinilai": 3,
+                        "tuntas": 1,
+                        "persen": 33.3,
+                        "rata": 62
+                    },
+                    "ENTREPRENEURSHIP": null,
+                    "SOSIAL": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 77
+                    },
+                    "MANUSIA": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 77
+                    },
+                    "BUDAYA": {
+                        "dinilai": 3,
+                        "tuntas": 1,
+                        "persen": 33.3,
+                        "rata": 62
+                    },
+                    "ALAM": {
+                        "dinilai": 6,
+                        "tuntas": 4,
+                        "persen": 66.7,
+                        "rata": 75
+                    }
+                },
+                "SIS-E3": {
+                    "SAINS": {
+                        "dinilai": 6,
+                        "tuntas": 5,
+                        "persen": 83.3,
+                        "rata": 78
+                    },
+                    "TEKNOLOGI": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 70
+                    },
+                    "ENTREPRENEURSHIP": null,
+                    "SOSIAL": {
+                        "dinilai": 3,
+                        "tuntas": 3,
+                        "persen": 100,
+                        "rata": 81
+                    },
+                    "MANUSIA": {
+                        "dinilai": 3,
+                        "tuntas": 3,
+                        "persen": 100,
+                        "rata": 81
+                    },
+                    "BUDAYA": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 70
+                    },
+                    "ALAM": {
+                        "dinilai": 6,
+                        "tuntas": 5,
+                        "persen": 83.3,
+                        "rata": 78
+                    }
+                },
+                "SIS-E4": {
+                    "SAINS": {
+                        "dinilai": 6,
+                        "tuntas": 3,
+                        "persen": 50,
+                        "rata": 71
+                    },
+                    "TEKNOLOGI": {
+                        "dinilai": 3,
+                        "tuntas": 1,
+                        "persen": 33.3,
+                        "rata": 66
+                    },
+                    "ENTREPRENEURSHIP": null,
+                    "SOSIAL": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 78
+                    },
+                    "MANUSIA": {
+                        "dinilai": 3,
+                        "tuntas": 2,
+                        "persen": 66.7,
+                        "rata": 78
+                    },
+                    "BUDAYA": {
+                        "dinilai": 3,
+                        "tuntas": 1,
+                        "persen": 33.3,
+                        "rata": 66
+                    },
+                    "ALAM": {
+                        "dinilai": 6,
+                        "tuntas": 3,
+                        "persen": 50,
+                        "rata": 71
+                    }
+                }
+            }
+        }
+    }
+}
