@@ -62,7 +62,7 @@ Siswa dinyatakan **tuntas** pada IKTP bila nilai efektifnya ≥ KKM mata pelajar
 
 > ketuntasan = banyak (siswa × IKTP) yang tuntas ÷ banyak (siswa × IKTP) yang sudah dinilai × 100%
 
-Penyebutnya adalah IKTP yang *sudah dinilai*, bukan semua IKTP. Dengan begitu, IKTP yang belum dinilai tidak menurunkan persentase. Aturan ini dipakai bersama oleh halaman IKTP & Ketuntasan, Peta Pengetahuan, Peta Panas STES × Aset, dan profil kelas pada subbab 6.5–6.6.
+Penyebutnya adalah IKTP yang *sudah dinilai*, bukan semua IKTP. Dengan begitu, IKTP yang belum dinilai tidak menurunkan persentase. Aturan ini dipakai bersama oleh halaman IKTP & Ketuntasan, rapor, Peta Pengetahuan, dan profil kelas Laporan STNKM (subbab 6.5–6.6). Peta Pengetahuan mewarnai setiap simpul menurut ketuntasan berjenjang: jumlah pasangan tuntas dibagi jumlah yang dinilai pada semua IKTP di bawah simpul itu. Hijau berarti ≥ 75%, kuning ≥ 50%, merah di bawah 50%, dan abu-abu berarti belum dinilai.
 
 ### 6.2.3 Analisis butir soal (teori tes klasik)
 
@@ -98,7 +98,14 @@ Setiap materi dapat diberi penanda STES (Sains, Teknologi, Entrepreneurship, Sos
 
 > penguasaan<sub>g</sub> = IKTP tuntas pada materi bertanda g ÷ IKTP yang dinilai pada materi bertanda g × 100%
 
-Ukuran ini menjawab pertanyaan "seberapa jauh anak menguasai Sains, atau aset Alam, dalam pembelajaran PBPM semester ini". Ukuran yang sama dipakai di Peta Panas STES × Aset, Peta Pengetahuan, dan tabel Penguasaan STES × Aset pada profil kelas Laporan STNKM. Penguasaan di bawah 60% ditandai merah sebagai ambang perhatian.
+Ukuran ini menjawab pertanyaan "seberapa jauh anak menguasai Sains, atau aset Alam, dalam pembelajaran PBPM semester ini". Ukuran ini dipakai di tabel Penguasaan STES × Aset pada profil kelas Laporan STNKM. Penguasaan di bawah 60% ditandai merah sebagai ambang perhatian.
+
+**Peta Panas STES × Aset** (menu STES × Aset) memakai dua ukuran lain untuk setiap sel, yaitu pasangan satu unsur STES dan satu aset:
+
+- **Cakupan**: banyak materi dan IKTP bertanda pasangan itu. Ukuran ini menunjukkan seberapa sering pasangan itu muncul dalam kurikulum.
+- **Capaian**: rata-rata poin STNKM gabungan (0–100) dari entri nilai reguler pada materi di sel itu, dengan dimensi kosong diabaikan. Rata-rata diberi bobot banyak entri.
+
+Peta panas sengaja tidak menampilkan peringkat siswa atau satu skor tunggal. Gunanya melihat keseimbangan kurikulum: sel kosong berarti pasangan itu belum dirancang, dan sel bercapaian rendah berarti pasangan itu sudah diajarkan tetapi belum dikuasai.
 
 ## 6.3 Analisis Tren Progres STNKM: Lima Metode
 
@@ -340,8 +347,8 @@ Profil suku tidak dipakai untuk menilai bahwa suku tertentu "lebih rendah". Perb
 Penguasaan STES dibaca dari tiga tingkat:
 
 - **Anak**: baris tabel penguasaan.
-- **Kelas**: baris *Kelas* dan Peta Panas STES × Aset.
-- **Kurikulum**: kolom yang belum memiliki materi bertanda, dan Peta Pengetahuan yang menunjukkan cabang tema mana yang IKTP-nya belum tuntas.
+- **Kelas**: baris *Kelas* pada tabel penguasaan, dan capaian Peta Panas STES × Aset.
+- **Kurikulum**: kolom yang belum memiliki materi bertanda, sel cakupan kosong di Peta Panas, dan Peta Pengetahuan yang menunjukkan cabang tema mana yang IKTP-nya belum tuntas.
 
 Tindak lanjutnya berjenjang:
 
