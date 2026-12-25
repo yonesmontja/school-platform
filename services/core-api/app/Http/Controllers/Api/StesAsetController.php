@@ -20,6 +20,16 @@ class StesAsetController extends Controller
         return response()->json(['data' => StesAsetService::heatmap($request->user(), $data['id_periode'], $data['id_kelas'] ?? null, $data['id_mapel'] ?? null)]);
     }
 
+    /** Peta Pengetahuan satu kelas & semester (hanya baca): filosofi → tema → cabang → materi → IKTP berwarna ketuntasan. */
+    public function petaPengetahuan(Request $request)
+    {
+        $data = $request->validate([
+            'id_periode' => 'required|exists:master_periode,id_periode',
+            'id_kelas' => 'nullable|exists:classes,id_kelas',
+        ]);
+        return response()->json(['data' => \App\Services\PetaPengetahuanService::peta($request->user(), $data['id_periode'], $data['id_kelas'] ?? null)]);
+    }
+
     public function filosofi()
     {
         $s = SchoolSetting::first();

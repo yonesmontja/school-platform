@@ -766,6 +766,7 @@ Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/analitik/saran-tp', [\App\Http\Controllers\Api\AnalitikController::class, 'saranTp'])->middleware('throttle:10,1');
         // STES × Aset (PBPM): heatmap cakupan & capaian (guru: kelas diampu & binaan, dicek di layanan); Filosofi lembaga
         Route::get('/analitik/stes-aset', [\App\Http\Controllers\Api\StesAsetController::class, 'heatmap']);
+        Route::get('/analitik/peta-pengetahuan', [\App\Http\Controllers\Api\StesAsetController::class, 'petaPengetahuan']);
         Route::get('/filosofi', [\App\Http\Controllers\Api\StesAsetController::class, 'filosofi']);
         Route::put('/filosofi', [\App\Http\Controllers\Api\StesAsetController::class, 'simpanFilosofi'])->middleware('role:admin,kepsek');
         // Peringatan dini siswa: pengelola & wali kelas (dicek di controller)

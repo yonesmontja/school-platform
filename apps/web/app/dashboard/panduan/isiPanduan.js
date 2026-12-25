@@ -143,6 +143,36 @@ export const BAGIAN = [
     ],
   },
   {
+    id: "stes-aset", kelompok: "guru", judul: "STES × Aset & Filosofi Lembaga", icon: "bi-grid-3x3-gap",
+    href: "/dashboard/stes-aset",
+    langkah: [
+      "Kepala sekolah menandai tiap cabang mapel di Peta Tema dengan STES (Sains, Teknologi, Entrepreneurship, Sosial) dan aset daerah (Manusia, Budaya, Alam). Susun dengan AI ikut menyarankan penanda untuk cabang yang masih kosong.",
+      "Guru boleh menandai materinya sendiri di formulir Materi. Bila dibiarkan kosong, materi ikut penanda cabang tema kelasnya; formulir menunjukkan penanda yang diwarisi dan tombol Tetapkan sama. Bikin pakai AI ikut mengisi penanda yang masih kosong.",
+      "Buka Perencanaan Ajar → STES × Aset. Heatmap 4 × 3 memperlihatkan Cakupan (jumlah materi & IKTP per sel) atau Capaian kelas (rata poin STNKM materi di sel itu). Klik sel untuk melihat daftar materinya.",
+      "Sel yang belum disentuh disebutkan di bawah heatmap sebagai gagasan cabang tema berikutnya; materi yang belum ditandai sama sekali didaftar terpisah.",
+      "Tab Filosofi Lembaga memuat visi, misi, dan rumus Aset + STES = Abad 21. Kepala sekolah atau admin bisa mengubahnya dan menyalakan sakelar agar tampil singkat di beranda publik.",
+    ],
+    tips: [
+      "Capaian tidak memeringkat siswa: hanya rata-rata kelas. Dimensi STNKM yang tidak dinilai (0) diabaikan dan nilai remedial tidak dihitung.",
+      "Guru hanya melihat kelas yang diampu dan dibina; kepala sekolah, admin, dan peninjau melihat semua kelas.",
+    ],
+  },
+  {
+    id: "peta-pengetahuan", kelompok: "guru", judul: "Peta Pengetahuan", icon: "bi-diagram-3",
+    href: "/dashboard/peta-pengetahuan",
+    langkah: [
+      "Buka Perencanaan Ajar → Peta Pengetahuan, pilih Semester dan Kelas. Pohon bermula dari filosofi lembaga, lalu Peta Tema, cabang mapel, materi (TP), sampai IKTP.",
+      "Warna tiap simpul = ketuntasan kelas: persen pasangan siswa × IKTP yang mencapai KKM. Hijau ≥ 75%, kuning 50–75%, merah di bawah 50%, abu belum dinilai. Simpul di atas IKTP menggabungkan semua IKTP di bawahnya.",
+      "Klik simpul untuk membuka atau menutup anaknya. Jalurnya ke atas dan ke bawah disorot, dan panel rincian menampilkan TP, penanda STES × Aset, KKM, serta tautan ke Materi, Peta Tema, atau IKTP & Ketuntasan.",
+      "Tombol Tema, Sampai materi, dan Sampai IKTP membuka pohon sampai tingkat itu. Pilihan Hanya perlu perhatian atau Hanya belum dinilai menyaring pohon ke simpul tersebut.",
+      "Tampilan Daftar menyajikan pohon yang sama sebagai daftar bertingkat, lebih nyaman di HP.",
+    ],
+    tips: [
+      "Materi yang belum masuk cabang Peta Tema mana pun berkumpul di simpul Belum masuk tema. Lengkapi Peta Tema kelas itu agar materi tersambung ke temanya.",
+      "Nilai IKTP yang dipakai sama dengan rapor: remedial terbaru bila ada, selain itu rata-rata nilai reguler; asesmen diagnostik tidak dihitung. Halaman ini hanya baca.",
+    ],
+  },
+  {
     id: "nilai", kelompok: "guru", judul: "Input nilai per indikator", icon: "bi-pencil-square",
     href: "/dashboard/nilai",
     gambar: "/panduan/nilai.jpg",
