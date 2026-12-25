@@ -94,6 +94,7 @@ school-platform/
 - **Notebook riset multi-dokumen** — Pustaka Dokumen: notebook pribadi per akun yang menggabungkan beberapa dokumen, tanya-jawab lintas dokumen, dan catatan yang bisa dijadikan bahan ATP, modul ajar, atau Peta Tema (*Jadikan…*)
 - **Aplikasi Android (TWA)** — halaman publik `/android` untuk mengunduh APK langsung (`apps/web/public/unduh`, dibuat dengan `apps/android/buat-apk.sh`)
 - **Tren STNKM (lima metode)** — tab Tren di Laporan STNKM: guru memilih metode analisis tren per siswa dan kelas — Theil-Sen + Mann-Kendall (bawaan, tahan pencilan), regresi OLS garis lurus atau kuadratik (selang kepercayaan 95%, bentuk naik lalu turun/turun lalu naik, ≥ 8 hari), LOESS (kurva halus), EWMA (bagan kendali terhadap kebiasaan awal siswa sendiri, tanggal sinyal pertama), dan Holt (prakiraan 30 hari, selang prediksi 95%, ≥ 8 hari); mesin statistik murni di `app/Support/StatistikTren.php`. Tombol Analisis AI membaca angka metode terpilih (nama Siswa-NN) dan hasilnya bisa disimpan sebagai catatan. Di bawahnya Profil kelas: bacaan cepat tindak lanjut, sebaran nilai (histogram + kurva kepadatan kernel + kurva normal, kemencengan, keruncingan, Jarque-Bera), profil per suku (hanya ≥ 5 siswa, dengan aset alam & budaya dari Atlas Papua), dan penguasaan STES × Aset per siswa. Peringatan Dini selalu memakai Theil-Sen + Mann-Kendall. Dasar ilmiah tiap metode ada di Dokumen Teknis Bab VI
+- **Atlas Papua** — menu `/dashboard/atlas-papua` (kurikulum PBPM: *Mencintai & Memiliki Daerahnya*): peta bertingkat 6 provinsi Tanah Papua → kabupaten Papua Tengah → 14 distrik Nabire (BPS 2020; batas kabupaten dari geoBoundaries di `apps/web/public/atlas/papua-kabupaten.json`). Kepala sekolah (dan admin) mengisi suku, bahasa, potensi alam, dan budaya tiap wilayah serta menautkannya ke materi bertanda Aset dan Peta Tema; guru hanya membaca. Sebaran siswa hanya berupa jumlah per suku dan ditulis < 5 bila kurang dari lima siswa. Aset alam dan budaya atlas ikut tampil di profil per suku pada tab Tren Laporan STNKM
 - **Peringatan Dini** — menu Laporan → Peringatan Dini (pengelola & wali kelas): skor risiko per siswa dari alpa 30 hari dan tren kehadiran, mapel di bawah KKM, nilai menurun, tes online terlewat, catatan karakter negatif di jurnal (isi narasi tidak ditampilkan), dan pembinaan berjalan → Risiko tinggi / sedang / Perlu perhatian / Aman, beserta alasan dan tautan ke halaman terkait. Tindak lanjut dicatat (`trans_peringatan_tindak`) dan berlaku sampai muncul alasan jenis baru; siswa berisiko tinggi yang belum ditangani muncul di Perlu Tindakan, dan kartunya tampil di dashboard pribadi siswa
 - **Mode HP "Hari Ini"** — halaman `/dashboard/hari-ini` untuk guru dan pengelola: sesi mengajar hari ini (presensi, jurnal, nilai sekali ketuk), presensi cepat kelas binaan (semua Hadir, ketuk S/I/A untuk yang tidak hadir) yang masuk antrean HP saat offline, dan Perlu Tindakan teratas; pintasan di beranda versi HP
 - **Pencarian global (Ctrl+K)** — palet pencarian lewat Ctrl+K, tombol `/`, atau ikon di bilah atas: menu serta siswa, guru, kelas, materi, soal, modul ajar, dokumen pustaka, dan surat, disaring sesuai hak akses akun
@@ -480,6 +481,9 @@ Base URL: `/api` di domain web (proxy ke core-api), atau `http://localhost:8000/
 | GET | `/pantauan-kenaikan` | Pantauan kenaikan sepanjang tahun: tingkat risiko, perkiraan target, tindak lanjut | admin, kepsek, guru (wali kelas) | ✔ |
 | POST | `/pantauan-kenaikan/tindak` | Catat tindak lanjut pantauan kenaikan | admin, kepsek, guru (wali kelas) | ✔ |
 | GET | `/analitik/lintas-semester` | Analitik lintas semester: TP lemah antarangkatan, kesenjangan kelas, siswa menurun | admin, kepsek, guru (mapel diampu) | ✔ |
+| GET | `/atlas-papua` | Atlas Papua: pohon wilayah provinsi → kabupaten → distrik beserta isi atlas, materi bertanda Aset, dan jumlah siswa per suku (< 5 disamarkan) | login | ✔ |
+| GET | `/atlas-papua/pilihan` | Pilihan formulir atlas: suku dari data induk, materi bertanda Aset dan Peta Tema semester aktif | login | ✔ |
+| PUT | `/atlas-papua/{kode}` | Simpan isi atlas satu wilayah (suku, bahasa, potensi alam, budaya, tautan materi/tema) | admin, kepsek | ✔ |
 | POST | `/analitik/saran-tp` | Saran pembelajaran ulang dari AI untuk TP lemah (throttle 10/menit) | admin, kepsek, guru | ✔ |
 | GET/PUT | `/pemetaan-rombel` | Siswa yang menunggu rombel per tingkat / tempatkan ke rombel | admin, kepsek | ✔ |
 | GET | `/siswa/{id}/rekam-jejak` | Rekam jejak lintas semester (+ `/nilai`, `/jurnal` per `id_periode`) | admin, kepsek, wali kelas, siswa/ortu sendiri | ✔ |
@@ -765,6 +769,7 @@ Endpoint bertanda ✔ memerlukan header `Authorization: Bearer <token>`. Kolom P
 | `/dashboard`              | Dashboard            |
 | `/dashboard/hari-ini`     | Hari Ini: mode HP untuk sesi hari ini dan presensi cepat (staf) |
 | `/dashboard/peringatan-dini` | Peringatan Dini siswa berisiko dan tindak lanjutnya (pengelola & wali kelas) |
+| `/dashboard/atlas-papua` | Atlas Papua: peta wilayah, isi budaya & alam oleh kepala sekolah, jumlah siswa per suku |
 | `/dashboard/pesan`        | Pesan Orang Tua: utas per siswa (admin, kepsek, wali kelas) |
 | `/dashboard/master-siswa` | Master Siswa (admin & kepsek; wali kelas untuk kelas binaan; pas foto siswa) |
 | `/dashboard/master-keluarga` | Orang Tua & Wali (admin & kepsek; tampilan Tabler) |
@@ -863,6 +868,7 @@ docker compose exec core-api php artisan test --filter RemedialTest
 | [LoginTest](services/core-api/tests/Feature/LoginTest.php)             | Login, batas percobaan per akun/IP, IP asli di balik proxy tepercaya, masa berlaku token      |
 | [PeringatanDiniTest](services/core-api/tests/Feature/PeringatanDiniTest.php) | Peringatan dini: skor & alasan, akses wali kelas, tindak lanjut berlaku sampai alasan berubah |
 | [TrenStnkmTest](services/core-api/tests/Feature/TrenStnkmTest.php) | Tren STNKM: Theil-Sen + Mann-Kendall, lima metode dengan angka acuan buku teks (t, F, OLS, kuadratik, LOESS, EWMA, Holt, sebaran), metode tak dikenal ditolak, profil per suku (≥ 5 siswa, Atlas) dan penguasaan STES × Aset, Analisis AI hanya menerima Siswa-NN, catatan tersimpan |
+| [AtlasPapuaTest](services/core-api/tests/Feature/AtlasPapuaTest.php) | Atlas Papua: pohon wilayah (provinsi, kabupaten, distrik Nabire), isi oleh kepala sekolah, jumlah per suku disamarkan bila < 5, guru tidak bisa mengubah |
 | [HariIniTest](services/core-api/tests/Feature/HariIniTest.php) | Hari Ini: sesi guru hari ini dan presensi kelas binaan |
 | [CariTest](services/core-api/tests/Feature/CariTest.php) | Pencarian global disaring sesuai peran |
 | [KartuSiswaTest](services/core-api/tests/Feature/KartuSiswaTest.php) | Kartu pelajar: akses wali kelas, verifikasi kode QR publik |
@@ -925,5 +931,6 @@ npx playwright show-report laporan                    # laporan, termasuk trace 
 | [ttdElektronik.spec.js](tests/web/tes/ttdElektronik.spec.js) | Tanda tangan kepala sekolah tidak bisa diunduh tanpa login; cetak rapor admin memuat gambarnya, rapor di Portal siswa memakai tanda "Disahkan secara elektronik"; halaman verifikasi: kop, status sah, pengesahan, nilai setelah dua huruf awal nama |
 | [stnkmrincian.spec.js](tests/web/tes/stnkmrincian.spec.js) | Saklar sumber STNKM (Akademik/Jurnal/Lengkap dua sumbu/konversi), baris rekap menuju rincian Hari & Entri yang angkanya sama, ekspor Excel, kembali dengan filter |
 | [trenMetode.spec.js](tests/web/tes/trenMetode.spec.js) | Guru berganti metode tren (Theil-Sen, OLS kuadratik, LOESS, Holt, EWMA): kartu, kolom tabel, dan status ikut berubah; Profil kelas tampil; Analisis AI mengirim metode terpilih |
+| [atlasPapua.spec.js](tests/web/tes/atlasPapua.spec.js) | Kepala sekolah membuka peta Tanah Papua → Papua Tengah → Nabire dan mengisi atlas; guru membacanya tanpa tombol ubah |
 
 `infra/terbitkan.sh` menjalankan tes backend dan tes web (login, alur, offline, dan tes per fitur seperti bank soal, administrasi, foto siswa, peringatan dini, Hari Ini, pencarian, kartu, pesan orang tua, pindah lembar, rincian STNKM, kirim akses WA, dokumen teknis) sebelum menerbitkan; `--lengkap` menambah semua halaman.
