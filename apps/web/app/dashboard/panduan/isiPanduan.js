@@ -150,11 +150,28 @@ export const BAGIAN = [
       "Guru boleh menandai materinya sendiri di formulir Materi. Bila dibiarkan kosong, materi ikut penanda cabang tema kelasnya; formulir menunjukkan penanda yang diwarisi dan tombol Tetapkan sama. Bikin pakai AI ikut mengisi penanda yang masih kosong.",
       "Buka Perencanaan Ajar → STES × Aset. Heatmap 4 × 3 memperlihatkan Cakupan (jumlah materi & IKTP per sel) atau Capaian kelas (rata poin STNKM materi di sel itu). Klik sel untuk melihat daftar materinya.",
       "Sel yang belum disentuh disebutkan di bawah heatmap sebagai gagasan cabang tema berikutnya; materi yang belum ditandai sama sekali didaftar terpisah.",
-      "Tab Filosofi Lembaga memuat visi, misi, dan rumus Aset + STES = Abad 21. Kepala sekolah atau admin bisa mengubahnya dan menyalakan sakelar agar tampil singkat di beranda publik.",
+      "Tab Filosofi Lembaga memuat visi, misi, dan rumus Aset + STES = Abad 21. Cara mengubahnya dijelaskan di bagian Filosofi Lembaga.",
     ],
     tips: [
       "Capaian tidak memeringkat siswa: hanya rata-rata kelas. Dimensi STNKM yang tidak dinilai (0) diabaikan dan nilai remedial tidak dihitung.",
       "Guru hanya melihat kelas yang diampu dan dibina; kepala sekolah, admin, dan peninjau melihat semua kelas.",
+    ],
+  },
+  {
+    id: "filosofi-lembaga", kelompok: "pengelola", judul: "Filosofi Lembaga", icon: "bi-compass", peran: ["admin", "kepsek"],
+    href: "/dashboard/stes-aset?tab=filosofi",
+    langkah: [
+      "Buka Perencanaan Ajar → STES × Aset, lalu tab Filosofi Lembaga. Admin juga dapat membukanya dari tautan di halaman Pengaturan.",
+      "Isi Lembaga (nama yayasan atau sekolah), Visi (wajib, paling banyak 200 huruf), dan Rumus, misalnya Aset + STES = Abad 21.",
+      "Tulis Misi sebagai pasangan misi → nilai, paling banyak 8 baris. Tekan Tambah misi untuk baris baru, atau tombol × untuk menghapus baris.",
+      "Isi Uraian singkat (paling banyak 1.200 huruf) untuk menjelaskan filosofi dalam satu paragraf.",
+      "Nyalakan sakelar Tampilkan bagian singkat di beranda publik bila visi, misi, dan rumus siap dibaca pengunjung. Bawaannya mati.",
+      "Tekan Simpan filosofi. Tombol Kembalikan ke bawaan mengisi ulang formulir dengan teks bawaan; perubahan baru tersimpan setelah Simpan filosofi ditekan.",
+    ],
+    tips: [
+      "Selama isinya masih teks bawaan, formulir memberi tanda agar Anda memeriksanya dulu sebelum menyalakan sakelar beranda.",
+      "Filosofi menjadi akar pohon Peta Pengetahuan, jadi setiap tema, cabang, materi, dan IKTP terbaca sebagai turunan visi lembaga.",
+      "Guru dapat membaca tab ini tetapi tidak dapat mengubahnya.",
     ],
   },
   {
