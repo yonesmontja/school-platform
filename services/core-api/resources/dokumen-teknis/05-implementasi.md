@@ -121,6 +121,14 @@ Tahap B menambahkan konfirmasi dan Kabari WhatsApp, serta perapi teks AI (Rapika
 
 `KaldikService` menyusun draf Kalender Akademik per tahun ajaran dari semester dan hari libur yang ada, menghitung minggu dan hari efektif dengan aturan yang sama dengan Promes, dan mensimulasikan dampak setiap perubahan agenda tanpa menyimpan (minggu efektif sebelum dan sesudah, tanggal yang menjadi libur, data nilai atau presensi yang sudah ada). Penetapan oleh kepala sekolah membekukan versi beserta penetap, nomor SK, dan tanda tangan elektroniknya, lalu menyinkronkan tanggal semester, minggu tidak efektif, dan hari libur yang dipakai jadwal, presensi, nilai, jurnal, dan ujian. Versi yang ditetapkan dapat diekspor (PDF, XLSX, PNG), ditampilkan di portal, dan disalin ke tahun ajaran berikutnya.
 
+### 5.3.11 Filosofi Lembaga
+
+Filosofi disimpan pada satu baris pengaturan sekolah: kolom JSON `school_settings.filosofi_lembaga` (lembaga, visi, misi berisi pasangan judul–nilai, rumus, uraian) dan sakelar `tampilkan_filosofi`. `SchoolSetting::filosofiBawaan()` memuat teks bawaan (subbab 2.1.1). `SchoolSetting::filosofi()` menggabungkan isian sekolah dengan bawaan per bagian, sehingga bagian yang dikosongkan tetap terisi teks bawaan dan tidak pernah tampil kosong.
+
+`StesAsetController` melayani `GET /filosofi` untuk admin, kepala sekolah, dan guru. Endpoint ini mengembalikan filosofi yang berlaku, teks bawaan, keadaan sakelar, dan tanda apakah sekolah sudah mengubahnya. `PUT /filosofi` hanya untuk admin dan kepala sekolah (`role:admin,kepsek`). Validasinya: visi wajib (≤ 200 karakter), lembaga dan rumus ≤ 120, paling banyak 8 misi (judul ≤ 60, nilai ≤ 160), uraian ≤ 1.200, dan sakelar boolean wajib. Spasi berlebih dirapikan, dan misi tanpa judul dibuang. Setiap perubahan tercatat di Log Aktivitas lewat pendengar model.
+
+Antarmukanya adalah tab Filosofi di `/dashboard/stes-aset?tab=filosofi`, yang juga ditautkan dari halaman Pengaturan. Tombol *Kembalikan ke bawaan* mengisi ulang formulir dengan teks bawaan. Informasi sekolah untuk beranda publik baru menyertakan filosofi bila `tampilkan_filosofi` menyala; bawaannya mati, sehingga tidak ada teks yang terbit sebelum kepala sekolah memeriksanya. `PetaPengetahuanService` memakai visi dan rumus sebagai simpul akar pohon, dan nama lembaga serta misi sebagai rincian simpul itu.
+
 ### 5.3.8 Keamanan akses
 
 | Lapisan | Implementasi |
@@ -165,6 +173,7 @@ Migrasi basis data dijalankan terpisah dan selalu didahului pencadangan yang dum
 | Kegiatan Harian | Hari Ini, Jadwal, Input Nilai, Import Excel, Jurnal, Poin Karakter, Presensi, Kehadiran Staf | `NilaiController`, `JurnalAIService`, `RemedialService`, `JadwalController`, `KehadiranStafController`, `KehadiranStafService`, `IzinStafController`, `IzinStafService`, `PerpustakaanController`, `PerpustakaanService`, `LiterasiController`, `LiterasiService`, `KarakterController`, `KarakterService` |
 | Asesmen | Bank Soal, Paket Soal, Tes Online, Sesi Ujian CBT, Diagnostik, Penilaian Karya (AI), Tugas & PR, Proyek (P5), Ekstrakurikuler, Portofolio | `BankSoalService`, `SoalAIService`, `PaketSoalService`, `UjianService`, `StatistikSoalService`, `PenilaianKaryaController`, `RubrikStnkm`, `EkskulController`, `EkskulService`, `TugasController`, `TugasService` |
 | Rapor & Kelas | Rapor (pengaturan semester, leger, rekap penilaian, arsip rapor final, riwayat cetak), Catatan Wali, Proyek (kokurikuler), Kenaikan, Rekam Jejak, IKTP & Ketuntasan, Pesan Orang Tua | `RaporTerbitController`, `RaporCetakController`, `PengaturanRaporService`, `RiwayatRombel`, `IktpService`, kenaikan, pesan |
+| Kurikulum PBPM | STES × Aset (peta panas, tab Filosofi Lembaga), Peta Pengetahuan, Atlas Papua | `StesAsetController`, `StesAsetService`, `PetaPengetahuanService`, `AtlasPapuaController`, `AtlasPapua` |
 | Kalender Akademik | Kaldik per tahun ajaran (Tahun, Bulan, Daftar), simulasi dampak, penetapan, ekspor, portal | `KaldikController`, `KaldikService` |
 | Laporan | Laporan STNKM, Dasbor, Analitik Lintas Semester, Peringatan Dini, Pantauan Kenaikan, Pemakaian | `LaporanController`, `AnalitikLintasSemester`, `PeringatanDiniService`, `PantauanKenaikan` |
 | Media Belajar | Video Belajar, Studio Rakit Video, API Render | `NaskahVideo`, worker `video-render`, `AdeganApi`, `RuteLaut` |

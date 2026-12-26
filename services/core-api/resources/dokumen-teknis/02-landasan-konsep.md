@@ -44,6 +44,20 @@ Tema PBPM dirancang sebagai **spider web** (Peta Tema): satu tema di tengah untu
  ]}
 ```
 
+### 2.1.1 Filosofi Lembaga sebagai Akar Kurikulum
+
+PBPM berakar pada filosofi lembaga penyelenggara sekolah. Filosofi ini menjawab pertanyaan *untuk apa anak belajar*, sebelum tema, mata pelajaran, dan indikator menjawab *apa yang dipelajari*. Teks bawaan di SAPrapor memuat lima bagian:
+
+| Bagian | Isi bawaan | Peran |
+|---|---|---|
+| **Visi** | *Mencintai dan Memiliki Daerahnya* | Arah akhir seluruh pembelajaran: anak mengenal, menghargai, dan merasa memiliki tanah, budaya, dan sesamanya |
+| **Misi → nilai** | Keimanan → melakukan yang benar; Kecendekiawanan → mandiri, menjadi praktisi kehidupan; Keterampilan → melayani sesama; Imajinasi → cerita masa depan | Nilai yang ingin tumbuh pada anak, dibaca lewat dimensi STNKM, karya, dan catatan wali |
+| **Rumus** | *Aset + STES = Abad 21* | Cara mencapai visi: aset daerah (manusia, budaya, alam) diolah dengan Sains, Teknologi, Entrepreneurship, dan Sosial menjadi kecakapan abad ke-21 |
+| **Uraian** | Ringkasan PBPM: anak mengkaji aset daerahnya dan mengembangkannya lewat STES, dari realita menuju imajinasi dan makna | Penjelasan singkat bagi guru, orang tua, dan pengunjung beranda |
+| **Lembaga** | Nama yayasan penyelenggara | Identitas pemilik filosofi |
+
+Filosofi ini bukan hiasan halaman depan. Di SAPrapor, filosofi menjadi **akar Peta Pengetahuan**: pohon kurikulum berjalan dari visi dan rumus, ke tema Peta Tema, cabang mata pelajaran, materi, sampai IKTP. Setiap IKTP yang dinilai dengan demikian dapat ditelusuri balik ke visi lembaga. Rumus *Aset + STES = Abad 21* juga menjadi dasar penanda STES × Aset pada materi dan dasar ukuran penguasaannya (subbab 6.2.5 dan 6.6). Kepala sekolah dapat menyesuaikan rumusan filosofi, tetapi strukturnya tetap: visi, misi dengan nilainya, rumus, dan uraian (subbab 5.3.11).
+
 ## 2.2 Kurikulum Nasional sebagai Kerangka Pelaporan
 
 Kurikulum nasional diadopsi SAPrapor untuk kebutuhan pelaporan ke dinas pendidikan dan templat pemerintah (e-Rapor, Dapodik). Strukturnya berkembang dari KTSP (KKM per mata pelajaran, yang tetap dipakai untuk ketuntasan), Kurikulum Merdeka, hingga Pembelajaran Mendalam (format modul RPM 2025 dan BSKAP 058/H/KR/2025). Kurikulum Merdeka menyusun pembelajaran sebagai rantai turunan. **Capaian Pembelajaran (CP)** ditetapkan per mata pelajaran, per fase (fase A untuk kelas 1–2, B untuk kelas 3–4, C untuk kelas 5–6), dan per elemen. Sekolah menurunkan CP menjadi **Alur Tujuan Pembelajaran (ATP)** yang berisi urutan **Tujuan Pembelajaran (TP)** per semester. Setiap TP diukur melalui beberapa **Indikator Ketercapaian Tujuan Pembelajaran (IKTP)**, yang menjadi dasar penilaian sehari-hari. Rencana pertemuan dituangkan dalam **modul ajar**, yang di SAPrapor mengikuti format Perencanaan Pembelajaran Mendalam (RPM 2025).

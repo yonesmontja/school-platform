@@ -73,6 +73,7 @@ Dihitung langsung dari skema PostgreSQL yang sedang berjalan.
 | ERD | *Entity Relationship Diagram*: gambar tabel data dan hubungannya |
 | Holt | Pemulusan eksponensial ganda (level + tren) untuk prakiraan 30 hari dengan selang prediksi 95% |
 | Fase A/B/C | Pembagian jenjang SD: kelas 1–2, 3–4, 5–6 |
+| Filosofi Lembaga | Visi, misi beserta nilainya, rumus *Aset + STES = Abad 21*, dan uraian yayasan penyelenggara; akar pohon Peta Pengetahuan (subbab 2.1.1) |
 | Gladi | Uji coba sebuah proses (di SAPrapor: Tutup Semester) pada salinan data, sehingga data asli tidak berubah |
 | IKTP | Indikator Ketercapaian Tujuan Pembelajaran |
 | KDE | *Kernel Density Estimation*: kurva kepadatan halus dari sebaran nilai |
