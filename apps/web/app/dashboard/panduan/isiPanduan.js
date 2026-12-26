@@ -171,7 +171,7 @@ export const BAGIAN = [
     tips: [
       "Selama isinya masih teks bawaan, formulir memberi tanda agar Anda memeriksanya dulu sebelum menyalakan sakelar beranda.",
       "Filosofi menjadi akar pohon Peta Pengetahuan, jadi setiap tema, cabang, materi, dan IKTP terbaca sebagai turunan visi lembaga.",
-      "Guru dapat membaca tab ini tetapi tidak dapat mengubahnya.",
+      "Guru dapat membaca tab ini tetapi tidak dapat mengubahnya. Dasar konsep dan cara kerja filosofi dijelaskan di Dokumen Teknis subbab 2.1.1 dan 5.3.11 (dibuka admin).",
     ],
   },
   {
@@ -1369,7 +1369,7 @@ export const BAGIAN = [
     href: "/dashboard/dokumen-teknis",
     langkah: [
       "Buka Akun & Sistem → Dokumen Teknis (khusus admin; akun peninjau pun tidak bisa membukanya).",
-      "Baca dari sampul sampai lampiran: konsep dan model STNKM, analisis kebutuhan dengan diagram use case, perancangan (arsitektur, ERD, diagram urutan dan aktivitas), implementasi, pengujian, dan penutup.",
+      "Baca dari sampul sampai lampiran: landasan kurikulum PBPM (termasuk Filosofi Lembaga) dan model STNKM, analisis kebutuhan dengan diagram use case, perancangan (arsitektur, ERD, diagram urutan dan aktivitas), implementasi, metode pengukuran dan analisis data (Bab VI), pengujian, dan penutup.",
       "Pakai daftar isi di samping untuk melompat ke bab atau subbab; kotak Cari bagian menyaring daftar isi.",
       "Tekan Cetak / PDF untuk menyimpan naskah lengkap: sampul di halaman pertama dan setiap bab mulai di halaman baru.",
       "Untuk menjelaskan penilaian kepada pihak luar (mis. pembanding dari sekolah lain), buka tab Panduan Penilaian (Excel), pilih semester dan rombel yang ditelusuri, lalu tekan Unduh Excel. Buku kerjanya berisi alur, parameter yang berlaku, rumus R1–R17, penjelasan nilai negatif/positif jurnal, SOP per peran, simulasi, data telusur rombel, fitur pendukung, dan lembar perbandingan dengan SIS.",
